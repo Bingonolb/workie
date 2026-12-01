@@ -22,6 +22,16 @@ function escapeLike(s: string) {
 
 const SWIPE_PAGE_SIZE = 50;
 
+/**
+ * Ordre de priorité des langues selon la langue du site : la langue de
+ * l'utilisateur d'abord, puis les autres. Les autres langues ne sont jamais
+ * exclues, seulement montrées après ; le mélange se fait à l'intérieur de
+ * chaque langue.
+ */
+function prioriteLangues(langue: Langue): string[] {
+  return langue === "de" ? ["DE", "FR", "EN", "IT"] : ["FR", "DE", "EN", "IT"];
+}
+
 // Pour le mode swipe — premier batch seulement (lazy loading ensuite)
 export async function getAllCompaniesForSwipe(filters?: {
   sector?: string;
@@ -36,7 +46,21 @@ export async function fetchSwipePage(
   filters: { sector?: string; canton?: string; langue?: string; search?: string } | undefined,
   offset: number,
   langue: Langue = "fr",
+  graine?: number,
 ) {
+  // Sans recherche : mélange tiré de la graine du paquet, langue de
+  // l'utilisateur d'abord (voir prioriteLangues).
+  if (!filters?.search && Number.isInteger(graine) && graine! >= 0 && graine! < 100) {
+    const secteurs = liste(filters?.sector);
+    const cantons = cantonsDemandes(filters?.canton, filters?.langue);
+    const { data } = await createAdminClient().rpc("lister_entreprises_melangees_v3" as never, {
+      graine, secteurs: secteurs.length ? secteurs : null, cantons: cantons.length ? cantons : null,
+      anglais: liste(filters?.langue).includes("EN"), decalage: offset, taille: SWIPE_PAGE_SIZE,
+      priorite: prioriteLangues(langue),
+    } as never);
+    const lignes = ((data ?? []) as unknown as (Company & { total: number })[]).map(({ total: _t, ...c }) => c as Company);
+    return localiserEntreprises(lignes.filter(c => c.city?.trim()), langue);
+  }
   const supabase = await createClient();
   let q = supabase
     .from("companies")
@@ -132,7 +156,8 @@ const GRID_COLS = "id,slug,name,sector,subsector,city,canton,employee_range,avg_
 const _fetchGridPageCached = unstable_cache(
   async (
     filters: { sector?: string; canton?: string; langue?: string; sort?: string; graine?: number },
-    page: number
+    page: number,
+    langueSite: Langue = "fr",
   ): Promise<{ companies: Company[]; total: number }> => {
     const admin = createAdminClient();
 
@@ -151,14 +176,16 @@ const _fetchGridPageCached = unstable_cache(
     const anglais = liste(filters.langue).includes("EN");
 
     if (!triExplicite && filters.graine !== undefined) {
-      const { data } = await admin.rpc("lister_entreprises_melangees_v2", {
+      // La langue de l'utilisateur d'abord, mélangée ; puis les autres.
+      const { data } = await admin.rpc("lister_entreprises_melangees_v3" as never, {
         graine: filters.graine,
         secteurs: secteurs.length ? secteurs : null,
         cantons: cantons.length ? cantons : null,
         anglais,
         decalage: page * GRID_PAGE_SIZE,
         taille: GRID_PAGE_SIZE,
-      });
+        priorite: prioriteLangues(langueSite),
+      } as never);
       const lignes = (data ?? []) as unknown as (Company & { total: number })[];
       return {
         companies: lignes.map(({ total: _t, ...c }) => c) as Company[],
@@ -212,7 +239,7 @@ const _fetchGridPageCached = unstable_cache(
 
     return { companies: (data ?? []) as Company[], total: count ?? 0 };
   },
-  ["grid-page-v2"],
+  ["grid-page-v3"],
   { revalidate: 60, tags: ["companies"] }
 );
 
@@ -234,7 +261,7 @@ export async function fetchGridPage(
   page: number,
   langue: Langue = "fr",
 ): Promise<{ companies: Company[]; total: number }> {
-  const r = await _fetchGridPageCached(filters, page);
+  const r = await _fetchGridPageCached(filters, page, langue);
   return { ...r, companies: await localiserEntreprises(r.companies, langue) };
 }
 

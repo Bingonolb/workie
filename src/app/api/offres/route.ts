@@ -58,6 +58,10 @@ export async function GET(req: Request) {
   const contrats = tous.filter(c => (CONTRATS as readonly string[]).includes(c));
 
   const admin = createAdminClient();
+  // La langue du site met ses offres devant : fr → FR, DE, EN, IT ; de → DE,
+  // FR, EN, IT. Rien n'est exclu, l'ordre seulement change.
+  const site = p.get("site");
+  const rangLangue = site === "de" ? "rang_langue_de" : "rang_langue_fr";
   // Recherche « intelligente » (« vendeur 80% anglais ») : chaque métier
   // cherché dans les quatre langues, taux, langue et contrat compris.
   const saisie = (p.get("q") ?? "").slice(0, 120);
@@ -83,7 +87,7 @@ export async function GET(req: Request) {
     else if (contrats.length) q = q.in("contract_type", contrats);
     // Vue offres_explorer : la plus récente de chaque entreprise d'abord,
     // puis la deuxième de chacune… Les employeurs alternent à l'écran.
-    return q.order("rang_entreprise" as "created_at").order("melange" as "created_at").order("id");
+    return q.order(rangLangue as "created_at").order("rang_entreprise" as "created_at").order("melange" as "created_at").order("id");
   };
 
   let data: unknown[] | null = null, count: number | null = null;
@@ -116,7 +120,6 @@ export async function GET(req: Request) {
     data = r.data; count = r.count;
   }
 
-  const site = p.get("site");
   // « site » : la langue de la page (« langue » filtre celle des annonces).
   const offres = await localiserOffres((data ?? []).map(versOffreAffichee), estOuverte(site) ? site : "fr");
 

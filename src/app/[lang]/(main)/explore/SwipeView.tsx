@@ -11,7 +11,7 @@ import { fetchSwipePage as swipeServeur } from "@/lib/actions/companies";
 import { langueDocument } from "@/i18n/langueDocument";
 
 // Les fiches arrivent dans la langue de la page (description, sous-secteur).
-const fetchSwipePage: typeof swipeServeur = (f, o) => swipeServeur(f, o, langueDocument());
+const fetchSwipePage = (f: Parameters<typeof swipeServeur>[0], o: number, graine: number) => swipeServeur(f, o, langueDocument(), graine);
 import type { Company } from "@/lib/types";
 import { SECTOR_COLORS, lieuAffiche } from "@/lib/types";
 import { prechargerCouvertures } from "@/components/CoverImage";
@@ -31,6 +31,17 @@ type AdItem = { __ad: true; campaign: PublicAdCampaign };
 type SwipeItem = Company | AdItem;
 function isAd(item: SwipeItem | undefined): item is AdItem {
   return !!item && "__ad" in item;
+}
+
+/**
+ * Mélange à l'intérieur de chaque langue : la langue de l'utilisateur reste
+ * devant (rang_langue), l'ordre est battu dans chaque groupe.
+ */
+function shuffleParLangue<T>(arr: T[]): T[] {
+  const rang = (x: T) => (x as { rang_langue?: number }).rang_langue ?? 0;
+  const groupes = new Map<number, T[]>();
+  for (const x of arr) groupes.set(rang(x), [...(groupes.get(rang(x)) ?? []), x]);
+  return [...groupes.keys()].sort((a, b) => a - b).flatMap(k => shuffle(groupes.get(k)!));
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -83,7 +94,7 @@ export function SwipeView({
   // Build the initial deck: restore from sessionStorage if recent, otherwise shuffle fresh
   const [companies, setCompanies] = useState<SwipeItem[]>(() => {
     if (sauvegarde) return sauvegarde.deck!;
-    const shuffled: SwipeItem[] = shuffle(initialCompanies);
+    const shuffled: SwipeItem[] = shuffleParLangue(initialCompanies);
     const alreadyShown = typeof window !== "undefined" && sessionStorage.getItem(AD_SESSION_KEY) === "1";
     if (swipeAds.length > 0 && !alreadyShown) {
       const pos = 5 + Math.floor(Math.random() * 8);
@@ -133,7 +144,12 @@ export function SwipeView({
   // Tiré une seule fois. Dans une ref, il était recalculé à chaque rendu du
   // corps du composant : un tirage au sort pendant le rendu rend celui-ci
   // imprévisible, ce que React interdit.
-  const [decalageDepart] = useState(() => hasFilters ? 0 : 50 + Math.floor(Math.random() * 150));
+  // Le paquet part du début : la variété vient désormais de la graine du
+  // mélange (tirée une fois par paquet), et le début porte la langue de
+  // l'utilisateur. Un départ au hasard sautait justement ces entreprises-là.
+  void hasFilters;
+  const [decalageDepart] = useState(0);
+  const [graine] = useState(() => Math.floor(Math.random() * 100));
   const nextOffsetRef = useRef(
     sauvegarde?.offsetSuivant
       ?? (initialCompanies.length > 0 ? initialCompanies.length : decalageDepart)
@@ -211,7 +227,7 @@ export function SwipeView({
 
     (async () => {
       try {
-        let batch = await fetchSwipePage(filters, nextOffsetRef.current);
+        let batch = await fetchSwipePage(filters, nextOffsetRef.current, graine);
 
         // L'offset de départ est volontairement aléatoire (50–200) pour varier
         // le pool. Mais un filtre étroit peut renvoyer bien moins d'entreprises
@@ -220,13 +236,13 @@ export function SwipeView({
         // Si rien ne revient alors que le deck est encore vide, on reprend à 0.
         if (batch.length === 0 && isEmpty && nextOffsetRef.current > 0) {
           nextOffsetRef.current = 0;
-          batch = await fetchSwipePage(filters, 0);
+          batch = await fetchSwipePage(filters, 0, graine);
         }
 
         fetchingRef.current = false;
         if (batch.length === 0) { setExhausted(true); return; }
         nextOffsetRef.current += batch.length;
-        const fresh = shuffle(batch.filter(c => !actedIds.current.has(c.id)));
+        const fresh = shuffleParLangue(batch.filter(c => !actedIds.current.has(c.id)));
         if (fresh.length > 0) setCompanies(prev => [...prev, ...fresh]);
         if (batch.length < 50) setExhausted(true);
       } catch {

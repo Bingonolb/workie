@@ -1,6 +1,8 @@
 import { nomVille } from "@/i18n/lieux";
 import type { Langue } from "@/i18n/config";
 export interface Company {
+  /** Rang de langue (1 = langue de l'utilisateur), donné par le mélange. */
+  rang_langue?: number;
   id: string;
   /** Adresse lisible de la fiche : /entreprise/{slug}. */
   slug?: string | null;

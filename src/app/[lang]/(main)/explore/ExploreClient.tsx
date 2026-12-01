@@ -225,7 +225,7 @@ export function ExploreClient({
     try {
       const brut = sessionStorage.getItem("workie_grille");
       if (!brut) return null;
-      const e = JSON.parse(brut) as { graine: number; sector: string; canton: string; langue?: string; sort: string; companies: Company[]; total: number; page: number };
+      const e = JSON.parse(brut) as { graine: number; sector: string; canton: string; langue?: string; sort: string; companies: Company[]; total: number; page: number; site?: string };
       // Un état constitué avec d'autres filtres ou une autre graine n'a plus
       // de sens : on repart du serveur plutôt que d'afficher un mélange bâtard.
       //
@@ -237,7 +237,10 @@ export function ExploreClient({
       // écrasait la liste complète par ces 24. L'ordre restait le bon, la
       // graine étant stable une demi-heure, ce qui masquait la panne.
       const memeContexte = e.graine === graine
-        && e.sector === sector && e.canton === canton && (e.langue ?? "") === langue && e.sort === sort;
+        && e.sector === sector && e.canton === canton && (e.langue ?? "") === langue && e.sort === sort
+        // La langue du site : une liste gardée en français (textes et ordre des
+        // langues) ne se ressert pas sur la page allemande.
+        && e.site === langueDocument();
       return memeContexte && Array.isArray(e.companies) && e.companies.length > 0 ? e : null;
     } catch { return null; }
   })();
@@ -672,7 +675,7 @@ export function ExploreClient({
     if (typeof window === "undefined" || companies.length === 0 || !melangeApplique) return;
     try {
       sessionStorage.setItem("workie_grille", JSON.stringify({
-        graine, sector, canton, langue, sort, companies, total, page,
+        graine, sector, canton, langue, sort, companies, total, page, site: langueDocument(),
       }));
     } catch {
       // Quota dépassé : le confort disparaît, la page continue de fonctionner.
