@@ -665,6 +665,37 @@ export async function adminSetCampaignStatus(
   } catch (e) { return { error: (e as Error).message }; }
 }
 
+/**
+ * Admin : prolonger une campagne de quelques mois (campagnes facturées hors
+ * Stripe, renouvelées par périodes de 3 mois). La prolongation part de la
+ * date de fin si elle est encore à venir, sinon d'aujourd'hui ; une campagne
+ * terminée repart en diffusion.
+ */
+export async function adminProlongerCampagne(campaignId: string, mois = 3): Promise<{ error?: string; fin?: string }> {
+  try {
+    await requireAdmin();
+    if (!Number.isInteger(mois) || mois < 1 || mois > 12) return { error: "Durée invalide." };
+    const admin = createAdminClient();
+    const { data } = await admin.from("ad_campaigns").select("status, end_date").eq("id", campaignId).maybeSingle();
+    const camp = data as { status: string; end_date: string | null } | null;
+    if (!camp) return { error: (await tRequete())("pubs.eIntrouvable") };
+    if (camp.status === "rejected" || camp.status === "payment_pending") return { error: "Seule une campagne active, en pause ou terminée se prolonge." };
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const depart = camp.end_date && camp.end_date > aujourdhui ? camp.end_date : aujourdhui;
+    const d = new Date(`${depart}T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() + mois);
+    const fin = d.toISOString().slice(0, 10);
+    const maj: Record<string, unknown> = { end_date: fin };
+    if (camp.status === "completed") maj.status = "active";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (admin.from("ad_campaigns") as any).update(maj).eq("id", campaignId);
+    if (error) return { error: error.message };
+    revaliderPage("/admin/ads");
+    revaliderPage("/explore");
+    return { fin };
+  } catch (e) { return { error: (e as Error).message }; }
+}
+
 const AD_RL_WINDOW_MIN = 10;
 
 export async function trackAdImpression(campaignId: string): Promise<void> {

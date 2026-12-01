@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Eye, MousePointer, CheckCircle, XCircle, PauseCircle, ArrowLeft, ExternalLink, Calendar } from "lucide-react";
 import Link from "next/link";
-import { getAdminCampaigns, adminSetCampaignStatus } from "@/lib/actions/ads";
+import { getAdminCampaigns, adminSetCampaignStatus, adminProlongerCampagne } from "@/lib/actions/ads";
 import type { AdCampaign } from "@/lib/actions/ads";
 
 function daysRemaining(endDate: string | null): { label: string; urgent: boolean } {
@@ -186,6 +186,20 @@ export function AdminAdsClient() {
                   <button disabled={busy === c.id} onClick={() => handleStatus(c.id, "paused")}
                     style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 9, background: "rgba(139,92,246,0.12)", border: "1px solid rgba(139,92,246,0.3)", color: "#8b5cf6", fontWeight: 700, fontSize: 13, cursor: "pointer", opacity: busy === c.id ? 0.6 : 1 }}>
                     <PauseCircle size={14} aria-hidden="true" /> Pauser
+                  </button>
+                )}
+                {["active", "paused", "completed"].includes(c.status) && (
+                  <button disabled={busy === c.id} title="Prolonger de 3 mois (campagnes facturées hors Stripe)"
+                    onClick={async () => {
+                      if (!window.confirm(`Prolonger « ${c.headline} » de 3 mois ?`)) return;
+                      setBusy(c.id);
+                      const r = await adminProlongerCampagne(c.id, 3);
+                      setBusy(null);
+                      if (r.error) { window.alert(r.error); return; }
+                      setCampaigns(prev => prev.map(x => (x.id === c.id ? { ...x, end_date: r.fin ?? x.end_date, status: x.status === "completed" ? "active" : x.status } : x)));
+                    }}
+                    style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 9, background: "var(--surface2)", border: "1px solid var(--border2)", color: "var(--text)", fontWeight: 700, fontSize: 13, cursor: "pointer", opacity: busy === c.id ? 0.6 : 1 }}>
+                    <Calendar size={14} aria-hidden="true" /> +3 mois
                   </button>
                 )}
                 {c.status !== "rejected" && (
