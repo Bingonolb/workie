@@ -33,7 +33,9 @@ export function versOffreAffichee(ligne: unknown): OffreAffichee {
  */
 export async function offresParIds(ids: string[]): Promise<OffreAffichee[]> {
   if (!ids.length) return [];
-  const { data } = await createAdminClient().from("job_offers").select(COLONNES_OFFRE).in("id", ids);
+  // Les offres d'une fiche masquée par l'entreprise ne se montrent plus, même
+  // enregistrées : la fiche a disparu de Workie, ses offres avec.
+  const { data } = await createAdminClient().from("job_offers").select(COLONNES_OFFRE).in("id", ids).eq("companies.masquee" as never, false as never);
   const rang = new Map(ids.map((id, i) => [id, i]));
   return (data ?? []).map(versOffreAffichee).sort((a, b) => (rang.get(a.id) ?? 0) - (rang.get(b.id) ?? 0));
 }

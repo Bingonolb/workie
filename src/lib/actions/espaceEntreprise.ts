@@ -314,6 +314,9 @@ const tablePhotos = () => (createAdminClient() as any).from("company_photos");
  */
 export async function changerVisibilite(visible: boolean): Promise<{ error?: string }> {
   const t = await tRequete();
+  // Valeur venue du navigateur : seul un vrai booléen est accepté (« false »
+  // en texte aurait masqué la fiche).
+  if (typeof visible !== "boolean") return { error: t("offresForm.eAcces") };
   const c = await ficheGeree();
   if (!c) return { error: t("offresForm.eSansEntreprise") };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
