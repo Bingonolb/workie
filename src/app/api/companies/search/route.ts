@@ -79,7 +79,7 @@ export async function GET(request: Request) {
   if (fichesTestActives) {
     const terme = q.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim();
     const { data: tests } = await createAdminClient().from("companies")
-      .select("id, slug, name, city, sector, logo_url").in("slug", [...FICHES_TEST]).ilike("nom_normalise", `%${terme}%`);
+      .select("id, slug, name, city, sector, logo_url").eq("masquee" as never, false as never).in("slug", [...FICHES_TEST]).ilike("nom_normalise", `%${terme}%`);
     companies = [...((tests ?? []) as Resultat[]), ...companies.filter(c => !FICHES_TEST.has(c.slug ?? ""))];
   }
 

@@ -39,6 +39,11 @@ export default async function LayoutEspace({ children }: { children: React.React
                   <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: c.subscription_cancel_at_period_end ? "#f59e0b" : "#10b981" }} />
                   <strong style={{ color: "var(--text)", fontWeight: 650 }}>{t("espace.etatActif")}</strong>
                 </span>
+                {c.masquee && (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, padding: "2px 9px", borderRadius: 999, background: "var(--surface2)", color: "var(--text)" }}>
+                    {t("visibilite.masquee")}
+                  </span>
+                )}
                 {c.subscription_ends_at && (
                   <span>{t(c.subscription_cancel_at_period_end ? "espace.etatFin" : "espace.renouv", { date: new Date(c.subscription_ends_at).toLocaleDateString(langue === "de" ? "de-CH" : "fr-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }) })}</span>
                 )}

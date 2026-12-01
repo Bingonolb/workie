@@ -23,7 +23,7 @@ const compterEmployeurs = unstable_cache(
   async () => {
     const { count } = await createAdminClient()
       .from("companies")
-      .select("*", { count: "exact", head: true })
+      .select("*", { count: "exact", head: true }).eq("masquee" as never, false as never)
       .in("sector", await getSecteursEnLigne());
     return count ?? 0;
   },

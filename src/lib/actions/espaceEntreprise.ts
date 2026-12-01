@@ -27,9 +27,11 @@ export type FicheGeree = {
   logo_url: string | null; langues: string[] | null; employee_range: string | null;
   subscription_ends_at: string | null; subscription_cancel_at_period_end: boolean | null;
   stripe_customer_id: string | null;
+  /** Fiche retirée du public par l'entreprise. */
+  masquee: boolean | null;
 };
 
-const COLONNES = "id, slug, name, sector, city, canton, description, website_url, cover_url, cover_color, logo_url, langues, employee_range, is_subscribed, subscription_ends_at, subscription_cancel_at_period_end, stripe_customer_id";
+const COLONNES = "id, slug, name, sector, city, canton, description, website_url, cover_url, cover_color, logo_url, langues, employee_range, is_subscribed, subscription_ends_at, subscription_cancel_at_period_end, stripe_customer_id, masquee";
 
 const COOKIE_VUE_ADMIN = "workie_vue_entreprise";
 
@@ -304,6 +306,23 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const tablePhotos = () => (createAdminClient() as any).from("company_photos");
+
+/**
+ * Retirer la fiche du public, ou l'y remettre. Pensé pour les cabinets qui
+ * n'ont pas d'offre en cours : la fiche disparaît de partout (Explorer, Swipe,
+ * recherche, classement, sa propre adresse), l'espace et la régie restent.
+ */
+export async function changerVisibilite(visible: boolean): Promise<{ error?: string }> {
+  const t = await tRequete();
+  const c = await ficheGeree();
+  if (!c) return { error: t("offresForm.eSansEntreprise") };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (createAdminClient() as any).from("companies").update({ masquee: !visible }).eq("id", c.id);
+  if (error) return { error: t("offresForm.eEnregistrement") };
+  rafraichirFiche();
+  revaliderPage("/espace-entreprise", "layout");
+  return {};
+}
 
 export async function listerPhotos(): Promise<PhotoCoulisses[]> {
   const c = await ficheGeree();

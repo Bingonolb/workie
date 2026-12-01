@@ -1458,5 +1458,14 @@
     "attente": "En attente",
     "preparation": "Préparation…",
     "envoiCourt": "Envoi…"
+  },
+  "visibilite": {
+    "titre": "Visibilité",
+    "libelle": "Fiche visible sur Workie",
+    "aideOn": "Votre fiche apparaît dans Explorer, le Swipe, la recherche, le classement et à son adresse.",
+    "aideOff": "Votre fiche est retirée de Workie : elle n'apparaît plus nulle part, pas même par son lien. Votre espace et vos publicités continuent de fonctionner.",
+    "confirmer": "Retirer votre fiche de Workie ? Plus personne ne la verra tant que vous ne la remettez pas en ligne.",
+    "masquee": "Fiche masquée",
+    "enregistre": "C'est enregistré."
   }
 }

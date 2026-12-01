@@ -1,6 +1,7 @@
 import { ficheGeree, listerPhotos } from "@/lib/actions/espaceEntreprise";
 import { FormulaireFiche } from "./FormulaireFiche";
 import { GestionCoulisses } from "./GestionCoulisses";
+import { Visibilite } from "./Visibilite";
 
 export default async function PageFiche() {
   const [c, photos] = await Promise.all([ficheGeree(), listerPhotos()]);
@@ -9,6 +10,7 @@ export default async function PageFiche() {
   // le plus large et débordait de l'écran sur téléphone.
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+      <Visibilite masquee={!!c.masquee} />
       <FormulaireFiche c={c} />
       <GestionCoulisses initiales={photos} />
     </div>

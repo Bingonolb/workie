@@ -26,7 +26,7 @@ const getLandingCounts = unstable_cache(
     const admin = createAdminClient();
     const enLigne = await getSecteursEnLigne();
     const [{ count: companyCount }, { count: reviewCount }, { count: offresCount }] = await Promise.all([
-      admin.from("companies").select("*", { count: "exact", head: true }).in("sector", enLigne),
+      admin.from("companies").select("*", { count: "exact", head: true }).eq("masquee" as never, false as never).in("sector", enLigne),
       admin.from("reviews").select("*", { count: "exact", head: true }),
       // Exactement les offres qu'Explorer montre : même vue (actives, non
       // expirées), mêmes secteurs en ligne. Compter job_offers directement
@@ -41,7 +41,7 @@ const getLandingCounts = unstable_cache(
     // Cantons réellement couverts : « CH » (présence nationale) ne compte pas.
     const cantons = new Set<string>();
     for (let de = 0; ; de += 1000) {
-      const { data } = await admin.from("companies").select("canton").in("sector", enLigne).range(de, de + 999);
+      const { data } = await admin.from("companies").select("canton").eq("masquee" as never, false as never).in("sector", enLigne).range(de, de + 999);
       for (const c of data ?? []) if (c.canton && c.canton !== "CH") cantons.add(c.canton);
       if (!data || data.length < 1000) break;
     }

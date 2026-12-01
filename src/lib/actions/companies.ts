@@ -64,7 +64,7 @@ export async function fetchSwipePage(
   const supabase = await createClient();
   let q = supabase
     .from("companies")
-    .select(GRID_COLS)
+    .select(GRID_COLS).eq("masquee" as never, false as never)
     .order("profile_score", { ascending: false, nullsFirst: false })
     .order("score", { ascending: false, nullsFirst: false })
     .order("avg_rating", { ascending: false, nullsFirst: false })
@@ -195,7 +195,7 @@ const _fetchGridPageCached = unstable_cache(
 
     let q = admin
       .from("companies")
-      .select(GRID_COLS, { count: "exact" })
+      .select(GRID_COLS, { count: "exact" }).eq("masquee" as never, false as never)
       .in("sector", await getSecteursEnLigne())
 
     if (secteurs.length) q = q.in("sector", secteurs);
@@ -269,7 +269,7 @@ export const getCachedCompany = unstable_cache(
   async (id: string) => {
     const admin = createAdminClient();
     const [{ data }, enLigne] = await Promise.all([
-      admin.from("companies").select(COMPANY_PUBLIC_COLS).eq("id", id).maybeSingle(),
+      admin.from("companies").select(COMPANY_PUBLIC_COLS).eq("masquee" as never, false as never).eq("id", id).maybeSingle(),
       getSecteursEnLigne(),
     ]);
     // Une fiche d'une catégorie pas encore publiée n'existe pas pour le public.
@@ -331,7 +331,7 @@ export const getCachedSimilarCompanies = unstable_cache(
     const admin = createAdminClient();
     const { data } = await admin
       .from("companies")
-      .select("id, slug, name, city, avg_rating, review_count, cover_url, cover_color, is_verified, sector, subsector")
+      .select("id, slug, name, city, avg_rating, review_count, cover_url, cover_color, is_verified, sector, subsector").eq("masquee" as never, false as never)
       .in("sector", await getSecteursEnLigne())
       .eq("sector", sector)
       .neq("id", excludeId)
@@ -375,7 +375,7 @@ export const getCachedSuggestions = unstable_cache(
     const enLigne = await getSecteursEnLigne();
     const req = (colonne: "subsector" | "sector" | "canton", valeur: string) =>
       admin.from("companies")
-        .select(COLONNES_SUGGESTION)
+        .select(COLONNES_SUGGESTION).eq("masquee" as never, false as never)
         .in("sector", enLigne)
         .eq(colonne, valeur)
         .neq("id", companyId)
@@ -386,7 +386,7 @@ export const getCachedSuggestions = unstable_cache(
       subsector ? req("subsector", subsector) : Promise.resolve({ data: [] }),
       req("sector", sector),
       canton ? req("canton", canton) : Promise.resolve({ data: [] }),
-      admin.from("companies").select(COLONNES_SUGGESTION).in("sector", enLigne).neq("id", companyId)
+      admin.from("companies").select(COLONNES_SUGGESTION).eq("masquee" as never, false as never).in("sector", enLigne).neq("id", companyId)
         .order("score", { ascending: false }).limit(8),
     ]);
 

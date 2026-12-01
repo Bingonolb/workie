@@ -1458,5 +1458,14 @@
     "attente": "Wartet",
     "preparation": "Wird vorbereitet…",
     "envoiCourt": "Wird hochgeladen…"
+  },
+  "visibilite": {
+    "titre": "Sichtbarkeit",
+    "libelle": "Profil auf Workie sichtbar",
+    "aideOn": "Ihr Profil erscheint unter Entdecken, im Swipe, in der Suche, in der Rangliste und unter seiner Adresse.",
+    "aideOff": "Ihr Profil ist von Workie entfernt: Es erscheint nirgends mehr, auch nicht über seinen Link. Ihr Bereich und Ihre Werbung funktionieren weiterhin.",
+    "confirmer": "Ihr Profil von Workie entfernen? Niemand sieht es mehr, bis Sie es wieder online stellen.",
+    "masquee": "Profil ausgeblendet",
+    "enregistre": "Gespeichert."
   }
 }

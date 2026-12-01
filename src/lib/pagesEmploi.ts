@@ -63,7 +63,7 @@ const lireFiches = unstable_cache(
     const enLigne = await getSecteursEnLigne();
     const { data } = await createAdminClient()
       .from("companies")
-      .select("id, slug, name, sector, subsector, city, canton, cover_url, cover_color, is_verified, score")
+      .select("id, slug, name, sector, subsector, city, canton, cover_url, cover_color, is_verified, score").eq("masquee" as never, false as never)
       .in("sector", enLigne)
       .order("score", { ascending: false })
       .limit(5000);

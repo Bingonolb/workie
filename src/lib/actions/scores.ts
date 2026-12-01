@@ -73,7 +73,7 @@ export async function getTopCompanies(limit = 200) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("companies")
-    .select("id, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified")
+    .select("id, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified").eq("masquee" as never, false as never)
     .order("score", { ascending: false })
     .order("avg_rating", { ascending: false })
     .order("review_count", { ascending: false })
@@ -86,7 +86,7 @@ export const getCachedTopCompanies = unstable_cache(
     const admin = createAdminClient();
     const { data } = await admin
       .from("companies")
-      .select("id, slug, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified")
+      .select("id, slug, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified").eq("masquee" as never, false as never)
       .in("sector", await getSecteursEnLigne())
       .order("score", { ascending: false })
       .order("avg_rating", { ascending: false })

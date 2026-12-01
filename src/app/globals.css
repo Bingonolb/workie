@@ -1862,3 +1862,12 @@ html.light .etat-offre { color: #047857; }
 .etat-offre[data-expiree] { color: #f87171; }
 html.light .etat-offre[data-expiree] { color: #b91c1c; }
 @media (max-width: 700px) { .liste-offres li { padding: 14px 18px; } }
+
+/* Interrupteur (role="switch") : piste et pastille. */
+.interrupteur { position: relative; width: 50px; height: 30px; flex-shrink: 0; border-radius: 999px; border: 0; padding: 0; cursor: pointer; background: var(--border2); transition: background .2s; }
+.interrupteur::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s cubic-bezier(.2,.7,.2,1); }
+.interrupteur[data-on] { background: #10b981; }
+.interrupteur[data-on]::after { transform: translateX(20px); }
+.interrupteur:disabled { opacity: .6; cursor: default; }
+.interrupteur:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .interrupteur, .interrupteur::after { transition: none; } }

@@ -58,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (let from = 0; from < 10_000; from += PAGE) {
       const { data, error } = await admin
         .from("companies")
-        .select("id, slug, review_count, created_at")
+        .select("id, slug, review_count, created_at").eq("masquee" as never, false as never)
         .in("sector", enLigne)
         .order("score", { ascending: false })
         .range(from, from + PAGE - 1);

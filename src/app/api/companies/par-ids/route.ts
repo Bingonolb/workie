@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     if (!ids.length) return NextResponse.json({ companies: [] }, sansCache);
     const [enLigne, { data }] = await Promise.all([
       getSecteursEnLigne(),
-      createAdminClient().from("companies").select(COLONNES).in("id", ids),
+      createAdminClient().from("companies").select(COLONNES).eq("masquee" as never, false as never).in("id", ids),
     ]);
     const parId = new Map((data ?? []).filter(c => enLigne.includes(c.sector)).map(c => [c.id, c]));
     const liste = ids.map(id => parId.get(id)).filter(<T,>(c: T | undefined): c is T => Boolean(c));
