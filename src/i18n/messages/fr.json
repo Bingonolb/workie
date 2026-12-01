@@ -982,7 +982,19 @@
     "aEnvoi": "Le texte est enregistré. L'envoi de l'image a échoué.",
     "aPreparation": "Le texte est enregistré. L'image n'a pas pu être préparée : essayez un autre fichier (JPG ou PNG).",
     "blocInfos": "Informations",
-    "blocImages": "Bannière et logo"
+    "blocImages": "Bannière et logo",
+    "nomEntreprise": "Nom de l'entreprise",
+    "categorie": "Catégorie",
+    "sousCategorie": "Sous-catégorie",
+    "sousCategorieAide": "En un ou deux mots, comme « Développement immobilier ».",
+    "ville": "Ville",
+    "canton": "Canton",
+    "touteSuisse": "Présente dans toute la Suisse",
+    "eNom": "Indiquez le nom de l'entreprise.",
+    "eCategorie": "Choisissez une catégorie de la liste.",
+    "eCanton": "Choisissez un canton de la liste.",
+    "eVille": "Indiquez la ville du siège ou du site principal.",
+    "eSousCategorie": "La sous-catégorie tient en quelques mots (40 caractères au plus)."
   },
   "offresForm": {
     "nonPrecise": "Non précisé",

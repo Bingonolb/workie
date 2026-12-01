@@ -7,7 +7,8 @@ import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { getUser, getNiveauAal } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { LANGUES_SAISIE, EMPLOYEE_RANGES } from "@/lib/types";
+import { LANGUES_SAISIE, EMPLOYEE_RANGES, cantonValide, CANTON_TOUTE_LA_SUISSE } from "@/lib/types";
+import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { banniereCadree, televerserCouverture } from "@/lib/televersement";
 import { tRequete } from "@/i18n/requete";
 import { CONTRATS, MODES, NIVEAUX, TAUX } from "@/lib/offres";
@@ -23,7 +24,7 @@ import { LARGEURS_VARIANTES, cheminVariante } from "@/lib/coverUrl";
 
 export type FicheGeree = {
   id: string; slug: string; name: string; sector: string; city: string; canton: string | null;
-  description: string | null; website_url: string | null; cover_url: string | null; cover_color: string | null;
+  subsector: string | null; description: string | null; website_url: string | null; cover_url: string | null; cover_color: string | null;
   logo_url: string | null; langues: string[] | null; employee_range: string | null;
   subscription_ends_at: string | null; subscription_cancel_at_period_end: boolean | null;
   stripe_customer_id: string | null;
@@ -31,7 +32,7 @@ export type FicheGeree = {
   masquee: boolean | null;
 };
 
-const COLONNES = "id, slug, name, sector, city, canton, description, website_url, cover_url, cover_color, logo_url, langues, employee_range, is_subscribed, subscription_ends_at, subscription_cancel_at_period_end, stripe_customer_id, masquee";
+const COLONNES = "id, slug, name, sector, subsector, city, canton, description, website_url, cover_url, cover_color, logo_url, langues, employee_range, is_subscribed, subscription_ends_at, subscription_cancel_at_period_end, stripe_customer_id, masquee";
 
 const COOKIE_VUE_ADMIN = "workie_vue_entreprise";
 
@@ -122,8 +123,28 @@ export async function modifierFiche(formData: FormData): Promise<{ error?: strin
     if (site && !/^https?:\/\//i.test(site)) site = `https://${site}`;
     if (site) { try { new URL(site); } catch { return { error: (await tRequete())("offresForm.eLienCarriere") }; } }
 
+    const t = await tRequete();
+    // L'identité de la fiche, comme dans l'administration : nom, catégorie,
+    // sous-catégorie, lieu. La catégorie se choisit parmi celles en ligne,
+    // sans quoi la fiche disparaîtrait du site.
+    const nom = String(formData.get("name") ?? "").replace(/\s+/g, " ").trim();
+    if (nom.length < 2 || nom.length > 80) return { error: t("ficheForm.eNom") };
+    const secteur = String(formData.get("sector") ?? "");
+    if (secteur !== c.sector && !(await getSecteursEnLigne()).includes(secteur)) return { error: t("ficheForm.eCategorie") };
+    const sousSecteur = String(formData.get("subsector") ?? "").replace(/\s+/g, " ").trim() || null;
+    if (sousSecteur && sousSecteur.length > 40) return { error: t("ficheForm.eSousCategorie") };
+    const canton = String(formData.get("canton") ?? "");
+    if (!cantonValide(canton)) return { error: t("ficheForm.eCanton") };
+    // « Présente dans toute la Suisse » : Multi-sites et CH, jamais une
+    // variante ressaisie (même règle que l'administration).
+    const ville = canton === CANTON_TOUTE_LA_SUISSE.code
+      ? CANTON_TOUTE_LA_SUISSE.nom
+      : String(formData.get("city") ?? "").replace(/\s+/g, " ").trim();
+    if (!ville || ville.length > 60) return { error: t("ficheForm.eVille") };
+
     const taille = String(formData.get("employee_range") || "");
     const champs: Record<string, unknown> = {
+      name: nom, sector: secteur, subsector: sousSecteur, city: ville, canton,
       description: String(formData.get("description") || "").trim().slice(0, 3000) || null,
       website_url: site,
       langues: String(formData.get("langues") || "").split(",").map(l => l.trim().toUpperCase())
@@ -144,6 +165,12 @@ export async function modifierFiche(formData: FormData): Promise<{ error?: strin
 
     const { error } = await admin.from("companies").update(champs as never).eq("id", c.id);
     if (error) return { error: (await tRequete())("offresForm.eEnregistrement") };
+    // Sous-catégorie changée : sa traduction ne correspond plus. Elle est
+    // retirée, la version allemande affiche alors la nouvelle en attendant.
+    if ((sousSecteur ?? null) !== (c.subsector ?? null)) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (admin as any).from("entreprises_traductions").update({ subsector: null }).eq("company_id", c.id);
+    }
 
     revaliderPage("/entreprise/[slug]", "page");
     revaliderPage("/espace-entreprise");

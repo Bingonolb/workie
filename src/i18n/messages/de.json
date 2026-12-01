@@ -982,7 +982,19 @@
     "aEnvoi": "Der Text ist gespeichert. Das Hochladen des Bildes ist fehlgeschlagen.",
     "aPreparation": "Der Text ist gespeichert. Das Bild konnte nicht vorbereitet werden: Versuchen Sie eine andere Datei (JPG oder PNG).",
     "blocInfos": "Angaben",
-    "blocImages": "Banner und Logo"
+    "blocImages": "Banner und Logo",
+    "nomEntreprise": "Name des Unternehmens",
+    "categorie": "Kategorie",
+    "sousCategorie": "Unterkategorie",
+    "sousCategorieAide": "In ein bis zwei Wörtern, z. B. «Immobilienentwicklung».",
+    "ville": "Ort",
+    "canton": "Kanton",
+    "touteSuisse": "In der ganzen Schweiz tätig",
+    "eNom": "Geben Sie den Namen des Unternehmens an.",
+    "eCategorie": "Wählen Sie eine Kategorie aus der Liste.",
+    "eCanton": "Wählen Sie einen Kanton aus der Liste.",
+    "eVille": "Geben Sie den Ort des Hauptsitzes oder Hauptstandorts an.",
+    "eSousCategorie": "Die Unterkategorie umfasst wenige Wörter (höchstens 40 Zeichen)."
   },
   "offresForm": {
     "nonPrecise": "Nicht angegeben",

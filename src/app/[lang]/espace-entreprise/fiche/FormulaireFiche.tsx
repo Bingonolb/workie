@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { ImageIcon, Lock } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { modifierFiche, type FicheGeree } from "@/lib/actions/espaceEntreprise";
-import { EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
+import { EMPLOYEE_RANGES, LANGUES_SAISIE, CANTONS_SAISIE, CANTON_TOUTE_LA_SUISSE, CANTON_LIECHTENSTEIN } from "@/lib/types";
+import { nomCanton } from "@/i18n/cantons";
 import { abregeLangue, nomLangue } from "@/lib/langues";
 import { lireCadrage, CADRAGE_NEUTRE, type Cadrage } from "@/lib/coverUrl";
 import { RecadrageBanniere } from "@/app/[lang]/admin/company/RecadrageBanniere";
@@ -16,10 +17,14 @@ const lbl: React.CSSProperties = { display: "block", fontSize: 12.5, fontWeight:
 const inp: React.CSSProperties = { width: "100%", padding: "11px 13px", borderRadius: 11, border: "1px solid var(--border)", background: "var(--surface2)", color: "var(--text)", fontSize: 15 };
 const corps: React.CSSProperties = { minWidth: 0, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 18, padding: "18px 22px 22px" };
 
-export function FormulaireFiche({ c }: { c: FicheGeree }) {
+export function FormulaireFiche({ c, secteurs, sousSecteurs }: { c: FicheGeree; secteurs: string[]; sousSecteurs: Record<string, string[]> }) {
   const t = useT();
   const langue = useLangue();
   const [langues, setLangues] = useState<string[]>(c.langues ?? []);
+  const [secteur, setSecteur] = useState(c.sector);
+  const [canton, setCanton] = useState(c.canton ?? "");
+  const partout = canton === CANTON_TOUTE_LA_SUISSE.code;
+  const cantons = [...CANTONS_SAISIE].map(x => ({ code: x.code, nom: nomCanton(x.code, langue, x.nom) })).sort((a, b) => a.nom.localeCompare(b.nom, langue));
   const [coverUrl, setCoverUrl] = useState(() => lireCadrage(c.cover_url ?? "").src);
   const [cadrage, setCadrage] = useState<Cadrage>(() => lireCadrage(c.cover_url ?? "").cadrage);
   const [apercu, setApercu] = useState<string | null>(null);
@@ -63,10 +68,46 @@ export function FormulaireFiche({ c }: { c: FicheGeree }) {
       <section className="carte-espace">
         <div className="carte-titre"><h2>{t("ficheForm.blocInfos")}</h2></div>
         <div style={corps}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 8px", alignItems: "center", fontSize: 13, color: "var(--text-muted)" }}>
-          <Lock size={14} aria-hidden="true" />
-          {t("ficheForm.nom")} <strong style={{ color: "var(--text)" }}>{c.name}</strong> · {nomSecteur(c.sector, langue)} · {nomVille(c.city, langue)}
-          <span style={{ marginLeft: "auto", overflowWrap: "anywhere" }}>{t("ficheForm.pourModifier")}</span>
+        <div>
+          <label style={lbl} htmlFor="name">{t("ficheForm.nomEntreprise")}</label>
+          <input id="name" name="name" required minLength={2} maxLength={80} defaultValue={c.name} style={inp} />
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16 }}>
+          <div>
+            <label style={lbl} htmlFor="sector">{t("ficheForm.categorie")}</label>
+            <select id="sector" name="sector" value={secteur} onChange={e => setSecteur(e.target.value)} style={{ ...inp, cursor: "pointer" }}>
+              {[...secteurs].sort((a, b) => nomSecteur(a, langue).localeCompare(nomSecteur(b, langue), langue)).map(s => <option key={s} value={s}>{nomSecteur(s, langue)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={lbl} htmlFor="subsector">{t("ficheForm.sousCategorie")}</label>
+            <input id="subsector" name="subsector" list="sous-categories" maxLength={40} defaultValue={c.subsector ?? ""} style={inp} />
+            <datalist id="sous-categories">{(sousSecteurs[secteur] ?? []).map(s => <option key={s} value={s} />)}</datalist>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6 }}>{t("ficheForm.sousCategorieAide")}</p>
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 16 }}>
+          <div>
+            <label style={lbl} htmlFor="canton">{t("ficheForm.canton")}</label>
+            <select id="canton" name="canton" value={partout ? "" : canton} disabled={partout} onChange={e => setCanton(e.target.value)} style={{ ...inp, cursor: "pointer" }}>
+              {!canton && <option value="">—</option>}
+              {cantons.map(x => <option key={x.code} value={x.code}>{x.nom}</option>)}
+              <option value={CANTON_LIECHTENSTEIN.code}>{CANTON_LIECHTENSTEIN.nom}</option>
+            </select>
+            {partout && <input type="hidden" name="canton" value={CANTON_TOUTE_LA_SUISSE.code} />}
+            <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 13.5, color: "var(--text)", cursor: "pointer" }}>
+              <input type="checkbox" checked={partout} onChange={e => setCanton(e.target.checked ? CANTON_TOUTE_LA_SUISSE.code : (c.canton && c.canton !== CANTON_TOUTE_LA_SUISSE.code ? c.canton : ""))} style={{ width: 18, height: 18 }} />
+              {t("ficheForm.touteSuisse")}
+            </label>
+          </div>
+          <div>
+            <label style={lbl} htmlFor="city">{t("ficheForm.ville")}</label>
+            {partout
+              ? <input id="city" value={nomVille(CANTON_TOUTE_LA_SUISSE.nom, langue)} disabled style={{ ...inp, opacity: 0.7 }} />
+              : <input id="city" name="city" required maxLength={60} defaultValue={c.city === CANTON_TOUTE_LA_SUISSE.nom ? "" : c.city} style={inp} />}
+          </div>
         </div>
 
         <div>
