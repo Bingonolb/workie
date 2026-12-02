@@ -60,9 +60,15 @@ let rechargementTraite = false;
  * tout ce qui avait été chargé auparavant.
  */
 let dernierRetour = 0;
-// En phase de capture : Next traite le retour dans son propre écouteur et
-// redessine la page aussitôt ; noté après lui, le retour arrivait trop tard.
-if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); }, { capture: true });
+// Next redessine la page AVANT que le navigateur annonce le retour
+// (« popstate » arrive après le nouveau rendu, mesuré). L'interface de
+// navigation du navigateur, elle, annonce un retour (« traverse ») avant
+// tout rendu. « popstate » reste en secours pour les navigateurs sans elle.
+if (typeof window !== "undefined") {
+  const nav = (window as unknown as { navigation?: { addEventListener: (t: string, f: (e: { navigationType?: string }) => void) => void } }).navigation;
+  nav?.addEventListener("navigate", e => { if (e.navigationType === "traverse") dernierRetour = Date.now(); });
+  window.addEventListener("popstate", () => { dernierRetour = Date.now(); }, { capture: true });
+}
 
 /** Où l'on en était dans la grille, pour y revenir. */
 const CLE_DEFILEMENT = "workie_grille_defilement";
