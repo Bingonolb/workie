@@ -1,7 +1,7 @@
 "use server";
 
 import { revaliderPage } from "@/lib/revaliderPage";
-import { revalidateTag, unstable_cache } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { randomUUID } from "crypto";
 import { headers } from "next/headers";
 import { createClient, getNiveauAal } from "@/lib/supabase/server";
@@ -307,15 +307,23 @@ export async function getAdminCampaigns(): Promise<{
  * Le tirage est gardé une minute par combinaison (format, canton, secteur),
  * puis l'ordre est rebattu à chaque visiteur.
  */
-const _tirerPubsCache = unstable_cache(
-  async (format: AdFormat, canton: string | null, secteur: string | null, nb: number): Promise<PublicAdCampaign[]> => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data } = await (createAdminClient() as any).rpc("tirer_pubs", { p_format: format, p_canton: canton, p_secteur: secteur, p_nb: nb });
-    return (data ?? []) as PublicAdCampaign[];
-  },
-  ["tirer-pubs"],
-  { revalidate: 60, tags: ["ad-campaigns"] }
-);
+// Mémoire d'une minute, propre à chaque serveur. Le cache de données de Next
+// avait gardé un résultat vide et le resservait sans fin : plus aucune
+// publicité sur le site, sans la moindre erreur. Ici, un échec n'est jamais
+// mémorisé, et une minute plus tard le tirage repart de la base.
+const memoirePubs = new Map<string, { jusqua: number; pubs: PublicAdCampaign[] }>();
+async function _tirerPubsCache(format: AdFormat, canton: string | null, secteur: string | null, nb: number): Promise<PublicAdCampaign[]> {
+  const cle = `${format}|${canton ?? ""}|${secteur ?? ""}|${nb}`;
+  const garde = memoirePubs.get(cle);
+  if (garde && garde.jusqua > Date.now()) return garde.pubs;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (createAdminClient() as any).rpc("tirer_pubs", { p_format: format, p_canton: canton, p_secteur: secteur, p_nb: nb });
+  if (error) throw new Error(error.message);
+  const pubs = (data ?? []) as PublicAdCampaign[];
+  memoirePubs.set(cle, { jusqua: Date.now() + 60_000, pubs });
+  if (memoirePubs.size > 500) memoirePubs.clear();
+  return pubs;
+}
 
 export async function getActiveAds(opts?: {
   format?: AdFormat;
