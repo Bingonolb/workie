@@ -48,7 +48,7 @@ export function ExploreFilters({
   const t = useT();
   const langueSite = useLangue();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [showPanel, setShowPanel] = useState(false);

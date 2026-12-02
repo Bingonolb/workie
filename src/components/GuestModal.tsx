@@ -12,7 +12,7 @@ import { signInWithGoogle } from "@/lib/actions/auth";
  */
 export function GuestModal({ open, onClose }: { open?: boolean; onClose?: () => void }) {
   const [timerVisible, setTimerVisible] = useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   const [fermee, setFermee] = useState(false);
   const visible = (open !== undefined ? open : timerVisible) && !fermee;
   const fermer = () => { setFermee(true); onClose?.(); };

@@ -9,7 +9,7 @@ export function WelcomeModal() {
   const searchParams = useSearchParams();
   const t = useT();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
   // Tiré de l'URL, connue dès le premier rendu. Passer par un effet faisait
   // apparaître la fenêtre après coup, en sursaut.
   const [visible, setVisible] = useState(() => searchParams.get("welcome") === "1");

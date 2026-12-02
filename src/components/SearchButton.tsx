@@ -1,5 +1,6 @@
 "use client";
 
+import { cheminSansLangue } from "@/i18n/chemin";
 import { useT } from "@/i18n/FournisseurLangue";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -35,7 +36,7 @@ const CARRE: React.CSSProperties = {
 /** Accès au classement, en haut à droite. */
 export function ClassementBouton() {
   const t = useT();
-  const actif = usePathname().startsWith("/ranking");
+  const actif = cheminSansLangue(usePathname()).startsWith("/ranking");
   return (
     <Link href="/ranking" aria-label={t("menu.classement")} title={t("menu.classement")}
       aria-current={actif ? "page" : undefined}

@@ -1,5 +1,6 @@
 "use client";
 
+import { cheminSansLangue } from "@/i18n/chemin";
 import { useT } from "@/i18n/FournisseurLangue";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -9,7 +10,7 @@ import { Suspense } from "react";
 
 function NavLinksInner({ entreprise = false }: { entreprise?: boolean }) {
   const t = useT();
-  const pathname = usePathname();
+  const pathname = cheminSansLangue(usePathname());
   const searchParams = useSearchParams();
   const isSwipe = pathname === "/explore" && searchParams.get("view") === "swipe";
 
@@ -20,7 +21,7 @@ function NavLinksInner({ entreprise = false }: { entreprise?: boolean }) {
   ];
   // Pour un compte entreprise, l'espace entreprise prend la place du profil :
   // c'est là qu'il travaille. Le profil passe dans la pastille de droite.
-  const sansLangue = pathname.replace(/^\/de(?=\/|$)/, "") || "/";
+  const sansLangue = pathname;
   const PROFIL = entreprise
     ? { href: "/espace-entreprise", label: t("menu.entreprise"), icon: <Building2 size={15} aria-hidden="true" />, active: sansLangue.startsWith("/espace-entreprise") }
     : { href: "/profile", label: t("menu.profil"), icon: <User size={15} aria-hidden="true" />, active: sansLangue.startsWith("/profile") };

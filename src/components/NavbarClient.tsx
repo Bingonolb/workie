@@ -1,5 +1,6 @@
 "use client";
 
+import { cheminSansLangue } from "@/i18n/chemin";
 import { useT } from "@/i18n/FournisseurLangue";
 import { useEffect, useState, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
@@ -56,14 +57,14 @@ const PAGES_APPLI = ["/explore", "/favorites", "/ranking", "/profile", "/company
 function estPageAppli(cheminBrut: string) {
   // Les pages allemandes portent le préfixe /de : sans le retirer, aucune
   // page en allemand n'avait ses menus.
-  const chemin = cheminBrut.replace(/^\/de(?=\/|$)/, "") || "/";
+  const chemin = cheminSansLangue(cheminBrut);
   if (chemin === "/profile/ads" || chemin.startsWith("/profile/ads/")) return false;
   return PAGES_APPLI.some(p => chemin === p || chemin.startsWith(p + "/"));
 }
 
 export function NavbarClient() {
   const t = useT();
-  const menus = estPageAppli(usePathname() ?? "");
+  const menus = estPageAppli(cheminSansLangue(usePathname()));
   // Repris de la mémoire s'il y est : la barre s'affiche alors dans le bon
   // état dès le premier rendu, sans attendre le réseau.
   // Premier rendu identique à celui du serveur (aucun compte connu), puis la

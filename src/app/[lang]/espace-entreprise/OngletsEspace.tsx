@@ -1,5 +1,6 @@
 "use client";
 
+import { cheminSansLangue } from "@/i18n/chemin";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
@@ -15,7 +16,7 @@ const ONGLETS = [
 ] as const;
 
 export function OngletsEspace({ slug }: { slug: string }) {
-  const chemin = usePathname();
+  const chemin = cheminSansLangue(usePathname());
   const t = useT();
   const barre = useRef<HTMLElement>(null);
   // Sur téléphone, l'onglet ouvert peut être hors de l'écran : la barre

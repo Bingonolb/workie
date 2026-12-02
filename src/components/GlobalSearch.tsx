@@ -1,5 +1,6 @@
 "use client";
 
+import { cheminSansLangue } from "@/i18n/chemin";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { Search, X, ArrowLeft } from "lucide-react";
@@ -111,7 +112,7 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
    * recherche : il n'y a rien à consommer.
    */
   const cheminDepart = useRef<string | null>(null);
-  const chemin = usePathname();
+  const chemin = cheminSansLangue(usePathname());
   useEffect(() => {
     if (cheminDepart.current === null) { cheminDepart.current = chemin; return; }
     if (chemin !== cheminDepart.current) { quitteRef.current = true; fermerRef.current(); }

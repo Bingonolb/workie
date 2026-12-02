@@ -1,5 +1,6 @@
 "use client";
 
+import { cheminSansLangue } from "@/i18n/chemin";
 import { Suspense, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { useT } from "@/i18n/FournisseurLangue";
 import { precharger, CLE_PROFIL, CLE_FAVORIS } from "@/lib/cacheSession";
 
 function BottomNavInner({ entreprise = false }: { entreprise?: boolean }) {
-  const pathname = usePathname();
+  const pathname = cheminSansLangue(usePathname());
   const searchParams = useSearchParams();
   const router = useRouter();
   const t = useT();
@@ -21,7 +22,7 @@ function BottomNavInner({ entreprise = false }: { entreprise?: boolean }) {
     { href: "/favorites",          Icon: Flame,      label: t("menu.favoris"), active: pathname.startsWith("/favorites") },
   ];
   // Compte entreprise : l'espace entreprise à la place du profil (voir NavLinks).
-  const sansLangue = pathname.replace(/^\/de(?=\/|$)/, "") || "/";
+  const sansLangue = pathname;
   const PROFIL = entreprise
     ? { href: "/espace-entreprise", Icon: Building2, label: t("menu.entreprise"), active: sansLangue.startsWith("/espace-entreprise") }
     : { href: "/profile", Icon: User, label: t("menu.profil"), active: sansLangue.startsWith("/profile") };
