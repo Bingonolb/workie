@@ -340,7 +340,7 @@ export async function getActiveAds(opts?: {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     return pool;
-  } catch (e) { captureServerError(e, { action: "getActiveAds" }); return []; }
+  } catch (e) { console.error("[pubs] tirage impossible :", (e as Error).message); captureServerError(e, { action: "getActiveAds" }); return []; }
 }
 
 export async function getCampaignDailyStats(campaignId: string): Promise<{ day: string; impressions: number; clicks: number }[]> {
