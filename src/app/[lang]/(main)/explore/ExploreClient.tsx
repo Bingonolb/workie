@@ -53,6 +53,15 @@ const DUREE_GRAINE_MS = 30 * 60 * 1000;
 /** Le rafraîchissement de la page n'est traité qu'une fois par document. */
 let rechargementTraite = false;
 
+/**
+ * Dernier « retour » du navigateur (flèche, geste, bouton Retour d'une fiche).
+ * La liste mémorisée n'est reprise que dans ce cas : revenir à Explorer par
+ * le menu ou après une connexion doit repartir de 24 entreprises, pas de
+ * tout ce qui avait été chargé auparavant.
+ */
+let dernierRetour = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); });
+
 /** Où l'on en était dans la grille, pour y revenir. */
 const CLE_DEFILEMENT = "workie_grille_defilement";
 
@@ -238,6 +247,7 @@ export function ExploreClient({
         const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
         if (nav?.type === "reload") sessionStorage.removeItem("workie_grille");
       }
+      if (Date.now() - dernierRetour > 3000) return null;
       const brut = sessionStorage.getItem("workie_grille");
       if (!brut) return null;
       const e = JSON.parse(brut) as { graine: number; sector: string; canton: string; langue?: string; sort: string; companies: Company[]; total: number; page: number; site?: string };

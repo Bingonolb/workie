@@ -594,7 +594,9 @@ function AdSwipeCard({ campaign, overlayDir, overlayOpacity }: {
       {/* Image zone — same 55% as SwipeCard */}
       <div style={{ height: "55%", position: "relative", overflow: "hidden", flexShrink: 0,
         background: campaign.image_url
-          ? `url(${campaign.image_url}) center / cover no-repeat`
+          // Ancrée vers le haut : un portrait centré dans ce bandeau bas coupait
+          // la tête.
+          ? `url(${campaign.image_url}) center 18% / cover no-repeat`
           : "var(--brand)",
       }}>
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.0) 20%, rgba(0,0,0,0.75))" }} />
