@@ -24,7 +24,8 @@ import { PileSwipe, TamponSwipe, type Direction } from "@/components/swipe/PileS
 import { urlFiche } from "@/lib/urlFiche";
 
 const PREFETCH_AHEAD = 25;
-const AD_SESSION_KEY = "workie_swipe_ad_shown";
+/** Une publicité toutes les N cartes dans le Swipe. */
+const PAS_PUB = 12;
 const STATE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 type AdItem = { __ad: true; campaign: PublicAdCampaign };
@@ -94,15 +95,45 @@ export function SwipeView({
   // Build the initial deck: restore from sessionStorage if recent, otherwise shuffle fresh
   const [companies, setCompanies] = useState<SwipeItem[]>(() => {
     if (sauvegarde) return sauvegarde.deck!;
-    const shuffled: SwipeItem[] = shuffleParLangue(initialCompanies);
-    const alreadyShown = typeof window !== "undefined" && sessionStorage.getItem(AD_SESSION_KEY) === "1";
-    if (swipeAds.length > 0 && !alreadyShown) {
-      const pos = 5 + Math.floor(Math.random() * 8);
-      const campaign = swipeAds[Math.floor(Math.random() * swipeAds.length)];
-      shuffled.splice(Math.min(pos, shuffled.length), 0, { __ad: true, campaign });
-    }
-    return shuffled;
+    return shuffleParLangue(initialCompanies);
   });
+
+  // Publicités dans le paquet : une toutes les PAS_PUB cartes, annonceurs en
+  // rotation. Elles n'entrent que dans les cartes pas encore vues. Les
+  // annonces arrivent après le premier paquet : l'ancienne règle, qui ne les
+  // posait qu'à sa construction, n'en montrait donc presque jamais (et une
+  // seule par session au mieux).
+  const pubsSwipeRef = useRef<PublicAdCampaign[]>(swipeAds);
+  const indexRef = useRef(0);
+  const rotationPub = useRef(0);
+  const cartesDepuisPub = useRef(0);
+  const insererPubs = useCallback((cartes: SwipeItem[]): SwipeItem[] => {
+    const pubs = pubsSwipeRef.current;
+    if (!pubs.length) return cartes;
+    const sortie: SwipeItem[] = [];
+    for (const c of cartes) {
+      if (isAd(c)) continue;
+      sortie.push(c);
+      cartesDepuisPub.current++;
+      if (cartesDepuisPub.current >= PAS_PUB) {
+        cartesDepuisPub.current = 0;
+        sortie.push({ __ad: true, campaign: pubs[rotationPub.current++ % pubs.length] });
+      }
+    }
+    return sortie;
+  }, []);
+  useEffect(() => {
+    pubsSwipeRef.current = swipeAds;
+    if (!swipeAds.length) return;
+    // Annonces arrivées après coup : posées dans la suite du paquet, jamais
+    // sur la carte affichée ni sur les deux suivantes.
+    setCompanies(prev => {
+      const garde = Math.min(prev.length, indexRef.current + 3);
+      if (prev.slice(garde).some(isAd)) return prev;
+      cartesDepuisPub.current = PAS_PUB - 4;
+      return [...prev.slice(0, garde), ...insererPubs(prev.slice(garde))];
+    });
+  }, [swipeAds, insererPubs]);
 
   // Un paquet restitué peut contenir des fiches modifiées depuis : on le remet
   // à jour une fois, juste après l'affichage, sans toucher à l'ordre.
@@ -115,6 +146,7 @@ export function SwipeView({
   }, [sauvegarde]);
 
   const [index, setIndex] = useState<number>(() => sauvegarde?.index ?? 0);
+  useEffect(() => { indexRef.current = index; }, [index]);
   // Sans compte, les favoris gardés dans le navigateur allument aussi la flamme.
   const [favIds, setFavIds] = useState<Set<string>>(() => new Set([...initialFavIds, ...(isLoggedIn ? [] : idsFavorisInvite())]));
   const [flameIds, setFlameIds] = useState<Set<string>>(() => new Set([...initialFlameIds, ...(isLoggedIn ? [] : idsFavorisInvite())]));
@@ -242,7 +274,7 @@ export function SwipeView({
         fetchingRef.current = false;
         if (batch.length === 0) { setExhausted(true); return; }
         nextOffsetRef.current += batch.length;
-        const fresh = shuffleParLangue(batch.filter(c => !actedIds.current.has(c.id)));
+        const fresh = insererPubs(shuffleParLangue(batch.filter(c => !actedIds.current.has(c.id))));
         if (fresh.length > 0) setCompanies(prev => [...prev, ...fresh]);
         if (batch.length < 50) setExhausted(true);
       } catch {
@@ -310,7 +342,6 @@ export function SwipeView({
   /** Ce que veut dire le geste, pour une entreprise ou une publicité. */
   const decider = useCallback((item: SwipeItem, dir: Direction) => {
     if (isAd(item)) {
-      sessionStorage.setItem(AD_SESSION_KEY, "1");
       if (dir === "right") {
         trackAdClick(item.campaign.id);
         window.open(item.campaign.cta_url, "_blank", "noopener,noreferrer");
