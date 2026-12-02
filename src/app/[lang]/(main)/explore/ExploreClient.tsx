@@ -224,6 +224,12 @@ export function ExploreClient({
   const etatMemorise = (() => {
     if (typeof window === "undefined") return null;
     try {
+      // Rafraîchir la page repart de zéro : la mémoire sert au retour depuis
+      // une fiche, pas à figer la liste. Après avoir tout chargé, un
+      // rafraîchissement redonnait toute la liste, sans « voir plus » ni
+      // publicité.
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      if (nav?.type === "reload") { sessionStorage.removeItem("workie_grille"); return null; }
       const brut = sessionStorage.getItem("workie_grille");
       if (!brut) return null;
       const e = JSON.parse(brut) as { graine: number; sector: string; canton: string; langue?: string; sort: string; companies: Company[]; total: number; page: number; site?: string };
