@@ -8,7 +8,7 @@ import { ReportButton } from "@/components/ReportButton";
 import type { PublicAdCampaign } from "@/lib/actions/ads";
 
 // Max times a given ad can appear per session before hiding itself entirely
-const FREQ_CAP = 2;
+const FREQ_CAP = 4;
 
 function getFreqCount(campaignId: string): number {
   try { return parseInt(sessionStorage.getItem(`ad_freq_${campaignId}`) ?? "0", 10); }
@@ -31,7 +31,7 @@ function incrementFreqCap(campaignId: string) {
  * carte qu'on avait sous les yeux.
  */
 function masquerPourLaSession(campaignId: string) {
-  try { sessionStorage.setItem(`ad_freq_${campaignId}`, String(FREQ_CAP + 1)); }
+  try { sessionStorage.setItem(`ad_signalee_${campaignId}`, "1"); }
   catch { /* */ }
 }
 
@@ -42,7 +42,14 @@ function masquerPourLaSession(campaignId: string) {
  */
 export function pubsDisponibles<P extends { id: string }>(pubs: P[]): P[] {
   if (typeof window === "undefined") return [];
-  return pubs.filter(p => getFreqCount(p.id) < FREQ_CAP);
+  // Une annonce signalée par le visiteur ne revient jamais dans la session.
+  const signalee = (id: string) => { try { return sessionStorage.getItem(`ad_signalee_${id}`) === "1"; } catch { return false; } };
+  const nonSignalees = pubs.filter(p => !signalee(p.id));
+  const fraiches = nonSignalees.filter(p => getFreqCount(p.id) < FREQ_CAP);
+  // Toutes vues assez souvent : on continue de les faire tourner plutôt que de
+  // ne plus rien montrer (avec 3 annonces et un plafond de 2, un visiteur ne
+  // voyait plus aucune publicité après six affichages).
+  return fraiches.length > 0 ? fraiches : nonSignalees;
 }
 
 export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasquee?: (id: string) => void }) {
