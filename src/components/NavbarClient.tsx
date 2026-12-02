@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/i18n/FournisseurLangue";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Shield, Building2, User } from "lucide-react";
@@ -66,7 +66,16 @@ export function NavbarClient() {
   const menus = estPageAppli(usePathname() ?? "");
   // Repris de la mémoire s'il y est : la barre s'affiche alors dans le bon
   // état dès le premier rendu, sans attendre le réseau.
-  const [ctx, setCtx] = useState<UserCtx | null>(() => lireCache<UserCtx>(CLE_CONTEXTE) ?? null);
+  // Premier rendu identique à celui du serveur (aucun compte connu), puis la
+  // mémoire du navigateur est lue juste avant l'affichage. La lire dès le
+  // premier rendu faisait différer la barre de la page envoyée par le
+  // serveur : React levait l'erreur 418 et redessinait toute la page, sur
+  // chaque page de l'application.
+  const [ctx, setCtx] = useState<UserCtx | null>(null);
+  useLayoutEffect(() => {
+    const garde = lireCache<UserCtx>(CLE_CONTEXTE);
+    if (garde) setCtx(c => c ?? garde);
+  }, []);
 
   useEffect(() => {
     fetch("/api/user/context")
