@@ -15,7 +15,7 @@ import { useEffect, useState, type RefObject } from "react";
 export type Case<T, P> = { type: "carte"; carte: T; index: number } | { type: "pub"; pub: P; bloc: number };
 
 /** Une publicité toutes les CARTES_PAR_PUB cartes environ, sur tous les écrans. */
-export const CARTES_PAR_PUB = 60;
+export const CARTES_PAR_PUB = 40;
 
 export function rangeesParPub(colonnes: number): number {
   return Math.max(1, Math.round(CARTES_PAR_PUB / Math.max(1, colonnes)));

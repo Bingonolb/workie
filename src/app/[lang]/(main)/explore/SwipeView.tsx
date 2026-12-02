@@ -25,7 +25,7 @@ import { urlFiche } from "@/lib/urlFiche";
 
 const PREFETCH_AHEAD = 25;
 /** Une publicité toutes les N cartes dans le Swipe. */
-const PAS_PUB = 20; // 3x plus visible que dans Explorer (une toutes les 60 cartes)
+const PAS_PUB = 20; // 2x plus visible que dans Explorer (une toutes les 40 cartes)
 const STATE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 type AdItem = { __ad: true; campaign: PublicAdCampaign; uid?: string };
