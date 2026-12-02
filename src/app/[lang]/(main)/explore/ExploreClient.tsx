@@ -270,6 +270,8 @@ export function ExploreClient({
   // arrivait bien mélangée. Les deux ordres se mélangeaient : mesuré en
   // production, 5 entreprises en double sur 144 chargées.
   const [melangeApplique, setMelangeApplique] = useState(false);
+  // Mélange impossible à obtenir (réseau, mise en ligne) : ordre du serveur.
+  const [ordreServeur, setOrdreServeur] = useState(false);
   // La liste part de celle du serveur, et c'est délibéré : le premier rendu du
   // client doit reproduire le HTML reçu, sinon React détecte un écart et
   // reconstruit l'arbre — ce qui produit justement un clignotement.
@@ -341,6 +343,15 @@ export function ExploreClient({
     // ne pas la montrer une fraction de seconde.
     setPretAAfficher(false);
 
+    // Réessaie un appel qui échoue (503 pendant chaque mise en ligne, coupure
+    // réseau) : 1 s, 2 s puis 4 s. Sans cela, un seul échec laissait la page
+    // figée sur 24 entreprises, sans bouton « voir plus » ni publicité.
+    const avecReprises = async <T,>(f: () => Promise<T>): Promise<T> => {
+      for (let essai = 0; ; essai++) {
+        try { return await f(); }
+        catch (e) { if (essai >= 3) throw e; await new Promise(res => setTimeout(res, 1000 * 2 ** essai)); }
+      }
+    };
     const sp = new URLSearchParams(window.location.search);
     const urlSector = sp.get("sector") ?? "";
     const urlCanton = sp.get("canton") ?? "";
@@ -361,15 +372,16 @@ export function ExploreClient({
     if (urlSector || urlCanton || urlLangue || urlSort !== "recent") {
       startTransition(async () => {
         try {
-          const result = await fetchGridPage(
+          const result = await avecReprises(() => fetchGridPage(
             { sector: urlSector || undefined, canton: urlCanton || undefined, langue: urlLangue || undefined, sort: urlSort || undefined, graine },
             0,
-          );
+          ));
           setCompanies(result.companies);
           setTotal(result.total);
           setMelangeApplique(true);
         } catch {
-          /* on garde la liste du serveur */
+          // On garde la liste du serveur, et la suite se charge dans son ordre.
+          setOrdreServeur(true);
         } finally {
           setPretAAfficher(true);
         }
@@ -381,14 +393,14 @@ export function ExploreClient({
       // sinon on écraserait ce que l'utilisateur était en train de regarder.
       startTransition(async () => {
         try {
-          const result = await fetchGridPage({ graine }, 0);
+          const result = await avecReprises(() => fetchGridPage({ graine }, 0));
           if (result.companies.length > 0) {
             setCompanies(result.companies);
             setTotal(result.total);
             setMelangeApplique(true);
           }
         } catch {
-          /* on garde la liste du serveur */
+          setOrdreServeur(true);
         } finally {
           setPretAAfficher(true);
         }
@@ -629,7 +641,7 @@ export function ExploreClient({
     setLoadingMore(true);
     try {
       const result = await fetchGridPage(
-        { sector: sector || undefined, canton: canton || undefined, langue: langue || undefined, sort: sort || undefined, graine },
+        { sector: sector || undefined, canton: canton || undefined, langue: langue || undefined, sort: sort || undefined, graine: melangeApplique ? graine : undefined },
         nextPage,
       );
       setCompanies(prev => {
@@ -756,7 +768,9 @@ export function ExploreClient({
   // aurait ajouté des pages mélangées à la suite d'une première page qui ne
   // l'était pas — d'où des entreprises en double. L'attente est de l'ordre de
   // la centaine de millisecondes, le temps du défilement jusqu'au bouton.
-  const hasMore = melangeApplique && (page + 1) * GRID_PAGE_SIZE < total;
+  // « Voir plus » reste possible même si le mélange n'a pas pu être obtenu :
+  // la suite se charge alors dans l'ordre de la liste déjà affichée.
+  const hasMore = (melangeApplique || ordreServeur) && (page + 1) * GRID_PAGE_SIZE < total;
 
 
   // Rien tant qu'on ne sait pas qui regarde.
