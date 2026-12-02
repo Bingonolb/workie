@@ -204,7 +204,7 @@ main, .page-main, .page-main-sm, .page-main-md {
 
 /* Ads campaign card — hide per-card stats on small mobile (KPI row at top shows aggregates) */
 @media (max-width: 480px) {
-  .ads-card-stats {
+  .campagne-card-stats {
     display: none !important;
   }
 }
@@ -427,21 +427,21 @@ main, .page-main, .page-main-sm, .page-main-md {
   .landing-biz-grid-aside { display: none; }
 }
 
-.landing-ads-grid {
+.landing-regie-grid {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 48px;
   align-items: center;
 }
-.landing-ads-aside {
+.landing-regie-aside {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 200px;
 }
 @media (max-width: 700px) {
-  .landing-ads-grid { grid-template-columns: 1fr; gap: 20px; }
-  .landing-ads-aside { display: none; }
+  .landing-regie-grid { grid-template-columns: 1fr; gap: 20px; }
+  .landing-regie-aside { display: none; }
 }
 
 /* ─── Misc ──────────────────────────────────────────────────────── */

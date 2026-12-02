@@ -40,7 +40,7 @@ export function CancelCampaignButton({ campaignId, onCancel, redirectAfter }: Pr
   return (
     <>
       <button
-        className="ads-action"
+        className="campagne-action"
         type="button"
         onClick={() => setOpen(true)}
         style={{

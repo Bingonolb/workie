@@ -407,7 +407,7 @@ export default async function Home() {
               {t("landing.toutSavoir")} <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
-          <div className="landing-ads-aside">
+          <div className="landing-regie-aside">
             {[
               { t: t("landing.f1t"), d: t("landing.f1d") },
               { t: t("landing.f2t"), d: t("landing.f2d") },
@@ -475,7 +475,7 @@ export default async function Home() {
               L'accueil a déjà la sienne, en haut, et deux piles sur une même
               page font se demander laquelle est le site. Ici, les deux
               silhouettes disent l'emplacement, ce qui suffit. */}
-          <div className="landing-ads-aside">
+          <div className="landing-regie-aside">
             {[
               { label: t("landing.carre"), desc: t("landing.carreD"), forme: "carre" },
               { label: t("landing.plein"), desc: t("landing.pleinD"), forme: "plein" },
