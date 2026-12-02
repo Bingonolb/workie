@@ -88,6 +88,8 @@ const nextConfig: NextConfig = {
     // Cache optimised images for 7 days on Vercel CDN (default is 60s — way too short)
     minimumCacheTTL: 604800,
     formats: ["image/avif", "image/webp"],
+    // Qualités autorisées : 75 par défaut, 88 pour les photos des publicités.
+    qualities: [75, 88],
     // Mobile-first device sizes — avoids generating unneeded sizes
     deviceSizes: [375, 640, 828, 1080, 1200, 1920],
     imageSizes: [38, 48, 64, 96, 128, 256],

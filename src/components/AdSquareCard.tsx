@@ -109,7 +109,11 @@ export function AdSquareCard({ ad }: { ad: PublicAdCampaign }) {
           src={ad.image_url}
           alt={ad.headline}
           fill
-          sizes="(max-width: 640px) calc(50vw - 24px), 280px"
+          // La carte fait environ 360 px de large dans la grille, et le double
+          // sur un écran haute densité : demander 280 px donnait une photo
+          // floue, nettement en dessous des bannières des fiches voisines.
+          sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 400px"
+          quality={88}
           style={{ objectFit: "cover" }}
           priority
         />
