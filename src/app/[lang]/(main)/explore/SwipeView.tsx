@@ -280,6 +280,10 @@ export function SwipeView({
         if (batch.length < 50) setExhausted(true);
       } catch {
         fetchingRef.current = false;
+        // Page ouverte pendant une mise en ligne : rechargée une fois.
+        try {
+          if (sessionStorage.getItem("w_recharge") !== "1") { sessionStorage.setItem("w_recharge", "1"); window.location.reload(); }
+        } catch { /* */ }
       }
     })();
   }, [index, companies.length, filters, exhausted]);

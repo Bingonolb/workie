@@ -286,6 +286,8 @@ export function ExploreClient({
   // La grille attend les annonces (au plus 0,9 s) avant de s'afficher : posées
   // après coup, elles poussaient toutes les cartes vers le bas.
   const [pubsRecues, setPubsRecues] = useState(false);
+  // Rechargement de secours réussi : le garde-fou est remis à zéro.
+  useEffect(() => { try { sessionStorage.removeItem("w_recharge"); } catch { /* */ } }, []);
   const [attenteFinie, setAttenteFinie] = useState(false);
   useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), 900); return () => clearTimeout(t); }, []);
   const grilleVisible = pretAAfficher && (pubsRecues || attenteFinie);
@@ -635,6 +637,17 @@ export function ExploreClient({
         return [...prev, ...result.companies];
       });
       setPage(nextPage);
+    } catch {
+      // Page restée ouverte pendant une mise en ligne : l'appel au serveur
+      // porte un ancien nom et échoue. On recharge la page une fois (en
+      // gardant les filtres de l'adresse) au lieu d'un bouton qui ne fait rien.
+      try {
+        if (sessionStorage.getItem("w_recharge") !== "1") {
+          sessionStorage.setItem("w_recharge", "1");
+          window.location.reload();
+          return;
+        }
+      } catch { /* stockage indisponible */ }
     } finally {
       setLoadingMore(false);
     }
