@@ -1871,3 +1871,7 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
 .interrupteur:disabled { opacity: .6; cursor: default; }
 .interrupteur:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .interrupteur, .interrupteur::after { transition: none; } }
+
+/* Bouton d'action des publicités : petit, violet, mais un vrai bouton. */
+.btn-pub { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 9px; background: var(--brand); color: #fff; font-size: 13px; font-weight: 700; transition: filter .15s, transform .15s; }
+@media (hover: hover) and (pointer: fine) { a:hover .btn-pub { filter: brightness(1.08); } }

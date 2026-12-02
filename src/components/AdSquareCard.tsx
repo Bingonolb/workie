@@ -138,17 +138,19 @@ export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasque
 
       {/* Corps : mêmes tailles que la carte d'entreprise (texte 14 px sur
           deux lignes, ligne du bas en 13,5 px). */}
-      <div style={{ padding: "16px 16px 18px" }}>
+      {/* Hauteur totale identique à la carte d'entreprise (16 + 45 + 14 + 20
+          + 18) : le bouton fait 32 px, les marges cèdent 12 px. */}
+      <div style={{ padding: "16px 16px 12px" }}>
         <p style={{
           fontSize: 14, color: "var(--text-sub)", lineHeight: 1.62,
-          marginBottom: 14, minHeight: 45,
+          marginBottom: 8, minHeight: 45,
           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
         } as React.CSSProperties}>
           {ad.body_text ?? ""}
         </p>
-        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 700, color: "var(--brand)", minHeight: 20 }}>
+        <span className="btn-pub">
           {ad.cta_label} <ExternalLink size={13} aria-hidden="true" />
-        </div>
+        </span>
       </div>
     </a>
 
