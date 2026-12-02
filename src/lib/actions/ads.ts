@@ -298,22 +298,23 @@ export async function getAdminCampaigns(): Promise<{
 
 // Cached raw ad pool — uses adminClient (no cookies), shared across all requests.
 // Financial fields stripped in getActiveAds() after cache hit.
-const _getAdPoolCached = unstable_cache(
-  async (format: AdFormat | undefined, today: string): Promise<AdCampaign[]> => {
-    const admin = createAdminClient();
-    let q = admin
-      .from("ad_campaigns")
-      .select("id, company_id, user_id, format, headline, body_text, image_url, cta_label, cta_url, target_cantons, target_sectors, status, start_date, end_date, impression_count, click_count, created_at, spent_chf, total_budget_chf")
-      .eq("status", "active")
-      .lte("start_date", today)
-      .or(`end_date.is.null,end_date.gte.${today}`)
-      .order("spent_chf", { ascending: true });
-    if (format) q = (q as typeof q).eq("format", format);
-    const { data } = await (q as typeof q).limit(50);
-    return (data ?? []) as unknown as AdCampaign[];
+
+
+/**
+ * Les annonces à montrer à ce visiteur : tirées en base parmi celles qui le
+ * concernent (format, canton, secteur, dates), au plus `limit`. Rien d'autre
+ * n'est lu : le coût ne dépend pas du nombre d'annonces en diffusion.
+ * Le tirage est gardé une minute par combinaison (format, canton, secteur),
+ * puis l'ordre est rebattu à chaque visiteur.
+ */
+const _tirerPubsCache = unstable_cache(
+  async (format: AdFormat, canton: string | null, secteur: string | null, nb: number): Promise<PublicAdCampaign[]> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data } = await (createAdminClient() as any).rpc("tirer_pubs", { p_format: format, p_canton: canton, p_secteur: secteur, p_nb: nb });
+    return (data ?? []) as PublicAdCampaign[];
   },
-  ["active-ads"],
-  { revalidate: 30, tags: ["ad-campaigns"] }
+  ["tirer-pubs"],
+  { revalidate: 60, tags: ["ad-campaigns"] }
 );
 
 export async function getActiveAds(opts?: {
@@ -323,24 +324,14 @@ export async function getActiveAds(opts?: {
   limit?: number;
 }): Promise<PublicAdCampaign[]> {
   try {
-    const today = new Date().toISOString().slice(0, 10);
-    const rawPool = await _getAdPoolCached(opts?.format, today);
-
-    const pool = rawPool.filter(ad => {
-      if (ad.end_date && ad.end_date < today) return false;
-      if (Number(ad.spent_chf) >= Number(ad.total_budget_chf)) return false;
-      if (opts?.canton && ad.target_cantons.length > 0 && !ad.target_cantons.includes(opts.canton)) return false;
-      if (opts?.sector && ad.target_sectors.length > 0 && !ad.target_sectors.includes(opts.sector)) return false;
-      return true;
-    });
-
-    // Fisher-Yates shuffle for fair rotation (each caller gets a different order)
+    const canton = opts?.canton && /^[A-Z]{2}$/.test(opts.canton) ? opts.canton : null;
+    const secteur = opts?.sector ? opts.sector.slice(0, 80) : null;
+    const pool = [...await _tirerPubsCache(opts?.format ?? "square", canton, secteur, Math.min(opts?.limit ?? 10, 30))];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-
-    return pool.slice(0, opts?.limit ?? 10).map(({ spent_chf: _s, total_budget_chf: _t, daily_budget_chf: _d, cpm_chf: _c, user_id: _u, ...rest }) => rest as PublicAdCampaign);
+    return pool;
   } catch (e) { captureServerError(e, { action: "getActiveAds" }); return []; }
 }
 
