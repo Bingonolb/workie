@@ -23,7 +23,7 @@ import type { PublicAdCampaign } from "@/lib/actions/ads";
 import { lireCache, ecrireCache, CLE_CONTEXTE } from "@/lib/cacheSession";
 import { useTirerPourMelanger, SEUIL_TIRAGE } from "@/lib/useTirerPourMelanger";
 import { rafraichirFiches } from "@/lib/rafraichirFiches";
-import { ListeOffresExplore } from "./ListeOffresExplore";
+import { ListeOffresExplore, INTERVALLE_PUB } from "./ListeOffresExplore";
 import { SwipeOffres } from "./SwipeOffres";
 import { SelecteurVue } from "@/components/offres/SelecteurVue";
 
@@ -737,8 +737,10 @@ export function ExploreClient({
   // la centaine de millisecondes, le temps du défilement jusqu'au bouton.
   const hasMore = melangeApplique && (page + 1) * GRID_PAGE_SIZE < total;
 
-  // Ad slot map: one ad every 7 companies starting at adOffset
-  const AD_INTERVAL = 7;
+  // Une publicité toutes les 12 cartes (environ une rangée sur quatre) : assez
+  // présente pour être vue, assez espacée pour ne pas envahir la liste quand
+  // les annonceurs seront plus nombreux. Même rythme dans la vue Offres.
+  const AD_INTERVAL = INTERVALLE_PUB;
   // Rien tant qu'on ne sait pas qui regarde.
   //
   // Les publicités arrivaient par leur propre appel, étaient posées dans la
@@ -827,7 +829,7 @@ export function ExploreClient({
           avant={selecteur}
           offres
         />
-        <ListeOffresExplore filtres={{ sector, canton, langue, contrat }} q={rechercheOffres} onQ={setRechercheOffres} />
+        <ListeOffresExplore filtres={{ sector, canton, langue, contrat }} q={rechercheOffres} onQ={setRechercheOffres} pubs={squareAdsState} />
       </>
     );
   }

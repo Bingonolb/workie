@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { OffreAffichee } from "@/lib/offresTypes";
 import { CarteOffre, StylesCartesOffre } from "@/components/offres/CarteOffre";
+import { AdSquareCard } from "@/components/AdSquareCard";
+import type { PublicAdCampaign } from "@/lib/actions/ads";
+
+/** Une publicité toutes les N cartes, entreprises comme offres. */
+export const INTERVALLE_PUB = 12;
+const PREMIERE_PUB = 8;
 import { useT } from "@/i18n/FournisseurLangue";
 import { riche } from "@/i18n/riche";
 import { langueDocument } from "@/i18n/langueDocument";
@@ -19,7 +25,7 @@ type Filtres = { sector: string; canton: string; langue: string; contrat: string
 
 type Compris = { equivalences: { mot: string; corrige?: string; traduit: boolean }[]; compris: string[] } | null;
 
-export function ListeOffresExplore({ filtres, q, onQ }: { filtres: Filtres; q: string; onQ: (q: string) => void }) {
+export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Filtres; q: string; onQ: (q: string) => void; pubs?: PublicAdCampaign[] }) {
   // Ce qui est tapé s'affiche aussitôt ; la recherche part après une courte
   // pause dans la frappe, pas à chaque lettre.
   const t = useT();
@@ -162,7 +168,15 @@ export function ListeOffresExplore({ filtres, q, onQ }: { filtres: Filtres; q: s
       <div className="offres-grille" style={{ opacity: etat === "chargement" && offres.length > 0 ? 0.5 : 1, transition: "opacity .15s" }}>
         {etat === "chargement" && offres.length === 0
           ? Array.from({ length: 6 }, (_, i) => <div key={i} className="carte-offre img-placeholder" style={{ height: 250 }} aria-hidden="true" />)
-          : offres.map(o => <CarteOffre key={o.id} o={o} />)}
+          : offres.flatMap((o, i) => {
+              // Les annonces tournent en décalé par rapport à la vue
+              // Entreprises : chaque annonceur passe dans les deux listes.
+              const pub = pubs.length > 0 && i >= PREMIERE_PUB && (i - PREMIERE_PUB) % INTERVALLE_PUB === 0
+                ? pubs[(((i - PREMIERE_PUB) / INTERVALLE_PUB) + 1) % pubs.length] : null;
+              return pub
+                ? [<AdSquareCard key={`pub-${i}`} ad={pub} />, <CarteOffre key={o.id} o={o} />]
+                : [<CarteOffre key={o.id} o={o} />];
+            })}
       </div>
 
       {offres.length > 0 && offres.length < total && (
