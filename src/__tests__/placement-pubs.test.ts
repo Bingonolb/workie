@@ -9,10 +9,10 @@ const cartes = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
 const pubs = ["A", "B", "C"];
 
 describe("placement des publicités", () => {
-  it("3 colonnes : une pub toutes les 3 rangées, dernière rangée du bloc", () => {
-    const cases = placerPubs(cartes(24), pubs, 3, false);
+  it("une pub toutes les 60 cartes environ, dernière rangée du bloc", () => {
+    const cases = placerPubs(cartes(200), pubs, 3, false);
     const pos = cases.flatMap((c, i) => (c.type === "pub" ? [i] : []));
-    expect(pos).toEqual([6, 16]); // la troisième fermerait la liste : elle attend la suite
+    expect(pos).toEqual([57, 118, 179]);
   });
 
   it("rangée toujours pleine quand il reste des cartes à charger", () => {
@@ -30,7 +30,7 @@ describe("placement des publicités", () => {
   });
 
   it("une pub ne termine jamais la liste", () => {
-    const cases = placerPubs(cartes(6), pubs, 3, false);
+    const cases = placerPubs(cartes(59), pubs, 3, false);
     expect(cases[cases.length - 1].type).toBe("carte");
   });
 
@@ -38,8 +38,8 @@ describe("placement des publicités", () => {
     expect(placerPubs(cartes(24), [], 3, false).every(c => c.type === "carte")).toBe(true);
   });
 
-  it("téléphone : une pub toutes les 8 cartes environ, pas toutes les 3", () => {
-    const cases = placerPubs(cartes(24), pubs, 1, false);
-    expect(cases.filter(c => c.type === "pub")).toHaveLength(3);
+  it("téléphone : même rythme, une pub toutes les 60 cartes", () => {
+    const cases = placerPubs(cartes(130), pubs, 1, false);
+    expect(cases.filter(c => c.type === "pub")).toHaveLength(2);
   });
 });

@@ -25,7 +25,7 @@ import { urlFiche } from "@/lib/urlFiche";
 
 const PREFETCH_AHEAD = 25;
 /** Une publicité toutes les N cartes dans le Swipe. */
-const PAS_PUB = 12;
+const PAS_PUB = 60;
 const STATE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 type AdItem = { __ad: true; campaign: PublicAdCampaign; uid?: string };
@@ -131,7 +131,7 @@ export function SwipeView({
     setCompanies(prev => {
       const garde = Math.min(prev.length, indexRef.current + 3);
       if (prev.slice(garde).some(isAd)) return prev;
-      cartesDepuisPub.current = PAS_PUB - 4;
+      cartesDepuisPub.current = 0;
       return [...prev.slice(0, garde), ...insererPubs(prev.slice(garde))];
     });
   }, [swipeAds, insererPubs]);
