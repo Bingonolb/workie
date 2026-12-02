@@ -60,7 +60,9 @@ let rechargementTraite = false;
  * tout ce qui avait été chargé auparavant.
  */
 let dernierRetour = 0;
-if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); });
+// En phase de capture : Next traite le retour dans son propre écouteur et
+// redessine la page aussitôt ; noté après lui, le retour arrivait trop tard.
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { dernierRetour = Date.now(); }, { capture: true });
 
 /** Où l'on en était dans la grille, pour y revenir. */
 const CLE_DEFILEMENT = "workie_grille_defilement";
