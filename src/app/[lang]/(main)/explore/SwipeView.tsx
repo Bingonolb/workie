@@ -419,6 +419,14 @@ export function BoutonRond({ taille, couleur, teinte, plein = false, onClick, di
 }
 
 
+/**
+ * Photos déjà affichées une fois dans ce paquet. Chaque glissement recrée la
+ * carte suivante ; sa photo repartait invisible puis apparaissait en fondu,
+ * alors qu'elle était déjà chargée : on voyait un instant l'ombre seule, un
+ * petit flash à chaque carte. Une photo connue s'affiche tout de suite.
+ */
+const PHOTOS_PRETES = new Set<string>();
+
 function SwipeCard({ company, flameIds, overlayDir, overlayOpacity }: {
   company: Company; flameIds: Set<string>;
   overlayDir: "left" | "right" | null; overlayOpacity: number;
@@ -427,7 +435,10 @@ function SwipeCard({ company, flameIds, overlayDir, overlayOpacity }: {
   const langue = useLangue();
   const sectorColor = SECTOR_COLORS[company.sector] ?? "#8b5cf6";
   const isFav = flameIds.has(company.id);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const urlPhoto = company.cover_url ? largeurCouverture(company.cover_url, 940) : null;
+  const [imgLoaded, setImgLoaded] = useState(() => !!urlPhoto && PHOTOS_PRETES.has(urlPhoto));
+  // Déjà prête au tout premier affichage : pas de fondu (sinon flash).
+  const [sansFondu] = useState(imgLoaded);
   // Meme regle que la grille : sans photo, la couleur du secteur, pas une
   // image fabriquee a la demande qui revenait vide.
   const coverSrc = company.cover_url;
@@ -453,6 +464,18 @@ function SwipeCard({ company, flameIds, overlayDir, overlayOpacity }: {
         {/* eslint-disable-next-line @next/next/no-img-element */}
           {coverSrc && <img
           src={largeurCouverture(coverSrc, 940)}
+          ref={el => {
+            // Image déjà dans le cache du navigateur : elle est complète dès sa
+            // pose, avant même l'événement « load ».
+            // Posée avant que l'écran soit redessiné : rendue visible ici même,
+            // sans fondu, elle n'apparaît jamais en retard.
+            if (el && el.complete && el.naturalWidth > 0 && !imgLoaded) {
+              el.style.transition = "none";
+              el.style.opacity = "1";
+              PHOTOS_PRETES.add(largeurCouverture(coverSrc, 940));
+              setImgLoaded(true);
+            }
+          }}
           alt=""
           loading="eager"
           fetchPriority="high"
@@ -462,9 +485,9 @@ function SwipeCard({ company, flameIds, overlayDir, overlayOpacity }: {
             objectFit: "cover",
             ...styleCadrage(coverSrc),
             opacity: imgLoaded ? 1 : 0,
-            transition: "opacity 0.25s ease-out",
+            transition: sansFondu ? "none" : "opacity 0.25s ease-out",
           }}
-          onLoad={() => setImgLoaded(true)}
+          onLoad={e => { PHOTOS_PRETES.add(largeurCouverture(coverSrc, 940)); void e; setImgLoaded(true); }}
           />}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0.8))" }} />
 
