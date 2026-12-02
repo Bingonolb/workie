@@ -28,7 +28,7 @@ const PREFETCH_AHEAD = 25;
 const PAS_PUB = 12;
 const STATE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
-type AdItem = { __ad: true; campaign: PublicAdCampaign };
+type AdItem = { __ad: true; campaign: PublicAdCampaign; uid?: string };
 type SwipeItem = Company | AdItem;
 function isAd(item: SwipeItem | undefined): item is AdItem {
   return !!item && "__ad" in item;
@@ -117,7 +117,8 @@ export function SwipeView({
       cartesDepuisPub.current++;
       if (cartesDepuisPub.current >= PAS_PUB) {
         cartesDepuisPub.current = 0;
-        sortie.push({ __ad: true, campaign: pubs[rotationPub.current++ % pubs.length] });
+        const n = rotationPub.current++;
+        sortie.push({ __ad: true, campaign: pubs[n % pubs.length], uid: `${n}` });
       }
     }
     return sortie;
@@ -382,7 +383,9 @@ export function SwipeView({
     <PileSwipe<SwipeItem>
       courant={current}
       suivant={next}
-      cle={item => isAd(item) ? `pub-${item.campaign.id}` : item.id}
+      // Une même annonce revient plusieurs fois dans le paquet : chaque passage
+      // a sa propre clé.
+      cle={item => isAd(item) ? `pub-${item.campaign.id}-${item.uid ?? "0"}` : item.id}
       onDecision={decider}
       onAvance={avancer}
       onTouche={ouvrir}
