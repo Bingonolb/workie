@@ -618,7 +618,7 @@ function AdSwipeCard({ campaign, overlayDir, overlayOpacity }: {
       {/* Content zone */}
       <div style={{ flex: 1, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10, justifyContent: "space-between" }}>
         {campaign.body_text && (
-          <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+          <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {campaign.body_text}
           </p>
         )}
