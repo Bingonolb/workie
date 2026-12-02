@@ -50,6 +50,9 @@ import { SelecteurVue } from "@/components/offres/SelecteurVue";
 
 const DUREE_GRAINE_MS = 30 * 60 * 1000;
 
+/** Le rafraîchissement de la page n'est traité qu'une fois par document. */
+let rechargementTraite = false;
+
 /** Où l'on en était dans la grille, pour y revenir. */
 const CLE_DEFILEMENT = "workie_grille_defilement";
 
@@ -228,8 +231,13 @@ export function ExploreClient({
       // une fiche, pas à figer la liste. Après avoir tout chargé, un
       // rafraîchissement redonnait toute la liste, sans « voir plus » ni
       // publicité.
-      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-      if (nav?.type === "reload") { sessionStorage.removeItem("workie_grille"); return null; }
+      // Une seule fois par chargement de document : le retour depuis une fiche,
+      // dans la même visite, retrouve toujours sa place.
+      if (!rechargementTraite) {
+        rechargementTraite = true;
+        const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+        if (nav?.type === "reload") sessionStorage.removeItem("workie_grille");
+      }
       const brut = sessionStorage.getItem("workie_grille");
       if (!brut) return null;
       const e = JSON.parse(brut) as { graine: number; sector: string; canton: string; langue?: string; sort: string; companies: Company[]; total: number; page: number; site?: string };
