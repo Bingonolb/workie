@@ -6,10 +6,7 @@ import type { OffreAffichee } from "@/lib/offresTypes";
 import { CarteOffre, StylesCartesOffre } from "@/components/offres/CarteOffre";
 import { AdSquareCard } from "@/components/AdSquareCard";
 import type { PublicAdCampaign } from "@/lib/actions/ads";
-
-/** Une publicité toutes les N cartes, entreprises comme offres. */
-export const INTERVALLE_PUB = 12;
-const PREMIERE_PUB = 8;
+import { placerPubs, useColonnes } from "@/lib/placementPubs";
 import { useT } from "@/i18n/FournisseurLangue";
 import { riche } from "@/i18n/riche";
 import { langueDocument } from "@/i18n/langueDocument";
@@ -29,6 +26,8 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
   // Ce qui est tapé s'affiche aussitôt ; la recherche part après une courte
   // pause dans la frappe, pas à chaque lettre.
   const t = useT();
+  const grilleOffres = useRef<HTMLDivElement>(null);
+  const colonnes = useColonnes(grilleOffres);
   const [saisie, setSaisie] = useState(q);
   useEffect(() => {
     if (saisie === q) return;
@@ -165,18 +164,14 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
         {etat === "chargement" && offres.length === 0 ? t("offres.chargement") : riche(t("offres.total", { n: total }), GRAS)}
       </p>
 
-      <div className="offres-grille" style={{ opacity: etat === "chargement" && offres.length > 0 ? 0.5 : 1, transition: "opacity .15s" }}>
+      <div ref={grilleOffres} className="offres-grille" style={{ opacity: etat === "chargement" && offres.length > 0 ? 0.5 : 1, transition: "opacity .15s" }}>
         {etat === "chargement" && offres.length === 0
           ? Array.from({ length: 6 }, (_, i) => <div key={i} className="carte-offre img-placeholder" style={{ height: 250 }} aria-hidden="true" />)
-          : offres.flatMap((o, i) => {
-              // Les annonces tournent en décalé par rapport à la vue
-              // Entreprises : chaque annonceur passe dans les deux listes.
-              const pub = pubs.length > 0 && i >= PREMIERE_PUB && (i - PREMIERE_PUB) % INTERVALLE_PUB === 0
-                ? pubs[(((i - PREMIERE_PUB) / INTERVALLE_PUB) + 1) % pubs.length] : null;
-              return pub
-                ? [<AdSquareCard key={`pub-${i}`} ad={pub} />, <CarteOffre key={o.id} o={o} />]
-                : [<CarteOffre key={o.id} o={o} />];
-            })}
+          // Même placement que la vue Entreprises, rotation décalée d'un cran :
+          // chaque annonceur passe dans les deux listes.
+          : placerPubs(offres, pubs, colonnes, offres.length < total, 1).map(c => c.type === "pub"
+              ? <AdSquareCard key={`pub-${c.bloc}`} ad={c.pub} />
+              : <CarteOffre key={c.carte.id} o={c.carte} />)}
       </div>
 
       {offres.length > 0 && offres.length < total && (

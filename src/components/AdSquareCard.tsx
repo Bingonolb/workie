@@ -79,11 +79,14 @@ export function AdSquareCard({ ad }: { ad: PublicAdCampaign }) {
       rel="noopener noreferrer sponsored"
       aria-label={`Publicité : ${ad.headline}`}
       onClick={() => trackAdClick(ad.id)}
+      className="company-card"
       style={{
         flex: 1, minWidth: 0,
+        // Même enveloppe que les cartes d'entreprise : même rayon, même
+        // bordure, même hauteur. Seule la pastille « Sponsorisé » la distingue.
         background: "var(--surface)",
-        border: "1px solid rgba(139,92,246,0.25)",
-        borderRadius: 20,
+        border: "1px solid var(--border)",
+        borderRadius: 16,
         overflow: "hidden",
         position: "relative",
         display: "flex",
@@ -92,61 +95,49 @@ export function AdSquareCard({ ad }: { ad: PublicAdCampaign }) {
         cursor: "pointer",
       }}
     >
-      {/* Sponsored label */}
-      <div style={{
-        position: "absolute", top: 12, left: 12, zIndex: 2,
-        background: "rgba(0,0,0,0.6)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
-        borderRadius: 50, padding: "3px 10px",
-        fontSize: 10, fontWeight: 700, color: "rgba(255,255,255,0.75)",
-        letterSpacing: "0.06em", textTransform: "uppercase",
-      }}>
-        Sponsorisé
-      </div>
-
-      {/* Image */}
-      <div className="carte-sponsor-visuel" style={{ position: "relative", paddingTop: "60%", overflow: "hidden", flexShrink: 0 }}>
+      {/* Photo : même hauteur que la couverture d'une fiche, titre posé
+          dessus comme le nom d'une entreprise. */}
+      <div className="card-cover carte-sponsor-visuel" style={{ height: 210, position: "relative", overflow: "hidden", flexShrink: 0, background: "var(--surface2)" }}>
         <Image
           src={ad.image_url}
-          alt={ad.headline}
+          alt=""
           fill
-          // La carte fait environ 360 px de large dans la grille, et le double
-          // sur un écran haute densité : demander 280 px donnait une photo
-          // floue, nettement en dessous des bannières des fiches voisines.
+          // La carte fait environ 360 px de large, le double en haute densité.
           sizes="(max-width: 640px) 100vw, (max-width: 1100px) 50vw, 400px"
           quality={88}
           style={{ objectFit: "cover" }}
-          priority
         />
-        <div style={{
-          position: "absolute", inset: 0,
-          background: "linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.7))",
-        }} />
-      </div>
-
-      {/* Content */}
-      <div style={{ padding: "14px 16px 16px", display: "flex", flexDirection: "column", gap: 8, flex: 1 }}>
-        <p style={{ fontSize: 15, fontWeight: 800, color: "var(--text)", lineHeight: 1.25 }}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, transparent 35%, transparent 45%, rgba(0,0,0,0.78) 100%)" }} />
+        <span style={{
+          position: "absolute", top: 12, left: 12, zIndex: 2,
+          background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
+          borderRadius: 50, padding: "3px 10px",
+          fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,0.9)", letterSpacing: "0.04em", textTransform: "uppercase",
+        }}>
+          Sponsorisé
+        </span>
+        <p className="card-company-name" style={{
+          position: "absolute", left: 16, right: 16, bottom: 14,
+          fontSize: 17.5, fontWeight: 700, color: "#fff", lineHeight: 1.25,
+          textShadow: "0 1px 3px rgba(0,0,0,0.45)",
+          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+        } as React.CSSProperties}>
           {ad.headline}
         </p>
-        {ad.body_text && (
-          <p style={{
-            fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5,
-            display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-          }}>
-            {ad.body_text}
-          </p>
-        )}
-        <div
-          style={{
-            marginTop: 4,
-            display: "inline-flex", alignItems: "center", gap: 6,
-            padding: "9px 16px", borderRadius: 10,
-            background: "var(--brand)",
-            color: "#fff", fontWeight: 700, fontSize: 13,
-            alignSelf: "flex-start",
-          }}
-        >
-          {ad.cta_label} <ExternalLink size={12} aria-hidden="true" />
+      </div>
+
+      {/* Corps : mêmes tailles que la carte d'entreprise (texte 14 px sur
+          deux lignes, ligne du bas en 13,5 px). */}
+      <div style={{ padding: "16px 16px 18px" }}>
+        <p style={{
+          fontSize: 14, color: "var(--text-sub)", lineHeight: 1.62,
+          marginBottom: 14, minHeight: 45,
+          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+        } as React.CSSProperties}>
+          {ad.body_text ?? ""}
+        </p>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 700, color: "var(--brand)", minHeight: 20 }}>
+          {ad.cta_label} <ExternalLink size={13} aria-hidden="true" />
         </div>
       </div>
     </a>

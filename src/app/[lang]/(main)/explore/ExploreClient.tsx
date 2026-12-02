@@ -9,6 +9,7 @@ import { CompanyCard } from "@/components/CompanyCard";
 import { prechargerCouvertures } from "@/components/CoverImage";
 import { ExploreFilters } from "./ExploreFilters";
 import { AdSquareCard } from "@/components/AdSquareCard";
+import { placerPubs, useColonnes } from "@/lib/placementPubs";
 import { SwipeView } from "./SwipeView";
 import { fetchGridPage as grilleServeur, fetchSwipePage as swipeServeur } from "@/lib/actions/companies";
 import { langueDocument } from "@/i18n/langueDocument";
@@ -23,7 +24,7 @@ import type { PublicAdCampaign } from "@/lib/actions/ads";
 import { lireCache, ecrireCache, CLE_CONTEXTE } from "@/lib/cacheSession";
 import { useTirerPourMelanger, SEUIL_TIRAGE } from "@/lib/useTirerPourMelanger";
 import { rafraichirFiches } from "@/lib/rafraichirFiches";
-import { ListeOffresExplore, INTERVALLE_PUB } from "./ListeOffresExplore";
+import { ListeOffresExplore } from "./ListeOffresExplore";
 import { SwipeOffres } from "./SwipeOffres";
 import { SelecteurVue } from "@/components/offres/SelecteurVue";
 
@@ -737,10 +738,7 @@ export function ExploreClient({
   // la centaine de millisecondes, le temps du défilement jusqu'au bouton.
   const hasMore = melangeApplique && (page + 1) * GRID_PAGE_SIZE < total;
 
-  // Une publicité toutes les 12 cartes (environ une rangée sur quatre) : assez
-  // présente pour être vue, assez espacée pour ne pas envahir la liste quand
-  // les annonceurs seront plus nombreux. Même rythme dans la vue Offres.
-  const AD_INTERVAL = INTERVALLE_PUB;
+
   // Rien tant qu'on ne sait pas qui regarde.
   //
   // Les publicités arrivaient par leur propre appel, étaient posées dans la
@@ -748,15 +746,9 @@ export function ExploreClient({
   // connecté : deux remaniements de la grille coup sur coup, et une secousse
   // mesurée à 0,079 sur /explore en visiteur. On attend de savoir.
   const adsForGrid = squareAdsState;
-  const adSlotMap = useMemo((): Map<number, number> => {
-    if (adsForGrid.length === 0 || companies.length < decalagePub + 1) return new Map();
-    const map = new Map<number, number>();
-    let slotNum = 0;
-    for (let idx = decalagePub; idx < companies.length; idx += AD_INTERVAL) {
-      map.set(idx, slotNum++);
-    }
-    return map;
-  }, [adsForGrid.length, companies.length, decalagePub]);
+  const grilleRef = useRef<HTMLDivElement>(null);
+  const colonnesGrille = useColonnes(grilleRef);
+  void decalagePub;
 
   const current = {
     sector: sector || undefined,
@@ -901,7 +893,7 @@ export function ExploreClient({
           </div>
         ) : (
           <>
-            <div className="explore-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
+            <div ref={grilleRef} className="explore-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
               {!pretAAfficher ? (
                 /* Cartes grises aux dimensions exactes des vraies : la liste
                    du serveur va être remplacée, l'afficher la ferait
@@ -922,12 +914,14 @@ export function ExploreClient({
                 ))
               ) : (() => {
                 const items: React.ReactNode[] = [];
-                visibleCompanies.forEach((c, i) => {
-                  const slotNum = adSlotMap.get(i);
-                  if (slotNum !== undefined) {
-                    const ad = adsForGrid[slotNum % adsForGrid.length];
-                    items.push(<AdSquareCard key={`ad-slot-${slotNum}`} ad={ad} />);
+                // Publicités par bloc de rangées, grille arrêtée sur une rangée
+                // pleine tant qu'il reste des entreprises (voir placementPubs).
+                placerPubs(visibleCompanies, adsForGrid, colonnesGrille, hasMore).forEach(caseGrille => {
+                  if (caseGrille.type === "pub") {
+                    items.push(<AdSquareCard key={`pub-${caseGrille.bloc}`} ad={caseGrille.pub} />);
+                    return;
                   }
+                  const c = caseGrille.carte, i = caseGrille.index;
                   const isNew = newFrom >= 0 && i >= newFrom;
                   const delay = isNew ? Math.min((i - newFrom) * 40, 400) : 0;
                   items.push(
