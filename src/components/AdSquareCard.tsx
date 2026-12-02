@@ -35,7 +35,17 @@ function masquerPourLaSession(campaignId: string) {
   catch { /* */ }
 }
 
-export function AdSquareCard({ ad }: { ad: PublicAdCampaign }) {
+/**
+ * Les annonces encore à montrer dans cette session (plafond de fréquence).
+ * À appliquer AVANT de placer les annonces dans la grille : une carte qui se
+ * retirait d'elle-même laissait une case vide et décalait toute la rangée.
+ */
+export function pubsDisponibles<P extends { id: string }>(pubs: P[]): P[] {
+  if (typeof window === "undefined") return [];
+  return pubs.filter(p => getFreqCount(p.id) < FREQ_CAP);
+}
+
+export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasquee?: (id: string) => void }) {
   const cardRef = useRef<HTMLAnchorElement>(null);
   // Le plafond de frequence est lu au premier rendu, et non dans un effet.
   //
@@ -44,9 +54,9 @@ export function AdSquareCard({ ad }: { ad: PublicAdCampaign }) {
   // grille. La lecture peut se faire tout de suite : la page ne rend aucune
   // publicite cote serveur, donc ce composant n'est monte que dans le
   // navigateur, ou sessionStorage est disponible.
-  const [visible, setVisible] = useState<boolean>(
-    () => (typeof window === "undefined" ? true : getFreqCount(ad.id) < FREQ_CAP),
-  );
+  // Le plafond est appliqué par la grille avant le placement (pubsDisponibles) :
+  // une fois posée, la carte reste affichée jusqu'au prochain chargement.
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     if (!visible) return;
@@ -161,7 +171,7 @@ export function AdSquareCard({ ad }: { ad: PublicAdCampaign }) {
           targetId={ad.id}
           targetLabel={ad.headline}
           variant="icon"
-          onReported={() => { masquerPourLaSession(ad.id); setVisible(false); }}
+          onReported={() => { masquerPourLaSession(ad.id); if (onMasquee) onMasquee(ad.id); else setVisible(false); }}
         />
       </div>
     </div>

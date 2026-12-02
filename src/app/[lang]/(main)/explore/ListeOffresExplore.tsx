@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import type { OffreAffichee } from "@/lib/offresTypes";
 import { CarteOffre, StylesCartesOffre } from "@/components/offres/CarteOffre";
-import { AdSquareCard } from "@/components/AdSquareCard";
+import { AdSquareCard, pubsDisponibles } from "@/components/AdSquareCard";
 import type { PublicAdCampaign } from "@/lib/actions/ads";
 import { placerPubs, useColonnes } from "@/lib/placementPubs";
 import { useT } from "@/i18n/FournisseurLangue";
@@ -28,6 +28,9 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
   const t = useT();
   const grilleOffres = useRef<HTMLDivElement>(null);
   const colonnes = useColonnes(grilleOffres);
+  // Même règle que la vue Entreprises : plafond appliqué avant le placement.
+  const [pubsVisibles, setPubsVisibles] = useState<PublicAdCampaign[]>([]);
+  useEffect(() => { setPubsVisibles(pubsDisponibles(pubs)); }, [pubs]);
   const [saisie, setSaisie] = useState(q);
   useEffect(() => {
     if (saisie === q) return;
@@ -169,8 +172,8 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
           ? Array.from({ length: 6 }, (_, i) => <div key={i} className="carte-offre img-placeholder" style={{ height: 250 }} aria-hidden="true" />)
           // Même placement que la vue Entreprises, rotation décalée d'un cran :
           // chaque annonceur passe dans les deux listes.
-          : placerPubs(offres, pubs, colonnes, offres.length < total, 1).map(c => c.type === "pub"
-              ? <AdSquareCard key={`pub-${c.bloc}`} ad={c.pub} />
+          : placerPubs(offres, pubsVisibles, colonnes, offres.length < total, 1).map(c => c.type === "pub"
+              ? <AdSquareCard key={`pub-${c.bloc}`} ad={c.pub} onMasquee={id => setPubsVisibles(l => l.filter(p => p.id !== id))} />
               : <CarteOffre key={c.carte.id} o={c.carte} />)}
       </div>
 

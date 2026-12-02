@@ -8,7 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { CompanyCard } from "@/components/CompanyCard";
 import { prechargerCouvertures } from "@/components/CoverImage";
 import { ExploreFilters } from "./ExploreFilters";
-import { AdSquareCard } from "@/components/AdSquareCard";
+import { AdSquareCard, pubsDisponibles } from "@/components/AdSquareCard";
 import { placerPubs, useColonnes } from "@/lib/placementPubs";
 import { SwipeView } from "./SwipeView";
 import { fetchGridPage as grilleServeur, fetchSwipePage as swipeServeur } from "@/lib/actions/companies";
@@ -745,7 +745,11 @@ export function ExploreClient({
   // grille, puis retirées dès qu'on apprenait que le visiteur n'est pas
   // connecté : deux remaniements de la grille coup sur coup, et une secousse
   // mesurée à 0,079 sur /explore en visiteur. On attend de savoir.
-  const adsForGrid = squareAdsState;
+  // Plafond de fréquence appliqué avant le placement, figé au chargement des
+  // annonces : une annonce posée ne disparaît plus en laissant un trou.
+  const [adsForGrid, setAdsForGrid] = useState<PublicAdCampaign[]>([]);
+  useEffect(() => { setAdsForGrid(pubsDisponibles(squareAdsState)); }, [squareAdsState]);
+  const retirerPub = useCallback((id: string) => setAdsForGrid(l => l.filter(p => p.id !== id)), []);
   const grilleRef = useRef<HTMLDivElement>(null);
   const colonnesGrille = useColonnes(grilleRef);
   void decalagePub;
@@ -918,7 +922,7 @@ export function ExploreClient({
                 // pleine tant qu'il reste des entreprises (voir placementPubs).
                 placerPubs(visibleCompanies, adsForGrid, colonnesGrille, hasMore).forEach(caseGrille => {
                   if (caseGrille.type === "pub") {
-                    items.push(<AdSquareCard key={`pub-${caseGrille.bloc}`} ad={caseGrille.pub} />);
+                    items.push(<AdSquareCard key={`pub-${caseGrille.bloc}`} ad={caseGrille.pub} onMasquee={retirerPub} />);
                     return;
                   }
                   const c = caseGrille.carte, i = caseGrille.index;
