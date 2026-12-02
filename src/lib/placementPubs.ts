@@ -18,7 +18,12 @@ export function rangeesParPub(colonnes: number): number {
   return colonnes <= 1 ? 8 : colonnes === 2 ? 4 : 3;
 }
 
-export function placerPubs<T, P>(cartes: T[], pubs: P[], colonnes: number, plusAVenir: boolean, decalage = 0): Case<T, P>[] {
+/**
+ * `aPartirDe` : aucune publicité avant cette case. Sert quand les annonces
+ * arrivent après l'affichage de la grille : elles ne s'insèrent jamais dans
+ * ce qui est déjà à l'écran (tout serait décalé), seulement plus loin.
+ */
+export function placerPubs<T, P>(cartes: T[], pubs: P[], colonnes: number, plusAVenir: boolean, decalage = 0, aPartirDe = 0): Case<T, P>[] {
   const cols = Math.max(1, colonnes);
   const parBloc = cols * rangeesParPub(cols);
   const cases: Case<T, P>[] = [];
@@ -27,7 +32,9 @@ export function placerPubs<T, P>(cartes: T[], pubs: P[], colonnes: number, plusA
   while (i < cartes.length) {
     // Position de la publicité dans ce bloc : sa dernière rangée, colonne
     // tournante.
-    const posPub = pubs.length ? parBloc - cols + ((bloc + decalage) % cols) : -1;
+    const debutBloc = cases.length;
+    const candidate = parBloc - cols + ((bloc + decalage) % cols);
+    const posPub = pubs.length && debutBloc + candidate >= aPartirDe ? candidate : -1;
     for (let c = 0; c < parBloc && i < cartes.length; c++) {
       if (c === posPub) cases.push({ type: "pub", pub: pubs[(bloc + decalage) % pubs.length], bloc });
       else { cases.push({ type: "carte", carte: cartes[i], index: i }); i++; }

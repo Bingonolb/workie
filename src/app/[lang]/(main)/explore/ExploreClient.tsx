@@ -283,6 +283,12 @@ export function ExploreClient({
   // On affiche alors des cartes grises aux mêmes dimensions plutôt que la
   // liste du serveur, qui serait remplacée sous les yeux de l'utilisateur.
   const [pretAAfficher, setPretAAfficher] = useState(true);
+  // La grille attend les annonces (au plus 0,9 s) avant de s'afficher : posées
+  // après coup, elles poussaient toutes les cartes vers le bas.
+  const [pubsRecues, setPubsRecues] = useState(false);
+  const [attenteFinie, setAttenteFinie] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), 900); return () => clearTimeout(t); }, []);
+  const grilleVisible = pretAAfficher && (pubsRecues || attenteFinie);
   const [total, setTotal] = useState(initialTotal);
   const [page, setPage] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -394,17 +400,18 @@ export function ExploreClient({
   useEffect(() => {
     // Une publicité vise un secteur : avec plusieurs cochés, on prend le premier.
     const sectorParam = sector ? `&sector=${encodeURIComponent(sector.split(",")[0])}` : "";
-    Promise.all([
-      fetch("/api/user/context").then(r => r.json()),
-      fetch(`/api/ads/active?${sectorParam}`).then(r => r.json()),
-    ]).then(([ctx, ads]) => {
+    // Les annonces partent seules : elles attendaient la réponse du compte,
+    // ce qui les faisait arriver après la grille.
+    fetch(`/api/ads/active?${sectorParam}`).then(r => r.json()).then(ads => {
+      if (ads.squareAds) setSquareAdsState(ads.squareAds);
+      if (ads.swipeAds) setSwipeAdsState(ads.swipeAds);
+    }).catch(() => { /* sans annonce */ }).finally(() => setPubsRecues(true));
+    fetch("/api/user/context").then(r => r.json()).then(ctx => {
       setIsLoggedIn(ctx.isLoggedIn);
       setIsAdmin(ctx.isAdmin);
       ecrireCache(CLE_CONTEXTE, ctx);
       setFavIds(ctx.favIds);
       setFlameIds(ctx.flameIds);
-      if (ads.squareAds) setSquareAdsState(ads.squareAds);
-      if (ads.swipeAds) setSwipeAdsState(ads.swipeAds);
     }).catch(() => { /* leave defaults */ });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -748,7 +755,15 @@ export function ExploreClient({
   // Plafond de fréquence appliqué avant le placement, figé au chargement des
   // annonces : une annonce posée ne disparaît plus en laissant un trou.
   const [adsForGrid, setAdsForGrid] = useState<PublicAdCampaign[]>([]);
-  useEffect(() => { setAdsForGrid(pubsDisponibles(squareAdsState)); }, [squareAdsState]);
+  // Arrivées après l'affichage : jamais dans ce qui est déjà à l'écran.
+  const [pubsAPartirDe, setPubsAPartirDe] = useState(0);
+  const grilleVisibleRef = useRef(false);
+  const nbCartesRef = useRef(0);
+  useEffect(() => {
+    if (grilleVisibleRef.current && squareAdsState.length) setPubsAPartirDe(nbCartesRef.current);
+    setAdsForGrid(pubsDisponibles(squareAdsState));
+  }, [squareAdsState]);
+  useEffect(() => { grilleVisibleRef.current = grilleVisible; nbCartesRef.current = companies.length; }, [grilleVisible, companies.length]);
   const retirerPub = useCallback((id: string) => setAdsForGrid(l => l.filter(p => p.id !== id)), []);
   const grilleRef = useRef<HTMLDivElement>(null);
   const colonnesGrille = useColonnes(grilleRef);
@@ -898,7 +913,7 @@ export function ExploreClient({
         ) : (
           <>
             <div ref={grilleRef} className="explore-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
-              {!pretAAfficher ? (
+              {!grilleVisible ? (
                 /* Cartes grises aux dimensions exactes des vraies : la liste
                    du serveur va être remplacée, l'afficher la ferait
                    disparaître sous les yeux de l'utilisateur — c'est
@@ -920,7 +935,7 @@ export function ExploreClient({
                 const items: React.ReactNode[] = [];
                 // Publicités par bloc de rangées, grille arrêtée sur une rangée
                 // pleine tant qu'il reste des entreprises (voir placementPubs).
-                placerPubs(visibleCompanies, adsForGrid, colonnesGrille, hasMore).forEach(caseGrille => {
+                placerPubs(visibleCompanies, adsForGrid, colonnesGrille, hasMore, 0, pubsAPartirDe).forEach(caseGrille => {
                   if (caseGrille.type === "pub") {
                     items.push(<AdSquareCard key={`pub-${caseGrille.bloc}`} ad={caseGrille.pub} onMasquee={retirerPub} />);
                     return;

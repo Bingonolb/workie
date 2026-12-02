@@ -127,9 +127,10 @@ export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasque
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, transparent 35%, transparent 45%, rgba(0,0,0,0.78) 100%)" }} />
         <span style={{
           position: "absolute", top: 12, left: 12, zIndex: 2,
-          background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)",
-          borderRadius: 50, padding: "3px 10px",
-          fontSize: 11.5, fontWeight: 700, color: "rgba(255,255,255,0.9)", letterSpacing: "0.04em", textTransform: "uppercase",
+          background: "rgba(0,0,0,0.38)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)",
+          border: "1px solid rgba(255,255,255,0.18)",
+          borderRadius: 50, padding: "2px 8px",
+          fontSize: 10, fontWeight: 600, color: "rgba(255,255,255,0.88)", letterSpacing: "0.06em", textTransform: "uppercase",
         }}>
           Sponsorisé
         </span>
