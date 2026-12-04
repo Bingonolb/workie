@@ -1,7 +1,7 @@
 // Règles des offres synchronisées, sur des cas réels rencontrés.
 // Modèle validé par Luc : Kellerhals Carrard (2026-11-21).
 import { describe, it, expect } from "vitest";
-import { titrePropre, resume, taux, contrat, lieuPropre, lieuEnSuisse, entites, phrasesCommunes, CANDIDATURE_SPONTANEE, SUISSE } from "../lib/synchroOffres/regles.mjs";
+import { titrePropre, resume, taux, contrat, lieuPropre, lieuEnSuisse, entites, phrasesCommunes, CANDIDATURE_SPONTANEE, SUISSE, presenteEntreprise } from "../lib/synchroOffres/regles.mjs";
 
 describe("titrePropre", () => {
   it.each([
@@ -374,4 +374,22 @@ describe("sites maison : questions, profil, accroche", () => {
     ["Banque cantonale de Thurgovie (TKB)", "<p>Du hast eine gymnasiale Maturität, vorzugsweise mit Schwerpunkt Wirtschaft.</p><p>Im Bankeinstieg lernst du alle Bereiche der Bank kennen.</p>", /^Im Bankeinstieg/],
     ["Rugenbräu", "<p>Zur Erweiterung unseres Teams suchen wir für das Marktgebiet Bern eine Persönlichkeit.</p><p>Sie betreuen unsere Gastronomiekunden und gewinnen neue Kunden.</p>", /^Sie betreuen/],
   ])("%s", (e, html, attendu) => expect(resume(html, e, "Poste")).toMatch(attendu));
+});
+
+
+describe("filiale qui se présente sous son propre nom (2026-12-04)", () => {
+  it("SPAR : « Die TopCC AG mit Sitz in Gossau… » est une présentation, pas le poste", () => {
+    expect(presenteEntreprise("Die TopCC AG mit Sitz in Gossau SG betreibt 11 Cash & Carry Abholmärkte.", "SPAR")).toBe(true);
+    expect(presenteEntreprise("Du verkaufst unsere Produkte mit Freude und Leidenschaft.", "SPAR")).toBe(false);
+  });
+});
+
+describe("lieux nettoyés (2026-12-04)", () => {
+  it("pays seul, « Office », code de bâtiment et préfixe de site", () => {
+    expect(lieuPropre("Switzerland", "Zurich")).toBe(null);
+    expect(lieuPropre("Office", "Zurich")).toBe("Zurich");
+    expect(lieuPropre("Dwl T", "Zurich")).toBe("Zurich");
+    expect(lieuPropre("Lager Produktion Malters", "Wolhusen")).toBe("Malters");
+    expect(lieuPropre("Switzerland (Mex)", null)).toBe("Mex");
+  });
 });

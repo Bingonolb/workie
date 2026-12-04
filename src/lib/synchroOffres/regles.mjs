@@ -183,6 +183,9 @@ function presenteEntreprise(l, entreprise) {
   const nomEchappe = nom.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const commenceParLeNom = new RegExp(`^(the |die |der |das |le |la |les |l[’']|le groupe |la société )?${nomEchappe}`).test(b);
   if (nom.length >= 3 && commenceParLeNom && !/^\S+(?: \S+)? (is|ist|est) (seeking|looking|searching|hiring|à la recherche|auf der suche)/.test(b)) return true;
+  // Filiale ou marque du groupe qui se présente sous son propre nom
+  // (« Die TopCC AG mit Sitz in Gossau betreibt… », « Delica SA est… »).
+  if (/^(die |der |das |la |le |l[’'])?\p{Lu}[\p{L}&.' -]{1,40}\s(AG|SA|GmbH|Sàrl|Group|Gruppe|Holding)\s+(mit sitz|ist|est|is|betreibt|exploite|operates|zählt|compte)/iu.test(l)) return true;
   if (/^(über uns|about us|à propos|qui sommes-nous|wer wir sind|who we are|en tant qu.entreprise|as a (family|global|leading|world)|als (familienunternehmen|führende|global)|faire carrière chez|working at|arbeiten bei|travailler chez)/.test(b)) return true;
   return (b.includes(nom) && /^(at |chez |bei |join |über |about |depuis |seit |founded|fondée|gegründet|ausserdem |außerdem |de plus )|est l[’']une? des|ist eine?r? der|is one of|est un[e]? (leader|acteur|entreprise|lieu|endroit)|ist (ein|eine) (führend|internation|unternehmen|tochter|ort)|is a (leading|global|company|place)|est une entreprise/.test(b))
     || /^(wir sind|nous sommes|we are|bei uns|chez nous|at our company)[ ,]/.test(b)
