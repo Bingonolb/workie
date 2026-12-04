@@ -320,7 +320,11 @@ export const getCachedJobOffers = unstable_cache(
     // Regroupées par langue (français, allemand, anglais, italien), les plus
     // récentes d'abord dans chaque groupe (tri stable).
     const rang = (o: OffrePublique) => ORDRE_LANGUES.indexOf(langueOffre(o.title, o.description ?? o.missions));
-    return ((data ?? []) as unknown as OffrePublique[]).sort((a, b) => rang(a) - rang(b));
+    // Une offre synchronisée sans texte ne s'affiche pas (même règle que la
+    // vue offres_explorer) ; la synchro de la nuit suivante la complète.
+    return ((data ?? []) as unknown as (OffrePublique & { source?: string | null })[])
+      .filter(o => !o.source || (o.description ?? "").length >= 40)
+      .sort((a, b) => rang(a) - rang(b));
   },
   ["job-offers"],
   { revalidate: 300, tags: ["companies"] }

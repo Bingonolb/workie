@@ -102,6 +102,7 @@ const json = async (url, init) => (await lireUrl(url, { ...init, headers: { "Con
 // nouvelles offres (voir `detail`).
 const DETAILS_WORKDAY = new Map();
 const SUISSE_WORKDAY ="187134fccb084a0ea9b4b95f23890dbe";
+const SUISSE_PAYS = /^(ch|che|switzerland|schweiz|suisse|svizzera)$/i;
 const LECTEURS = {
   // Phenom : la recherche publique que la page carrière interroge elle-même
   // (/widgets, « refineSearch »), filtrée sur la Suisse quand le site a un
@@ -322,6 +323,44 @@ const LECTEURS = {
   // champ « entreprise », `garder` / `exclure` les sociétés à prendre ou non.
   // `attributPays` : chez certains (Bühler), le champ « pays » donne le pays du
   // siège pour toutes les offres ; le vrai pays est dans un filtre du site.
+  // SuccessFactors, ancienne version (« careerN.successfactors.eu/career
+  // ?company=… »). Flux XML public de la page carrière : titre, texte,
+  // référence, date et champs propres au client (pays, ville…). Le lien
+  // publié est la page de l'offre chez SuccessFactors, celle où l'on postule.
+  // `toutSuisse` : l'employeur n'a d'offres qu'en Suisse et son flux ne
+  // donne pas le pays (UNIL, Ville de Zurich).
+  async sfclassique({ hote, compte, toutSuisse }) {
+    const base = `https://${hote}/career?company=${encodeURIComponent(compte)}`;
+    // Le flux ne rend que les offres publiées dans la langue demandée (UNIL :
+    // 8 en français, 14 en anglais). On lit les trois, fusion par référence,
+    // le français d'abord.
+    const blocs = [];
+    for (const lang of ["fr_FR", "de_DE", "en_US"]) {
+      const xml = await (await lireUrl(`${base}&career_ns=job_listing_summary&resultType=XML&lang=${lang}`)).text();
+      blocs.push(...[...xml.matchAll(/<Job>([\s\S]*?)<\/Job>/g)].map(m => m[1]));
+      await pause(300);
+    }
+    const cdata = v => (v ?? "").replace(/<!\[CDATA\[|\]\]>/g, "").trim();
+    const vuesRef = new Set();
+    return blocs.map(b => {
+      const champ = n => cdata((b.match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`)) ?? [])[1]);
+      const libres = Object.fromEntries([...b.matchAll(/<label>([\s\S]*?)<\/label>\s*<value>([\s\S]*?)<\/value>/g)].map(([, l, v]) => [cdata(l).toLowerCase(), entites(cdata(v))]));
+      const pays = Object.entries(libres).find(([l]) => /country|land|pays/.test(l))?.[1];
+      if (pays ? !SUISSE_PAYS.test(pays) : !toutSuisse) return null;
+      const lieu = Object.entries(libres).find(([l]) => /^(city|ort|ville|posting location|location|standort|arbeitsort)/.test(l))?.[1];
+      const ref = champ("ReqId");
+      if (!ref || vuesRef.has(ref)) return null;
+      vuesRef.add(ref);
+      const [m, j, a] = champ("Posted-Date").split("/");
+      return ref ? {
+        ref, titre: entites(champ("JobTitle")), lieu, html: champ("Job-Description"),
+        contrat: Object.entries(libres).filter(([l]) => /employment|schedule|rate|taux|pensum|type/.test(l)).map(([, v]) => v).join(" "),
+        date: a ? `${a}-${m.padStart(2, "0")}-${j.padStart(2, "0")}` : undefined,
+        url: `${base}&career_job_req_id=${ref}&career_ns=job_listing&navBarLevel=JOB_SEARCH`,
+      } : null;
+    }).filter(Boolean);
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page

@@ -434,6 +434,24 @@ const VILLES_FR = {
   "schaffhausen": "Schaffhouse", "chur": "Coire", "sitten": "Sion",
   remote: "Télétravail", westschweiz: "Suisse romande", romandie: "Suisse romande", zentralschweiz: "Suisse centrale", ostschweiz: "Suisse orientale", nordwestschweiz: "Suisse du Nord-Ouest", deutschschweiz: "Suisse alémanique", tessin: "Tessin", "home office": "Télétravail", "homeoffice": "Télétravail",
 };
+/**
+ * Repli quand l'aperçu ressort vide : sur des annonces très standardisées
+ * (Volg, Denner, Migros), toutes les phrases sont « communes » et le filtre
+ * ne laissait rien. Une offre sans texte ne sert à personne : on garde les
+ * premières vraies phrases de l'annonce (lignes d'au moins six mots, hors
+ * mentions administratives), coupées proprement vers 420 signes.
+ */
+function repli(html) {
+  const lignes = texte(html).filter(l => !ADMINISTRATIF.test(l) && l.split(/\s+/).length >= 6);
+  let out = "";
+  for (const l of lignes) {
+    if ((out + " " + l).length > 420) break;
+    out = (out ? out + " " : "") + l;
+  }
+  if (!out && lignes[0]) out = lignes[0].slice(0, 400).replace(/\s+\S*$/, "") + "…";
+  return out || null;
+}
+
 const offre = (o, entreprise, villeEntreprise, communes = null) => {
   const titre = titrePropre(o.titre);
   // Taux fourni par l'outil quand il le donne, sinon lu dans le titre.
@@ -445,7 +463,7 @@ const offre = (o, entreprise, villeEntreprise, communes = null) => {
     // Le contrat se lit sur le titre complet, avant nettoyage.
     contract_type: contrat(entites(o.titre), o.contrat),
     taux_min: tmin, taux_max: tmax,
-    description: o.html !== undefined ? resume(o.html, entreprise, titre, communes) : undefined,
+    description: o.html !== undefined ? (resume(o.html, entreprise, titre, communes) || repli(o.html)) : undefined,
     apply_url: o.url,
     // Date illisible (« Invalid Date ») : ignorée plutôt que de faire échouer l'offre.
     created_at: o.date && !Number.isNaN(new Date(o.date).getTime()) ? new Date(o.date).toISOString() : undefined,
