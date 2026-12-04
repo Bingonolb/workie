@@ -538,6 +538,21 @@ const LECTEURS = {
     }));
   },
 
+  // Ville de Lausanne : la recherche publique de sa page d'offres. Seuls les
+  // champs de l'annonce publiée sont repris (titre, missions, profil, taux,
+  // lieu) ; les champs internes (rédacteurs, commentaires) sont ignorés.
+  async lausanne({ api, lien }) {
+    const d = await json(api);
+    const ligne = v => String(v ?? "").split("$").map(x => x.trim()).filter(Boolean);
+    return (d.hits?.hits ?? []).map(h => h._source).filter(x => x && !Number(x.deleted)).map(x => ({
+      ref: x.id, titre: x.title ? x.title.charAt(0).toUpperCase() + x.title.slice(1) : x.title,
+      lieu: x.ville || "Lausanne", taux: Number(x.ratio_min) && Number(x.ratio_max) ? [Number(x.ratio_min), Number(x.ratio_max)] : undefined,
+      contrat: Number(x.cdd) ? "CDD" : "CDI", date: x.pub_date ? new Date(Number(x.pub_date) * 1000).toISOString() : undefined,
+      html: [ligne(x.mission), ligne(x.profile)].map(l => l.length ? `<ul>${l.map(y => `<li>${y}</li>`).join("")}</ul>` : "").join(""),
+      url: lien.replace("{id}", x.id),
+    }));
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
