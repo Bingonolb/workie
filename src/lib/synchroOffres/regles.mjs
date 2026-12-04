@@ -376,6 +376,8 @@ function contrat(titre, indice) {
 function lieuPropre(lieu, villeEntreprise) {
   let l = entites(lieu ?? "").trim();
   if (!l) return villeEntreprise ?? null;
+  // « Switzerland (Mex) », « Suisse (Genève) » : la ville est entre parenthèses.
+  l = l.replace(/^(switzerland|schweiz|suisse|svizzera)\s*\(([^)]+)\)\s*$/i, "$2");
   // Pays seul (« CH ») : on ne sait pas où, et la ville du siège induirait en erreur.
   if (/^(CH|switzerland|schweiz|suisse)$/i.test(l)) return null;
   // Débris : « --> Consultant » (flèche de menu), lieu générique sans ville.
