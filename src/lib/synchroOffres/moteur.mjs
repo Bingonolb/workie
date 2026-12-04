@@ -718,7 +718,7 @@ const LECTEURS = {
   // format lu par Google). On lit la page carrière, on suit les liens qui
   // mènent à des offres (`motif` : le chemin de ces liens), et chaque page
   // d'offre donne son bloc JobPosting. Le lien publié est la page de l'offre.
-  async jsonld({ liste, motif, pageSimple }) {
+  async jsonld({ liste, motif, pageSimple, sauf }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
@@ -753,6 +753,12 @@ const LECTEURS = {
         offres.set(new URL(entites(lien), adresse).href, titre);
       }
       await pause(300);
+    }
+    // `sauf` : liste d'une autre fiche (la police genevoise dans les offres de
+    // l'État de Genève). Ses offres sont retirées ici : une offre, une fiche.
+    if (sauf) {
+      const autre = await (await lireUrl(sauf)).text();
+      for (const m of autre.matchAll(/href="([^"#]+)"/g)) { try { offres.delete(new URL(entites(m[1]), sauf).href); } catch { /* lien illisible */ } }
     }
     return [...offres.entries()].map(([url, titre]) => ({
       ref: new URL(url).pathname.replace(/\/$/, "").slice(-120), titre: titre || "offre", url,
