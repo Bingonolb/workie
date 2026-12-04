@@ -102,6 +102,7 @@ const json = async (url, init) => (await lireUrl(url, { ...init, headers: { "Con
 // nouvelles offres (voir `detail`).
 const DETAILS_WORKDAY = new Map();
 const SUISSE_WORKDAY ="187134fccb084a0ea9b4b95f23890dbe";
+const TITRE_POSTE = /(\d{2,3}\s*[-–à]?\s*\d{0,3}\s*%|\((m|w|f|h|d|x|a)(\s*[\/|,]\s*(m|w|f|h|d|x|a))+\)|\b(h\/f|f\/h|m\/w|w\/m|m\/f)\b|\(a\)|\(all genders\)|\b(EFZ|CFC|AFP|EBA)\b)/i;
 const SUISSE_PAYS = /^(ch|che|switzerland|schweiz|suisse|svizzera)$/i;
 const LECTEURS = {
   // Phenom : la recherche publique que la page carrière interroge elle-même
@@ -820,7 +821,7 @@ const LECTEURS = {
   // format lu par Google). On lit la page carrière, on suit les liens qui
   // mènent à des offres (`motif` : le chemin de ces liens), et chaque page
   // d'offre donne son bloc JobPosting. Le lien publié est la page de l'offre.
-  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset, exiger }) {
+  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset, exiger, filtreTitre }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
@@ -848,6 +849,10 @@ const LECTEURS = {
         if ((!horsSite && !url.startsWith(origine)) || url === adresse || !re.test(new URL(url).pathname)) continue;
         if (/\.(pdf|jpg|png|svg)$|login|register|alert|abo|newsletter|initiativ|spontan|datenschutz|privacy|cookie/i.test(url)) continue;
         const titre = propreHtml(m[2]);
+        // `filtreTitre` : seuls les liens dont le texte a l'air d'un intitulé de
+        // poste (taux, « (m/w/d) », « H/F », CFC…) ; les pages voisines
+        // (conditions d'engagement, processus) sont ignorées.
+        if (filtreTitre && !TITRE_POSTE.test(titre)) continue;
         if (!offres.has(url) || titre.length > offres.get(url).length) offres.set(url, titre);
       }
       // Liste au format RSS (Avature…) : chaque <item> donne son titre et son lien.
@@ -873,7 +878,9 @@ const LECTEURS = {
       for (const m of autre.matchAll(/href="([^"#]+)"/g)) { try { offres.delete(new URL(entites(m[1]), sauf).href); } catch { /* lien illisible */ } }
     }
     return [...offres.entries()].map(([url, titre]) => ({
-      ref: new URL(url).pathname.replace(/\/$/, "").slice(-120), titre: titre || "offre", url,
+      // Référence : le chemin, plus l'identifiant quand l'offre est désignée
+      // par « ?id= » (BearingPoint : même chemin pour toutes les offres).
+      ref: (new URL(url).pathname.replace(/\/$/, "") + (["id", "jobId", "job_vacancy_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean) ? `?${["id", "jobId", "job_vacancy_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean)}` : "")).slice(-120), titre: titre || "offre", url,
       detail: async () => {
         const page = await (await lireUrl(url)).text();
         for (const m of page.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
