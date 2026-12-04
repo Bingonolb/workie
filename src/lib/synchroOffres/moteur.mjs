@@ -765,7 +765,7 @@ const LECTEURS = {
   // format lu par Google). On lit la page carrière, on suit les liens qui
   // mènent à des offres (`motif` : le chemin de ces liens), et chaque page
   // d'offre donne son bloc JobPosting. Le lien publié est la page de l'offre.
-  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset }) {
+  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset, exiger }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
@@ -828,10 +828,15 @@ const LECTEURS = {
           const lieux = [].concat(jp.jobLocation ?? []).map(l => l?.address ?? {});
           const pays = a => a.addressCountry?.name ?? a.addressCountry ?? "";
           const a = lieux.find(x => /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(pays(x))) ?? lieux[0] ?? {};
+          // `exiger` : liste partagée par plusieurs établissements (portail
+          // Accor) ; l'offre doit nommer le bon (« Montreux »), sinon écartée.
+          if (exiger && !new RegExp(exiger, "i").test(`${jp.title ?? ""} ${a.addressLocality ?? ""} ${jp.hiringOrganization?.name ?? ""} ${JSON.stringify(jp.jobLocation ?? "")}`)) return { suisse: false };
           return {
             titre: jp.title, date: jp.datePosted, contrat: [].concat(jp.employmentType ?? []).join(" "),
             html: [jp.responsibilities, jp.description].filter(Boolean).join("<p></p>"),
-            lieu: a.addressLocality, suisse: !pays(a) || /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(pays(a)),
+            // Avec `exiger`, le « lieu » du portail est souvent le nom de l'établissement :
+            // la ville de la fiche le remplace.
+            lieu: exiger ? undefined : a.addressLocality, suisse: !pays(a) || /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(pays(a)),
           };
         }
         // Site sans bloc JobPosting mais dont chaque page d'offre est sûre
