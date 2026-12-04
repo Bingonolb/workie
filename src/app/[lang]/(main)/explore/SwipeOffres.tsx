@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark, Info, MapPin, X } from "lucide-react";
 import type { OffreAffichee } from "@/lib/offresTypes";
+import type { Compris } from "./ChampRechercheOffres";
 import { PileSwipe, TamponSwipe, type Direction } from "@/components/swipe/PileSwipe";
 import { BoutonRond, Touche } from "./SwipeView";
 import { JobOfferCard } from "@/components/JobOfferCard";
@@ -28,12 +29,12 @@ import { poserSignet, useOffresEnregistrees } from "@/lib/offresEnregistrees";
  * vue dans la session ou déjà gardée n'est pas reproposée.
  */
 
-type Filtres = { sector: string; canton: string; langue: string; contrat: string };
+type Filtres = { sector: string; canton: string; langue: string; contrat: string; q?: string };
 const CODE_LANGUE: Record<string, string> = { fr: "FR", de: "DE", en: "EN", it: "IT" };
 const BRAND = "124,58,237";
 
 /** Offres vues dans la session, par filtres : un retour au swipe ne les reprend pas. */
-function cleVues(f: Filtres) { return `workie_swipe_offres_vues_${f.sector}_${f.canton}_${f.langue}_${f.contrat}`; }
+function cleVues(f: Filtres) { return `workie_swipe_offres_vues_${f.sector}_${f.canton}_${f.langue}_${f.contrat}_${(f.q ?? "").trim().toLowerCase()}`; }
 function lireVues(f: Filtres): Set<string> {
   try { return new Set(JSON.parse(sessionStorage.getItem(cleVues(f)) ?? "[]") as string[]); } catch { return new Set(); }
 }
@@ -41,7 +42,7 @@ function ecrireVues(f: Filtres, vues: Set<string>) {
   try { sessionStorage.setItem(cleVues(f), JSON.stringify([...vues].slice(-2000))); } catch { /* sans mémoire, on reverra peut-être une offre */ }
 }
 
-export function SwipeOffres({ filtres }: { filtres: Filtres }) {
+export function SwipeOffres({ filtres, onCompris }: { filtres: Filtres; onCompris?: (c: Compris) => void }) {
   const t = useT();
   const router = useRouter();
   const { estEnregistree, ids: gardees } = useOffresEnregistrees();
@@ -66,10 +67,12 @@ export function SwipeOffres({ filtres }: { filtres: Filtres }) {
       if (filtres.canton) p.set("canton", filtres.canton);
       if (filtres.langue) p.set("langue", filtres.langue);
       if (filtres.contrat) p.set("contrat", filtres.contrat);
+      if (filtres.q?.trim()) p.set("q", filtres.q.trim());
       if (page.current) p.set("page", String(page.current));
       const r = await fetch(`/api/offres?${p}&site=${langueDocument()}`);
       if (!r.ok) return;
-      const d = await r.json() as { offres: OffreAffichee[]; total: number; parPage: number };
+      const d = await r.json() as { offres: OffreAffichee[]; total: number; parPage: number; recherche?: Compris };
+      if (page.current === 0) onCompris?.(d.recherche ?? null);
       page.current += 1;
       // Ni les offres déjà vues dans la session, ni celles déjà gardées.
       const nouvelles = d.offres.filter(o => !vues.current.has(o.id) && !gardeesRef.current.has(o.id));
@@ -77,7 +80,7 @@ export function SwipeOffres({ filtres }: { filtres: Filtres }) {
       if (d.offres.length < (d.parPage ?? 24) || page.current * (d.parPage ?? 24) >= d.total) setFin(true);
     } catch { /* réseau : on retentera au prochain swipe */ }
     finally { enCours.current = false; }
-  }, [filtres, fin]);
+  }, [filtres, fin, onCompris]);
 
   // Au montage : les offres déjà vues dans la session, puis le premier paquet.
   useEffect(() => {
@@ -131,6 +134,9 @@ export function SwipeOffres({ filtres }: { filtres: Filtres }) {
         onDecision={decider}
         onAvance={avancer}
         onTouche={o => setApercu(o)}
+        // La barre de recherche prend sa place au-dessus : la carte rétrécit
+        // d'autant, sinon les boutons passent sous l'écran du téléphone.
+        style={{ height: "clamp(260px, calc(100svh - 430px), 490px)" }}
         toast={toast}
         rendu={(o, r) => <CarteSwipeOffre o={o} direction={r.direction} intensite={r.intensite} gardee={estEnregistree(o.id)} />}
         boutons={(agir, occupe) => (

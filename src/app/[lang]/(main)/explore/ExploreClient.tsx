@@ -26,6 +26,7 @@ import { useTirerPourMelanger, SEUIL_TIRAGE } from "@/lib/useTirerPourMelanger";
 import { rafraichirFiches } from "@/lib/rafraichirFiches";
 import { ListeOffresExplore } from "./ListeOffresExplore";
 import { SwipeOffres } from "./SwipeOffres";
+import { ChampRechercheOffres, type Compris } from "./ChampRechercheOffres";
 import { SelecteurVue } from "@/components/offres/SelecteurVue";
 
 // Guests see the first 12 companies + 6 blurred
@@ -186,6 +187,7 @@ export function ExploreClient({
   const [contrat, setContrat] = useState(() => parametres.get("contrat") ?? "");
   // Recherche libre de la vue Offres (« vendeur 80% anglais »).
   const [rechercheOffres, setRechercheOffres] = useState(() => parametres.get("q") ?? "");
+  const [comprisSwipe, setComprisSwipe] = useState<Compris>(null);
 
   // null = auth not yet resolved (loading). Avoids flash of cadenas for logged-in users.
   const [isLoggedIn, setIsLoggedIn] = useState(initialIsLoggedIn);
@@ -855,7 +857,9 @@ export function ExploreClient({
             avant={selecteur}
             offres
           />
-          <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}`} filtres={{ sector, canton, langue, contrat }} />
+          {/* Même recherche que la liste des offres ; le paquet repart de zéro quand elle change. */}
+          <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} />
+          <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, q: rechercheOffres }} onCompris={setComprisSwipe} />
         </>
       );
     }
