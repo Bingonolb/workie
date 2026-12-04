@@ -553,7 +553,9 @@ const LECTEURS = {
     }));
   },
 
-  async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
+  async prospective({ medium, attribut, garder, exclure, cantons, attributPays, hote = "ohws.prospective.ch" }) {
+    // `hote` : certains careercenters servent le même flux sur leur propre
+    // domaine (jobs.bern.ch), l'adresse générique ne le connaît pas.
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
     // à l'autre, quelques offres glissaient entre deux pages, étaient fermées
@@ -562,7 +564,7 @@ const LECTEURS = {
     for (let passe = 0; passe < 2; passe++) {
       let lues = 0;
       for (let offset = 0; offset < 5000; offset += 100) {
-        const page = await json(`https://ohws.prospective.ch/public/v1/medium/${medium}/jobs?lang=fr&offset=${offset}&limit=100`);
+        const page = await json(`https://${hote}/public/v1/medium/${medium}/jobs?lang=fr&offset=${offset}&limit=100`);
         for (const j of page.jobs ?? []) parId.set(j.id, j);
         lues += (page.jobs ?? []).length;
         if ((page.jobs ?? []).length < 100 || lues >= page.total) break;
