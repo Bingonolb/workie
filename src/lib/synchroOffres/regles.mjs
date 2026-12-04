@@ -420,6 +420,12 @@ function lieuPropre(lieu, villeEntreprise) {
     const debut = mots.slice(0, n).join(" ");
     if (n < mots.length && new RegExp(`^(?:${SUISSE.source})$`, "iu").test(debut)) { l = debut; break; }
   }
+  // Préfixes de site (« Headquarter Malters », « Lager Produktion Malters »).
+  l = l.replace(/^((headquarter|hauptsitz|produktion|production|lager|werk|standort|büro|bureau|usine|entrepôt)\s+)+/i, "").trim();
+  // Pays seul resté après découpage (« Remote, Switzerland ») ou mot générique.
+  if (/^(CH|switzerland|schweiz|suisse|svizzera|office|bureau|büro|onsite|on-site|hybrid|hybride)$/i.test(l)) return villeEntreprise ?? null;
+  // Code de bâtiment interne (« Dwl T », « Shu H 14 ») : pas une ville.
+  if (/^\p{L}{2,4}\s+\p{L}(\s+\d+)?$/u.test(l) && !SUISSE.test(l)) return villeEntreprise ?? null;
   // Débris sans ville (« Am », « Bahnhof ») ou service itinérant.
   if (/^(am|an|im|in|bahnhof|gare|zentrale|centrale)$/i.test(l)) return villeEntreprise ?? null;
   if (/aussendienst|service externe|field service|mobile/i.test(l)) return "Service externe";
