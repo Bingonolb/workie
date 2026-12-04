@@ -357,6 +357,15 @@ const LECTEURS = {
         contrat: Object.entries(libres).filter(([l]) => /employment|schedule|rate|taux|pensum|type/.test(l)).map(([, v]) => v).join(" "),
         date: a ? `${a}-${m.padStart(2, "0")}-${j.padStart(2, "0")}` : undefined,
         url: `${base}&career_job_req_id=${ref}&career_ns=job_listing&navBarLevel=JOB_SEARCH`,
+        // Flux sans texte (Manor) : le texte se lit sur la page de l'offre,
+        // dans son bloc « jobdescription ».
+        detail: champ("Job-Description") ? undefined : async () => {
+          const page = await (await lireUrl(`${base}&career_job_req_id=${ref}&career_ns=job_listing&navBarLevel=JOB_SEARCH`)).text();
+          const suite = page.split('class="jobdescription"')[1]?.replace(/^[^>]*>/, "") ?? "";
+          const bloc = suite.split(/<p class="job-location"|<div class="clear clearfix"|class="applylink|id="similar-jobs|id="footer"/i)[0];
+          const lieu = propreHtml((suite.split('class="job-location"')[1] ?? "").replace(/^[^>]*>/, "").split(/<\/p>/i)[0]).split(",")[0].trim();
+          return { html: bloc.slice(0, 20000) || undefined, lieu: lieu || undefined };
+        },
       } : null;
     }).filter(Boolean);
   },
@@ -960,6 +969,9 @@ async function synchroniser(src, essai) {
     // cela, la nuit remplaçait le lieu lu sur la page par celui, plus pauvre,
     // de la liste : les données se dégradaient à chaque passe.
     if (!detailLu && ex) for (const k of CHAMPS) o[k] = ex[k];
+    // Même règle pour le texte : un flux qui ne le porte pas (Manor, dont le
+    // texte vient de la page de l'offre) ne doit pas effacer celui déjà lu.
+    if (!detailLu && ex?.description && !o.description) o.description = ex.description;
     // Langue de l'annonce, pour le filtre d'Explorer.
     o.langue = langueOffre(o.title, o.description ?? ex?.description ?? "");
     bilan.lues++;
