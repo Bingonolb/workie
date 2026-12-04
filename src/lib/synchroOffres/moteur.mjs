@@ -772,7 +772,15 @@ const LECTEURS = {
         if (pageSimple) {
           const h1 = propreHtml((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) ?? [])[1] ?? "");
           const resume = entites((page.match(/<meta[^>]+name="description"[^>]+content="([^"]*)"/i) ?? [])[1] ?? "");
-          if (h1) return { titre: h1, html: resume ? `<p>${resume}</p>` : "", suisse: true };
+          // Texte de l'annonce : le bloc principal de la page (<main>, sinon
+          // <article>), sans menus, en-têtes, pieds de page ni scripts.
+          const nettoye = page.replace(/<(script|style|nav|header|footer|form|noscript|svg)[\s\S]*?<\/\1>/gi, "");
+          const bloc = (nettoye.match(/<main[\s\S]*?<\/main>/i) ?? nettoye.match(/<article[\s\S]*?<\/article>/i) ?? [])[0] ?? "";
+          const corps = bloc.replace(/<h1[\s\S]*?<\/h1>/i, "");
+          // Ces pages ne disent pas le pays : un titre qui nomme une place
+          // étrangère (« Head of Investment Management Luxembourg ») est écarté.
+          if (/\b(luxemb(ou)?rg|london|londres|paris|madrid|monaco|milan|dubai|singapore|singapour|hong kong|new york|montevideo|frankfurt|francfort|münchen|munich|berlin|wien|vienne|amsterdam|bruxelles|brussels)\b/i.test(h1)) return { suisse: false };
+          if (h1) return { titre: h1, html: propreHtml(corps).length > 200 ? corps : (resume ? `<p>${resume}</p>` : ""), suisse: true };
         }
         // Pas de bloc JobPosting : ce n'est pas une page d'offre (ou on ne sait pas la lire).
         return { suisse: false };
