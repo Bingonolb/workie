@@ -1085,6 +1085,13 @@ async function synchroniser(src, essai) {
     // seulement en Suisse, sa ville est la bonne réponse ; pour un groupe
     // présent partout (Avolta), mieux vaut aucun lieu qu'un lieu faux.
     if (/^\s*CH\s*$/.test(b.lieu ?? "") && params.cantons && ville) b.lieu = ville;
+    // Lieu absent du flux mais donné en fin de titre (« Apprentissage de
+    // logisticien CFC - Genève », « … - Berne (francophone) ») : repris
+    // seulement si c'est une ville suisse connue.
+    if (!b.lieu || /^\s*(CH|switzerland|schweiz|suisse)\s*$/i.test(b.lieu)) {
+      const fin = (b.titre ?? "").match(/\s[-–]\s*(?:\d+\s+)?([^-–(),]{2,30}?)\s*(?:\([^)]*\))?\s*$/)?.[1]?.trim();
+      if (fin && new RegExp(`^(?:${SUISSE.source})$`, "iu").test(fin)) b.lieu = fin;
+    }
     const o = offre(b, entreprise, ville, communes);
     // Détail non relu : ce qu'il avait apporté (lien exact, contrat) reste
     // celui déjà en base, sinon l'offre paraîtrait modifiée à chaque passage.
