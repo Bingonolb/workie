@@ -52,6 +52,10 @@ const nextConfig: NextConfig = {
     serverActions: {
       // 20MB was excessive; max realistic: cover image (5MB) + logo (2MB)
       bodySizeLimit: "8mb",
+      // workie.ch redirige vers www.workie.ch, mais des onglets ouverts sur
+      // l'adresse sans « www » envoient encore cette origine : sans cette
+      // liste, leurs actions (favori, flamme) étaient refusées.
+      allowedOrigins: ["www.workie.ch", "workie.ch"],
     },
     // Cache dynamic pages 5s client-side — eliminates nav lag, stale window short enough for score freshness
     staleTimes: { dynamic: 30, static: 300 },
