@@ -610,7 +610,7 @@ const LECTEURS = {
   // format lu par Google). On lit la page carrière, on suit les liens qui
   // mènent à des offres (`motif` : le chemin de ces liens), et chaque page
   // d'offre donne son bloc JobPosting. Le lien publié est la page de l'offre.
-  async jsonld({ liste, motif }) {
+  async jsonld({ liste, motif, pageSimple }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
@@ -662,6 +662,14 @@ const LECTEURS = {
             html: [jp.responsibilities, jp.description].filter(Boolean).join("<p></p>"),
             lieu: a.addressLocality, suisse: !pays(a) || /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(pays(a)),
           };
+        }
+        // Site sans bloc JobPosting mais dont chaque page d'offre est sûre
+        // (`pageSimple`, réglé à la main, ex. CSEM) : titre de la page et
+        // résumé officiel. Le lien reste la page de l'offre chez l'employeur.
+        if (pageSimple) {
+          const h1 = propreHtml((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) ?? [])[1] ?? "");
+          const resume = entites((page.match(/<meta[^>]+name="description"[^>]+content="([^"]*)"/i) ?? [])[1] ?? "");
+          if (h1) return { titre: h1, html: resume ? `<p>${resume}</p>` : "", suisse: true };
         }
         // Pas de bloc JobPosting : ce n'est pas une page d'offre (ou on ne sait pas la lire).
         return { suisse: false };
@@ -747,11 +755,27 @@ async function synchroniser(src, essai) {
   // 1. Lecture des pages d'offre utiles. Le détail (texte, date) ne se lit que
   // pour une offre nouvelle ou dont le titre a changé : d'un jour à l'autre,
   // l'essentiel ne bouge pas.
+  // Plafond par entreprise : la tâche de nuit est coupée à 300 s. Migros
+  // (plus de mille offres) dépassait seule ce temps et n'aboutissait jamais.
+  // Passé le plafond, une offre nouvelle attend la nuit suivante (sans être
+  // publiée à moitié) et une offre connue garde ce qu'elle avait.
+  const finLecture = Date.now() + 150_000;
   for (const b of brutes) {
     const ex = parRef.get(String(b.ref));
     b._detailLu = !b.detail;
+    if (b.detail && Date.now() > finLecture && (complet || !ex || ex.title !== titrePropre(b.titre) || !ex.description)) {
+      if (!ex) { b._ecartee = true; b._illisible = true; }
+      continue;
+    }
     if (b.detail && (complet || !ex || ex.title !== titrePropre(b.titre) || !ex.description)) {
-      const d = await b.detail();
+      // Une page d'offre illisible (404, retirée entre la liste et la
+      // lecture) ne doit pas arrêter toute l'entreprise : on garde ce que
+      // la liste a donné. Avant, une seule 404 bloquait Migros entière.
+      let d;
+      try { d = await b.detail(); } catch (e) {
+        if (!ex) { b._ecartee = true; b._illisible = true; } // nouvelle : réessayée la nuit suivante
+        continue;
+      }
       if (d.suisse === false) { b._ecartee = true; continue; }
       Object.assign(b, Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
       b._detailLu = true;
@@ -816,8 +840,15 @@ async function synchroniser(src, essai) {
       }
     } else bilan.inchangees++;
   }
+  // Garde-fou bis : tout le flux écarté (pages hors de Suisse, illisibles)
+  // alors que des offres sont en ligne. CSEM a ainsi perdu ses 21 offres en
+  // une passe. Rien n'est fermé.
+  const ouvertesRestantes = [...parRef.values()].filter(e => e.is_active).length;
+  if (bilan.lues === 0 && ouvertesRestantes >= 3) throw new Error(`aucune offre retenue sur ${brutes.length} lues alors que ${ouvertesRestantes} sont en ligne : rien n'est fermé, à vérifier`);
   for (const ex of parRef.values()) {
     if (!ex.is_active) continue;
+    // Offre présente dans la liste mais page illisible : on ne la ferme pas.
+    if (brutes.some(b => b._illisible && String(b.ref) === ex.source_ref)) continue;
     bilan.fermees.push(ex.title);
     if (!essai) await db.from("job_offers").update({ is_active: false, synced_at: maintenant }).eq("id", ex.id);
   }
