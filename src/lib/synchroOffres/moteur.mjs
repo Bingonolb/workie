@@ -448,6 +448,30 @@ const LECTEURS = {
     }));
   },
 
+  // BeeSite (portail du groupe Lufthansa : SWISS, Edelweiss). Interface de
+  // recherche publique du portail, filtrée sur les sociétés du groupe
+  // (`organisations`) ; on ne garde que la Suisse. Le texte vient du bloc
+  // JobPosting de la page de l'offre, qui est aussi le lien publié.
+  async beesite({ api, organisations }) {
+    const donnees = { LanguageCode: "DE", SearchParameters: { FirstItem: 1, CountItem: 2000, MatchedObjectDescriptor: ["ID", "PositionTitle", "PositionURI", "PositionLocation.CountryName", "PositionLocation.CityName", "PublicationStartDate", "PositionSchedule.Name"] }, SearchCriteria: [{ CriterionName: "ParentOrganization", CriterionValue: organisations.map(String) }] };
+    const d = await json(`${api}/search/?data=${encodeURIComponent(JSON.stringify(donnees))}`);
+    return (d.SearchResult?.SearchResultItems ?? []).map(i => i.MatchedObjectDescriptor)
+      .filter(o => (o.PositionLocation ?? []).some(l => /^(schweiz|suisse|switzerland)$/i.test(l.CountryName ?? "")))
+      .map(o => ({
+        ref: o.ID, titre: o.PositionTitle, lieu: (o.PositionLocation ?? []).find(l => /^(schweiz|suisse|switzerland)$/i.test(l.CountryName ?? ""))?.CityName,
+        contrat: (o.PositionSchedule ?? []).map(x => x.Name).join(" "), date: o.PublicationStartDate, url: o.PositionURI,
+        detail: async () => {
+          const page = await (await lireUrl(o.PositionURI)).text();
+          for (const m of page.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+            let x; try { x = JSON.parse(m[1].trim()); } catch { continue; }
+            const jp = [].concat(x, x?.["@graph"] ?? []).flat().find(y => y && [].concat(y["@type"]).includes("JobPosting"));
+            if (jp) return { html: [jp.responsibilities, jp.description].filter(Boolean).join("<p></p>") || undefined };
+          }
+          return {};
+        },
+      }));
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
