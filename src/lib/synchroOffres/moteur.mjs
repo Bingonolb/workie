@@ -920,7 +920,14 @@ const LECTEURS = {
           // Ces pages ne disent pas le pays : un titre qui nomme une place
           // étrangère (« Head of Investment Management Luxembourg ») est écarté.
           if (/\b(luxemb(ou)?rg|london|londres|paris|madrid|monaco|milan|dubai|singapore|singapour|hong kong|new york|montevideo|frankfurt|francfort|münchen|munich|berlin|wien|vienne|amsterdam|bruxelles|brussels)\b/i.test(h1)) return { suisse: false };
-          if (h1) return { titre: h1, html: propreHtml(corps).length > 200 ? corps : (resume ? `<p>${resume}</p>` : ""), suisse: true };
+          // En-tête courant des pages d'offre : « 80%-100%, Zurich, fixed-term »
+          // (ETH) : taux et lieu, lus seulement dans le début du texte.
+          const tete = propreHtml(corps).slice(0, 300);
+          const m = tete.match(/(\d{2,3})\s*%(?:\s*[-–]\s*(\d{2,3})\s*%)?\s*,\s*([A-ZÄÖÜÉ][\p{L}.' -]{1,40}?)\s*,/u);
+          const taux = m ? [Number(m[1]), Number(m[2] ?? m[1])] : undefined;
+          // Lieu à l'étranger (ETH Singapore) : écarté, comme un titre étranger.
+          if (m && /\b(luxemb(ou)?rg|london|londres|paris|madrid|monaco|milan|dubai|singapore|singapour|hong kong|new york|montevideo|frankfurt|francfort|münchen|munich|berlin|wien|vienne|amsterdam|bruxelles|brussels|shanghai|beijing|tokyo|boston|san francisco)\b/i.test(m[3])) return { suisse: false };
+          if (h1) return { titre: h1, html: propreHtml(corps).length > 200 ? corps : (resume ? `<p>${resume}</p>` : ""), suisse: true, ...(m ? { lieu: m[3].trim(), taux } : {}) };
         }
         // Pas de bloc JobPosting : ce n'est pas une page d'offre (ou on ne sait pas la lire).
         return { suisse: false };
