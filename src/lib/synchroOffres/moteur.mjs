@@ -466,7 +466,7 @@ const LECTEURS = {
           for (const m of page.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
             let x; try { x = JSON.parse(m[1].trim()); } catch { continue; }
             const jp = [].concat(x, x?.["@graph"] ?? []).flat().find(y => y && [].concat(y["@type"]).includes("JobPosting"));
-            if (jp) return { html: [jp.responsibilities, jp.description].filter(Boolean).join("<p></p>") || undefined };
+            if (jp) return { html: entites([jp.responsibilities, jp.description].filter(Boolean).join("<p></p>")) || undefined }; // HTML échappé (« &lt;p&gt; ») dans le flux
           }
           return {};
         },
