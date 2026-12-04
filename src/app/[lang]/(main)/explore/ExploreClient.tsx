@@ -1,6 +1,7 @@
 "use client";
 
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
+import { lireContexteUtilisateur } from "@/lib/contexteUtilisateur";
 import { riche } from "@/i18n/riche";
 
 import { useState, useMemo, useCallback, useRef, useTransition, useEffect, useLayoutEffect } from "react";
@@ -454,7 +455,7 @@ export function ExploreClient({
       if (ads.squareAds) setSquareAdsState(ads.squareAds);
       if (ads.swipeAds) setSwipeAdsState(ads.swipeAds);
     }).catch(() => { /* sans annonce */ }).finally(() => setPubsRecues(true));
-    fetch("/api/user/context").then(r => r.json()).then(ctx => {
+    lireContexteUtilisateur<{ isLoggedIn: boolean; isAdmin: boolean; favIds: string[]; flameIds: string[] }>().then(ctx => {
       setIsLoggedIn(ctx.isLoggedIn);
       setIsAdmin(ctx.isAdmin);
       ecrireCache(CLE_CONTEXTE, ctx);

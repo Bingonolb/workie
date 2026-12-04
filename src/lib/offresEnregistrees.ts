@@ -41,6 +41,9 @@ export const lireSignets = (): Readonly<Etat> => etat;
 export function chargerSignets(): Promise<void> {
   if (chargement) return chargement;
   const compte = compteCourant();
+  // Aucun compte identifiable : visiteur. Inutile d'interroger le serveur, qui
+  // répondrait 401 (et la réponse serait de toute façon ignorée plus bas).
+  if (!compte) { publier({ mode: "appareil", compte: null, ids: new Set() }); return Promise.resolve(); }
   chargement = (async () => {
     try {
       const r = await fetch("/api/user/offres-enregistrees", { cache: "no-store" });

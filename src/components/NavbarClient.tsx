@@ -1,6 +1,7 @@
 "use client";
 
 import { cheminSansLangue } from "@/i18n/chemin";
+import { lireContexteUtilisateur } from "@/lib/contexteUtilisateur";
 import { useT } from "@/i18n/FournisseurLangue";
 import { useEffect, useState, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
@@ -79,8 +80,7 @@ export function NavbarClient() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/user/context")
-      .then(r => r.json())
+    lireContexteUtilisateur<UserCtx>()
       .then((data: UserCtx) => {
         setCtx(data);
         ecrireCache(CLE_CONTEXTE, data);
