@@ -442,7 +442,12 @@ const LECTEURS = {
       }
     }
     const jobs = [...parId.values()];
-    const societes = j => (attribut ? j.attributes?.[attribut] ?? [] : []);
+    // `attribut` terminé par « * » : toutes les clés qui commencent ainsi
+    // (jobs.admin.ch range l'office sous « verwaltungseinheit_1083583 », une
+    // clé qui change d'un département à l'autre).
+    const societes = j => !attribut ? [] : attribut.endsWith("*")
+      ? Object.entries(j.attributes ?? {}).filter(([k]) => k.startsWith(attribut.slice(0, -1))).flatMap(([, v]) => v)
+      : j.attributes?.[attribut] ?? [];
     return jobs
       .filter(j => !garder || societes(j).some(s => garder.includes(s)))
       .filter(j => !exclure || !societes(j).some(s => exclure.includes(s)))
