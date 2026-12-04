@@ -44,7 +44,9 @@ function jobPostings(html) {
 const enSuisse = jp => [].concat(jp.jobLocation ?? []).some(l => /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(l?.address?.addressCountry?.name ?? l?.address?.addressCountry ?? ""));
 
 const r = JSON.parse(fs.readFileSync(new URL("./outils-recrutement.json", import.meta.url), "utf8"))
-  .filter(x => !x.outils.length && !PROTEGEES.has(x.nom) && typeof x.statut === "number" && x.statut < 400 && !x.protege);
+  .filter(x => !x.outils.length && !PROTEGEES.has(x.nom) && typeof x.statut === "number" && x.statut < 400 && !x.protege)
+  // Liste d'identifiants facultative (fichier JSON) : ne sonder que celles-là.
+  .filter(x => !process.argv[2] || JSON.parse(fs.readFileSync(process.argv[2], "utf8")).some(m => m.id === x.id));
 console.log(`${r.length} entreprises à sonder`);
 
 const resultats = [];

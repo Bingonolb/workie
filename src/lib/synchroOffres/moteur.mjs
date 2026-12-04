@@ -361,6 +361,70 @@ const LECTEURS = {
     }).filter(Boolean);
   },
 
+  // Oracle Recruiting Cloud (« …oraclecloud.com/hcmUI/CandidateExperience »).
+  // Interface publique de la page carrière : liste filtrée sur le lieu
+  // (`lieu` : identifiant de pays du site), puis détail pour le texte. Le
+  // lien publié est la page de l'offre sur le site carrière de l'employeur.
+  async oracle({ hote, site, lieu, langue = "en" }) {
+    const api = `https://${hote}/hcmRestApi/resources/latest`;
+    const offres = [];
+    for (let offset = 0; offset < 2000; offset += 100) {
+      const d = await json(`${api}/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber=${site},facetsList=LOCATIONS,limit=100,offset=${offset}${lieu ? `,locationId=${lieu}` : ""}`);
+      const liste = d.items?.[0]?.requisitionList ?? [];
+      offres.push(...liste);
+      if (liste.length < 100) break;
+      await pause(300);
+    }
+    return offres.filter(r => !r.PrimaryLocationCountry || r.PrimaryLocationCountry === "CH" || (r.secondaryLocations ?? []).some(l => l.CountryCode === "CH")).map(r => ({
+      ref: r.Id, titre: r.Title, lieu: (r.PrimaryLocationCountry === "CH" ? r.PrimaryLocation : "")?.replace(/,\s*(Switzerland|Suisse|Schweiz)$/i, ""),
+      contrat: [r.JobSchedule, r.ContractType, r.WorkerType].filter(Boolean).join(" "), date: r.PostedDate,
+      html: [r.ExternalResponsibilitiesStr, r.ShortDescriptionStr].filter(Boolean).join("<p></p>"),
+      url: `https://${hote}/hcmUI/CandidateExperience/${langue}/sites/${site}/job/${r.Id}`,
+      detail: async () => {
+        const d = await json(`${api}/recruitingCEJobRequisitionDetails?expand=all&onlyData=true&finder=ById;Id=%22${r.Id}%22,siteNumber=${site}`);
+        const x = d.items?.[0] ?? {};
+        return { html: [x.ExternalDescriptionStr, x.ExternalResponsibilitiesStr, x.ExternalQualificationsStr].filter(Boolean).join("<p></p>") || undefined };
+      },
+    }));
+  },
+
+  // Avature (« …/SearchJobs/ » : Siemens, Baker McKenzie). La liste
+  // filtrée sur la Suisse se lit page par page (« folderOffset »), la page de
+  // chaque offre donne le titre (og:title), le lieu et le texte. Le lien
+  // publié est cette page.
+  async avature({ liste, pas = 6 }) {
+    const ids = new Map();
+    const origine = new URL(liste).origin;
+    for (let o = 0; o < 600; o += pas) {
+      const html = await (await lireUrl(`${liste}${liste.includes("?") ? "&" : "?"}folderOffset=${o}`)).text();
+      const avant = ids.size;
+      for (const m of html.matchAll(/((?:https?:\/\/[^"'\s]+?|%2F[^"'\s&]*?|\/[^"'\s]*?)JobDetail(?:\/|%2F)(?:[^"'\s/%]+(?:\/|%2F))?(\d{4,}))/g)) {
+        if (!ids.has(m[2])) ids.set(m[2], `${origine}${new URL(liste).pathname.replace(/SearchJobs\/?.*$/, "")}JobDetail/${m[2]}`);
+      }
+      if (ids.size === avant) break;
+      await pause(300);
+    }
+    return [...ids.entries()].map(([ref, url]) => ({
+      ref, titre: ref, url,
+      detail: async () => {
+        const page = await (await lireUrl(url)).text();
+        const valeur = cls => (page.split(`article__content__view__field ${cls}`)[1] ?? "").split(/<div class="article__content__view__field[ "]/)[0];
+        const titre = entites(page.match(/og:title" content="([^"]*)"/)?.[1] ?? "");
+        const lieux = [...valeur("tf_locations").matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(m => propreHtml(m[1]));
+        const suisse = lieux.find(l => /switzerland|schweiz|suisse/i.test(l));
+        if (!titre) return { suisse: false };
+        // Texte : le champ « tf_replaceFieldVideoTokens » (Siemens), sinon le
+        // plus long des champs de la page (Baker McKenzie, champs sans nom).
+        const champs = page.split(/<div class="article__content__view__field__value">/).slice(1).map(b => b.split(/<div class="article__content__view__field[ "]/)[0]);
+        const texteOffre = valeur("tf_replaceFieldVideoTokens") || champs.sort((x, y) => propreHtml(y).length - propreHtml(x).length)[0] || "";
+        return {
+          titre, html: texteOffre.replace(/^[\s\S]*?article__content__view__field__value">/, ""),
+          lieu: suisse?.split(/\s+-\s+/)[0], suisse: !lieux.length || Boolean(suisse),
+        };
+      },
+    }));
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
