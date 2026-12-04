@@ -425,6 +425,20 @@ const LECTEURS = {
     }));
   },
 
+  // Solique (« live.solique.ch/<client>/ ») : les données publiques de la
+  // page carrière, en JSON. `office` : ne garder qu'un service (la police
+  // cantonale zurichoise, « OFF103 », dans les offres du canton).
+  async solique({ client, langue = "de", office }) {
+    const brut = (await (await lireUrl(`https://live.solique.ch/${client}/${langue}/api/v1/data/`)).text()).replace(/^﻿/, "");
+    const d = JSON.parse(brut);
+    return (d.jobs ?? []).filter(j => !office || j.office?.id === office).map(j => ({
+      ref: j.title?.id, titre: j.title?.value, lieu: j.location?.value,
+      contrat: [j.position?.value, j.from?.value && j.to?.value ? `${j.from.value}-${j.to.value}%` : ""].filter(Boolean).join(" "),
+      date: j.dateModified2, html: j.htmlContent ?? "",
+      url: new URL(j.link, "https://live.solique.ch").href,
+    }));
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
