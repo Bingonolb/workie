@@ -21,7 +21,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const BUDGET_MS = 230_000; // laisse ~70 s pour finir les entreprises en cours
+const BUDGET_MS = 200_000; // + 45 s de fin de passe = 245 s, sous la limite de 300 s
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;

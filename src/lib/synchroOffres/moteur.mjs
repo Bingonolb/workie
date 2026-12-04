@@ -23,6 +23,10 @@ import { langueOffre, phrasesCommunes, lieuEnSuisse, NOMMEES, entites, texte, CA
 // Base et options de la passe en cours (une passe à la fois par processus).
 let db;
 let complet = false;
+// Heure limite de la passe (tâche de nuit : la fonction est tuée à 300 s).
+// Au-delà, plus aucune page n'est demandée : l'entreprise en cours s'arrête
+// proprement au lieu d'être coupée net, et ce qui est déjà lu est gardé.
+let finPasse = Infinity;
 
 const AGENT = "Mozilla/5.0 (compatible; WorkieSync/1.0; +https://www.workie.ch)";
 const EN_PARALLELE = 10; // entreprises traitées en même temps (chacune sur son propre site)
@@ -79,6 +83,7 @@ function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, r
 }
 
 async function lireUrl(url, init = {}, essais = 4) {
+  if (Date.now() > finPasse) throw new Error("passe terminée : reprise à la passe suivante");
   for (let i = 1; ; i++) {
     let r;
     try {
@@ -1005,7 +1010,7 @@ async function synchroniser(src, essai) {
   // (plus de mille offres) dépassait seule ce temps et n'aboutissait jamais.
   // Passé le plafond, une offre nouvelle attend la nuit suivante (sans être
   // publiée à moitié) et une offre connue garde ce qu'elle avait.
-  const finLecture = Date.now() + 150_000;
+  const finLecture = Math.min(Date.now() + 150_000, finPasse - 25_000);
   for (const b of brutes) {
     const ex = parRef.get(String(b.ref));
     b._detailLu = !b.detail;
@@ -1118,6 +1123,9 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
   db = client;
   complet = relireTout;
   const debut = Date.now();
+  // Une entreprise commencée juste avant la fin du budget a encore ~45 s :
+  // la passe se termine avant les 300 s de la fonction.
+  finPasse = Number.isFinite(budgetMs) ? debut + budgetMs + 45_000 : Infinity;
   const { data: sources, error } = await db.from("sources_offres")
     .select("company_id,outil,params,derniere_synchro,phrases_communes,companies(name,city)")
     .eq("actif", true)
