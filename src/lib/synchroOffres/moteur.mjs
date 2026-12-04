@@ -491,6 +491,42 @@ const LECTEURS = {
       }));
   },
 
+  // Abacus (« jobportal.abaservices.ch ») : liste publique des annonces d'un
+  // portail. Le lien publié est la page de l'annonce sur le portail Abacus,
+  // jamais le formulaire de candidature. Les annonces modèles (« Aufgabe 1 »)
+  // sont écartées.
+  async abacus({ portail }) {
+    const liste = await json(`https://api.jobportal.abaservices.ch/api/extern/v1/job-portal/${portail}/publications`);
+    const jour = new Date().toISOString().slice(0, 10);
+    const t = v => entites(String(v ?? ""));
+    return (Array.isArray(liste) ? liste : [])
+      .filter(j => j.PublicationUrlAbacusJobPortal && !/Aufgabe 1|Lorem ipsum/i.test(t(j.Tasks)) && (!j.PublicationEndDate || String(j.PublicationEndDate).slice(0, 10) >= jour))
+      .filter(j => !j.PlaceOfWorkCountry || /^(CH|CHE|schweiz|suisse|switzerland|svizzera)$/i.test(j.PlaceOfWorkCountry))
+      .map(j => ({
+        ref: j.PublicationId ?? j.JobId, titre: j.JobTitle || j.PositionTitle, lieu: j.PlaceOfWorkCity || j.CompanyCity,
+        contrat: [j.PositionLevelOfEmployment, j.lhrfielm_xxx_employment_type].filter(Boolean).join(" "),
+        date: j.PublicationStartDate || j.PositionValidFrom,
+        html: [j.Tasks, j.Introduction, j.Requirements, j.Benefits].map(t).filter(Boolean).join("<p></p>"),
+        url: j.PublicationUrlAbacusJobPortal,
+      }));
+  },
+
+  // JohdiSuite (widget carrière de Romande Energie, Cogestim) : liste
+  // publique du widget, puis le détail de chaque annonce (texte). Le lien est
+  // la page carrière de l'employeur ouverte sur l'annonce (`page`).
+  async johdi({ flux, page, langue = "fr" }) {
+    const liste = await json(`${flux}/publicationFlows/web/offers/${langue}`);
+    return (Array.isArray(liste) ? liste : []).map(o => ({
+      ref: o.id, titre: o.title, lieu: o.city || o.work_place, contrat: o.contract_type, date: o.publication_date,
+      taux: o.activity_from && o.activity_to ? [Number(o.activity_from), Number(o.activity_to)] : undefined,
+      html: o.introduction ?? "", url: `${page}#/offer/${o.id}/${o.slug}`,
+      detail: async () => {
+        const d = await json(`${flux}/publicationFlows/web/offer/${o.id}/${langue}`);
+        return { html: [d.description, d.introduction].filter(Boolean).join("<p></p>") || undefined };
+      },
+    }));
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
