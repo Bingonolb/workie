@@ -718,7 +718,7 @@ const LECTEURS = {
   // format lu par Google). On lit la page carrière, on suit les liens qui
   // mènent à des offres (`motif` : le chemin de ces liens), et chaque page
   // d'offre donne son bloc JobPosting. Le lien publié est la page de l'offre.
-  async jsonld({ liste, motif, pageSimple, sauf }) {
+  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
@@ -729,6 +729,7 @@ const LECTEURS = {
     const vues = new Set(aLire);
     for (let i = 0; i < aLire.length && i < 40; i++) {
       const adresse = aLire[i];
+      const tailleAvant = offres.size;
       const html = await (await lireUrl(adresse)).text();
       const origine = new URL(adresse).origin;
       const chemin = new URL(adresse).pathname;
@@ -740,7 +741,9 @@ const LECTEURS = {
         // Identifiant de session (« ;jsessionid=… ») retiré : il change à chaque
         // visite, l'offre aurait paru nouvelle chaque nuit et le lien expirerait.
         let url; try { url = new URL(entites(m[1]).replace(/;jsessionid=[^?#/]*/i, ""), adresse).href; } catch { continue; }
-        if (!url.startsWith(origine) || url === adresse || !re.test(new URL(url).pathname)) continue;
+        // `horsSite` : la liste est servie ailleurs que les offres (careercenter
+        // Prospective du canton de Berne, offres sur jobs.apps.be.ch).
+        if ((!horsSite && !url.startsWith(origine)) || url === adresse || !re.test(new URL(url).pathname)) continue;
         if (/\.(pdf|jpg|png|svg)$|login|register|alert|abo|newsletter|initiativ|spontan|datenschutz|privacy|cookie/i.test(url)) continue;
         const titre = propreHtml(m[2]);
         if (!offres.has(url) || titre.length > offres.get(url).length) offres.set(url, titre);
@@ -753,6 +756,13 @@ const LECTEURS = {
         offres.set(new URL(entites(lien), adresse).href, titre);
       }
       await pause(300);
+      // `parOffset` : liste paginée par « offset » (careercenter Prospective,
+      // huit offres par page). On avance tant que des offres nouvelles arrivent.
+      if (parOffset && i === aLire.length - 1 && offres.size > tailleAvant && aLire.length < 40) {
+        const u = new URL([].concat(liste)[0]);
+        u.searchParams.set("offset", String(aLire.length * parOffset));
+        aLire.push(u.href);
+      }
     }
     // `sauf` : liste d'une autre fiche (la police genevoise dans les offres de
     // l'État de Genève). Ses offres sont retirées ici : une offre, une fiche.
