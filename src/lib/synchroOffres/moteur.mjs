@@ -472,6 +472,25 @@ const LECTEURS = {
       }));
   },
 
+  // Cockpit CMS (Assura) : la collection publique d'annonces que la page
+  // carrière de l'employeur affiche. Seules les annonces actives et dans leur
+  // période de publication. Le lien est la page de l'annonce chez l'employeur
+  // (`lien` : adresse avec « {slug} »).
+  async cockpit({ api, collection, lien }) {
+    const d = await json(`${api}/api/collections/get/${collection}`, { method: "POST", body: "{}" });
+    const jour = new Date().toISOString().slice(0, 10);
+    return (d.entries ?? [])
+      .filter(e => e.active && e.slug && (!e.publishStartDate || e.publishStartDate <= jour) && (!e.publishEndDate || e.publishEndDate >= jour))
+      .map(e => ({
+        ref: e._id, titre: e.title, lieu: [].concat(e.locations ?? [])[0],
+        taux: Number(e.rate_min) && Number(e.rate_max) ? [Number(e.rate_min), Number(e.rate_max)] : undefined,
+        contrat: [e.type, e.duration].filter(Boolean).join(" "), date: e.publishStartDate,
+        // Texte en Markdown : paragraphes et listes rendus en HTML simple.
+        html: String(e.description ?? "").split(/\n{2,}/).map(p => `<p>${p.replace(/^[-*]\s+/gm, "• ").replace(/\n/g, " ")}</p>`).join(""),
+        url: lien.replace("{slug}", e.slug),
+      }));
+  },
+
   async prospective({ medium, attribut, garder, exclure, cantons, attributPays }) {
     // La liste est lue deux fois et fusionnée. Son ordre bouge pendant la
     // lecture (Coop : 1841 puis 1847 offres à une minute d'écart) : d'une page
