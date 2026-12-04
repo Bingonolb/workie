@@ -72,7 +72,12 @@ function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, r
       flux.on("data", m => morceaux.push(m));
       flux.on("error", rejeter);
       flux.on("end", () => {
-        const txt = Buffer.concat(morceaux).toString("utf8");
+        // Jeu de caractères annoncé (en-tête ou balise meta) : quelques sites
+        // suisses servent encore du Latin-1 (UNIGE), lu en UTF-8 il donnait
+        // « Biblioth�caire ».
+        const brut = Buffer.concat(morceaux);
+        const annonce = (String(rep.headers["content-type"] ?? "").match(/charset=([\w-]+)/i)?.[1] ?? brut.subarray(0, 2048).toString("latin1").match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? "utf-8").toLowerCase();
+        const txt = /^(iso-8859-1|latin1|windows-1252|iso-8859-15)$/.test(annonce) ? brut.toString("latin1") : brut.toString("utf8");
         resoudre({ ok: rep.statusCode >= 200 && rep.statusCode < 300, status: rep.statusCode, text: async () => txt, json: async () => JSON.parse(txt) });
       });
     });
@@ -885,7 +890,7 @@ const LECTEURS = {
     return [...offres.entries()].map(([url, titre]) => ({
       // Référence : le chemin, plus l'identifiant quand l'offre est désignée
       // par « ?id= » (BearingPoint : même chemin pour toutes les offres).
-      ref: (new URL(url).pathname.replace(/\/$/, "") + (["id", "jobId", "job_vacancy_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean) ? `?${["id", "jobId", "job_vacancy_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean)}` : "")).slice(-120), titre: titre || "offre", url,
+      ref: (new URL(url).pathname.replace(/\/$/, "") + (["id", "jobId", "job_vacancy_id", "p_web_page_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean) ? `?${["id", "jobId", "job_vacancy_id", "p_web_page_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean)}` : "")).slice(-120), titre: titre || "offre", url,
       detail: async () => {
         const page = await (await lireUrl(url)).text();
         for (const m of page.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
