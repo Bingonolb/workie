@@ -157,7 +157,8 @@
     "plus": {
       "one": "{n} weitere Stelle anzeigen",
       "other": "{n} weitere Stellen anzeigen"
-    }
+    },
+    "partager": "Stelle {titre} teilen"
   },
   "fiche": {
     "retour": "Zurück",
@@ -1479,5 +1480,15 @@
     "confirmer": "Ihr Profil von Workie entfernen? Niemand sieht es mehr, bis Sie es wieder online stellen.",
     "masquee": "Profil ausgeblendet",
     "enregistre": "Gespeichert."
+  },
+  "pageOffre": {
+    "metaTitre": "{titre} bei {nom}",
+    "metaDescription": "{titre} bei {nom}, {lieu}. Lesen Sie das Inserat und bewerben Sie sich direkt auf der Website des Arbeitgebers.",
+    "toutes": "Alle Stellen von {nom}",
+    "postuler": "Auf der Website von {nom} bewerben",
+    "decouvrir": "{nom} auf Workie entdecken",
+    "decouvrirTexte": "Arbeitsklima, Löhne und Bewertungen von Mitarbeitenden: Machen Sie sich ein Bild vom Arbeitgeber, bevor Sie sich bewerben.",
+    "suisse": "Schweiz",
+    "source": "Stelle von {nom} auf der offiziellen Website veröffentlicht."
   }
 }

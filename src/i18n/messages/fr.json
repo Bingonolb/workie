@@ -157,7 +157,8 @@
     "plus": {
       "one": "Voir {n} offre de plus",
       "other": "Voir {n} offres de plus"
-    }
+    },
+    "partager": "Partager l'offre {titre}"
   },
   "fiche": {
     "retour": "Retour",
@@ -1479,5 +1480,15 @@
     "confirmer": "Retirer votre fiche de Workie ? Plus personne ne la verra tant que vous ne la remettez pas en ligne.",
     "masquee": "Fiche masquée",
     "enregistre": "C'est enregistré."
+  },
+  "pageOffre": {
+    "metaTitre": "{titre} chez {nom}",
+    "metaDescription": "{titre} chez {nom}, {lieu}. Lisez l'offre et postulez directement sur le site de l'employeur.",
+    "toutes": "Toutes les offres de {nom}",
+    "postuler": "Postuler sur le site de {nom}",
+    "decouvrir": "Découvrir {nom} sur Workie",
+    "decouvrirTexte": "Ambiance, salaires et avis des employés : faites-vous une idée de l'employeur avant de postuler.",
+    "suisse": "Suisse",
+    "source": "Offre publiée par {nom} sur son site officiel."
   }
 }

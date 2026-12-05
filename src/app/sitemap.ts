@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { catalogueEmploi } from "@/lib/pagesEmploi";
 import { urlFiche } from "@/lib/urlFiche";
+import { urlOffre } from "@/lib/urlOffre";
 import { OUVERTES } from "@/i18n/config";
 import { adresse } from "@/i18n/meta";
 
@@ -86,7 +87,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })),
     ];
 
-    return enLangues([...staticRoutes, ...emploiRoutes, ...companyRoutes]);
+    // Une entrée par offre ouverte : la vue offres_explorer ne garde que les
+    // offres actives, avec du texte, de fiches visibles.
+    const offres: { id: string; title: string; created_at: string | null; companies: { name: string } }[] = [];
+    for (let from = 0; from < 40_000; from += PAGE) {
+      const { data, error } = await admin.from("offres_explorer" as "job_offers")
+        .select("id, title, created_at, companies!inner(name, sector)")
+        .in("companies.sector", enLigne).order("id").range(from, from + PAGE - 1);
+      if (error || !data || data.length === 0) break;
+      offres.push(...(data as unknown as typeof offres));
+      if (data.length < PAGE) break;
+    }
+    const offreRoutes: Page[] = offres.map(o => ({
+      chemin: urlOffre(o, o.companies.name),
+      lastModified: o.created_at ? new Date(o.created_at) : undefined,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    }));
+
+    return enLangues([...staticRoutes, ...emploiRoutes, ...companyRoutes, ...offreRoutes]);
   } catch {
     return enLangues(staticRoutes);
   }

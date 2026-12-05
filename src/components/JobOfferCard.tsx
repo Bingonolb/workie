@@ -12,6 +12,7 @@ import { libelleTaux, nomLangue } from "@/lib/offres";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 import { texteRiche, lignesRiches } from "@/lib/texteRiche";
 import { BoutonSignet } from "@/components/offres/BoutonSignet";
+import { BoutonPartagerOffre } from "@/components/offres/BoutonPartagerOffre";
 import Link from "next/link";
 import { urlFiche } from "@/lib/urlFiche";
 
@@ -207,6 +208,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
                 <h2 style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>{job.title}</h2>
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0, marginLeft: 12 }}>
+              <BoutonPartagerOffre id={job.id} titre={job.title} entreprise={companyName} className="jo-signet" />
               <BoutonSignet offreId={job.id} titre={job.title} className="jo-signet" />
               <button
                 type="button"
