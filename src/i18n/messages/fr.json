@@ -228,6 +228,8 @@
     "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines."
   },
   "swipe": {
+    "voirResume": "Voir le résumé",
+    "plus": "Plus d'actions",
     "enregistre": "Enregistré",
     "enregistree": "Enregistrée",
     "passe": "Passé",

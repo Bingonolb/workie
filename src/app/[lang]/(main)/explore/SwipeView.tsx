@@ -5,7 +5,7 @@ import { nomSecteur } from "@/i18n/secteurs";
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin, Users, X, Flame, Info, ExternalLink } from "lucide-react";
+import { MapPin, Users, X, Flame, Info, ExternalLink, Share2, FileText } from "lucide-react";
 import { toggleFavorite } from "@/lib/actions/favorites";
 import { fetchSwipePage as swipeServeur } from "@/lib/actions/companies";
 import { langueDocument } from "@/i18n/langueDocument";
@@ -72,6 +72,7 @@ export function SwipeView({
   swipeAds?: PublicAdCampaign[];
 }) {
   const t = useT();
+  const langue = useLangue();
   const router = useRouter();
 
   const stateKey = `workie_swipe_${filters?.sector ?? ""}_${filters?.canton ?? ""}`;
@@ -407,9 +408,23 @@ export function SwipeView({
             <BoutonRond taille={64} couleur="239,68,68" onClick={() => agir("left")} disabled={occupe} label={t("swipe.passerEntreprise")}>
               <X size={26} strokeWidth={2.5} aria-hidden="true" />
             </BoutonRond>
-            <BoutonRond taille={48} couleur="99,102,241" teinte="#818cf8" onClick={() => !isAd(current) && router.push(urlFiche(current))} disabled={occupe || isAd(current)} label={t("swipe.voirFiche")}>
-              <Info size={18} strokeWidth={2} aria-hidden="true" />
-            </BoutonRond>
+            <MenuInfo disabled={occupe || isAd(current)} libelleVoir={t("swipe.voirFiche")}
+              onVoir={() => !isAd(current) && router.push(urlFiche(current))}
+              onPartager={async () => {
+                if (isAd(current)) return;
+                const c = current;
+                const url = `${location.origin}${langue === "fr" ? "" : `/${langue}`}${urlFiche(c)}`;
+                const declarer = (canal: string) => {
+                  const cle = `w_share_${c.id}`;
+                  try { if (sessionStorage.getItem(cle)) return; sessionStorage.setItem(cle, "1"); } catch { /* stockage refusé */ }
+                  void fetch(`/api/company/${c.id}/share?canal=${canal}`, { method: "POST", keepalive: true }).catch(() => {});
+                };
+                if (navigator.share) {
+                  try { await navigator.share({ title: t("fiche.partageTitre", { nom: c.name }), url }); declarer("systeme"); return; }
+                  catch (e) { if ((e as Error)?.name === "AbortError") return; }
+                }
+                try { await navigator.clipboard.writeText(url); declarer("lien"); showToast(t("fiche.copie"), "#10b981"); } catch { /* refusé */ }
+              }} />
             <BoutonRond taille={64} couleur="249,115,22" onClick={() => agir("right")} disabled={occupe} label={t("swipe.sauverEntreprise")}
               plein={!isAd(current) && flameIds.has(current.id)}>
               <Flame size={26} fill={!isAd(current) && flameIds.has(current.id) ? "#fff" : "none"} strokeWidth={2} aria-hidden="true" />
@@ -432,6 +447,46 @@ export function SwipeView({
 /** Touche de clavier, dans la légende. */
 export function Touche({ children }: { children: React.ReactNode }) {
   return <kbd style={{ fontSize: 10, padding: "1px 5px", borderRadius: 4, background: "var(--surface3)", border: "1px solid var(--border2)", color: "var(--text-muted)", fontFamily: "monospace" }}>{children}</kbd>;
+}
+
+/**
+ * Le bouton ⓘ du swipe : un petit menu, « voir » (le résumé ou la fiche) et
+ * « partager ». Un seul bouton entre passer et garder, pour que la rangée
+ * reste lisible sur téléphone.
+ */
+export function MenuInfo({ disabled, libelleVoir, onVoir, onPartager }: {
+  disabled?: boolean; libelleVoir: string; onVoir: () => void; onPartager: () => void | Promise<void>;
+}) {
+  const t = useT();
+  const [ouvert, setOuvert] = useState(false);
+  const boite = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: PointerEvent) => { if (!boite.current?.contains(e.target as Node)) setOuvert(false); };
+    const echap = (e: KeyboardEvent) => { if (e.key === "Escape") setOuvert(false); };
+    document.addEventListener("pointerdown", dehors);
+    document.addEventListener("keydown", echap);
+    return () => { document.removeEventListener("pointerdown", dehors); document.removeEventListener("keydown", echap); };
+  }, [ouvert]);
+  const ligne: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 48, padding: "0 16px", background: "none", border: "none", color: "var(--text)", fontSize: 14.5, fontWeight: 600, cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" };
+  return (
+    <div ref={boite} style={{ position: "relative" }}>
+      <BoutonRond taille={48} couleur="99,102,241" teinte="#818cf8" onClick={() => setOuvert(o => !o)} disabled={disabled} label={t("swipe.plus")}>
+        <Info size={18} strokeWidth={2} aria-hidden="true" />
+      </BoutonRond>
+      {ouvert && !disabled && (
+        <div role="menu" style={{ position: "absolute", bottom: "calc(100% + 10px)", left: "50%", transform: "translateX(-50%)", zIndex: 30, background: "var(--surface)", border: "1px solid var(--border2)", borderRadius: 14, boxShadow: "0 12px 36px rgba(0,0,0,0.22)", overflow: "hidden", minWidth: 190 }}>
+          <button type="button" role="menuitem" style={ligne} onClick={() => { setOuvert(false); onVoir(); }}>
+            <FileText size={17} aria-hidden="true" style={{ color: "#818cf8" }} />{libelleVoir}
+          </button>
+          <div style={{ height: 1, background: "var(--border)" }} />
+          <button type="button" role="menuitem" style={ligne} onClick={() => { setOuvert(false); void onPartager(); }}>
+            <Share2 size={17} aria-hidden="true" style={{ color: "#10b981" }} />{t("fiche.partager")}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Bouton rond sous la pile (passer, voir, garder). `couleur` : « r,g,b ». */

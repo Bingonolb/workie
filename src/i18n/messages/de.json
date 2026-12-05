@@ -228,6 +228,8 @@
     "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe."
   },
   "swipe": {
+    "voirResume": "Zusammenfassung ansehen",
+    "plus": "Weitere Aktionen",
     "enregistre": "Gespeichert",
     "enregistree": "Gespeichert",
     "passe": "Übersprungen",
