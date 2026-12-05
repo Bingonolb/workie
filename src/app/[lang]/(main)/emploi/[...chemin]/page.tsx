@@ -6,6 +6,23 @@ import { notFound } from "next/navigation";
 import { LigneSuggestion } from "@/components/company/LigneSuggestion";
 import { catalogueEmploi, pageEmploi, nombre, CANTONS, slugifier, type Page, type FicheEmploi } from "@/lib/pagesEmploi";
 import { urlFiche } from "@/lib/urlFiche";
+import { urlOffre } from "@/lib/urlOffre";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+type OffreRecente = { id: string; title: string; location: string | null; companies: { name: string; city: string | null } };
+
+/**
+ * Les offres les plus récentes des employeurs de la page. Chacune mène à sa
+ * propre page : c'est ce qui fait de « emploi horlogerie Genève » une page
+ * d'offres, et pas seulement une liste d'entreprises.
+ */
+async function offresRecentes(ids: string[]): Promise<OffreRecente[]> {
+  if (!ids.length) return [];
+  const { data } = await createAdminClient().from("offres_explorer" as "job_offers")
+    .select("id, title, location, companies!inner(name, city)")
+    .in("company_id", ids.slice(0, 300)).order("created_at", { ascending: false }).limit(8);
+  return (data ?? []) as unknown as OffreRecente[];
+}
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { alternates, adresse } from "@/i18n/meta";
 import { nomSecteur } from "@/i18n/secteurs";
@@ -129,6 +146,9 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
       : [{ name: p.type === "secteur" ? v.secteur : nomC(p.canton), item: `${BASE_URL}/emploi/${p.slug}` }]),
   ];
   const brutes = p.type === "secteur" ? p.fiches : [...p.locales, ...p.nationales];
+  // Pour un canton, les employeurs qui y sont basés : une enseigne nationale
+  // n'a pas forcément d'offre dans ce canton.
+  const recentes = await offresRecentes((p.type === "secteur" ? p.fiches : p.locales).map(f => f.id)).catch(() => []);
   // Sous-secteurs dans la langue de la page.
   const tous = await localiserEntreprises(brutes, langue);
   const parId = new Map(tous.map(f => [f.id, f]));
@@ -150,6 +170,22 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
         </nav>
         <h1 style={{ fontSize: "clamp(22px, 3.2vw, 30px)", fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.15, marginBottom: 10, textWrap: "balance" }}>{h1(p, t, langue)}</h1>
         <p style={{ fontSize: 15, color: "var(--text-muted)", lineHeight: 1.6, maxWidth: 640, marginBottom: 24 }}>{intro(p, t, langue)}</p>
+
+        {recentes.length > 0 && (
+          <section style={{ marginBottom: 28 }}>
+            <h2 style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)", marginBottom: 10 }}>{t("emploi.offresRecentes")}</h2>
+            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 8 }}>
+              {recentes.map(o => (
+                <li key={o.id}>
+                  <Link href={urlOffre(o, o.companies.name)} style={{ display: "block", padding: "12px 14px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", textDecoration: "none", color: "var(--text)", minHeight: 48 }}>
+                    <span style={{ display: "block", fontSize: 14, fontWeight: 700, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.title}</span>
+                    <span style={{ display: "block", fontSize: 12.5, color: "var(--text-muted)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[o.companies.name, o.location || o.companies.city].filter(Boolean).join(" · ")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {liens.map(l => <Liens key={l.titre} {...l} />)}
 

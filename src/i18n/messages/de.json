@@ -568,7 +568,8 @@
     "indexTitre": "Jobs in der Schweiz: nach Beruf, Branche und Kanton",
     "indexDescription": "Finden Sie einen Job in der Schweiz: die Arbeitgeber auf Workie, nach Branche und Kanton geordnet, mit direktem Zugang zu ihren offiziellen Stellenangeboten.",
     "indexH1": "Jobs in der Schweiz",
-    "indexIntro": "{n} Arbeitgeber auf Workie, nach Branche und Kanton geordnet."
+    "indexIntro": "{n} Arbeitgeber auf Workie, nach Branche und Kanton geordnet.",
+    "offresRecentes": "Neueste Stellen"
   },
   "pro": {
     "metaTitre": "Für Unternehmen: Verwalten Sie Ihr Arbeitgeberprofil",

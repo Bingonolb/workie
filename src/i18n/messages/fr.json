@@ -568,7 +568,8 @@
     "indexTitre": "Emploi en Suisse : jobs par métier, secteur et canton",
     "indexDescription": "Trouvez un emploi en Suisse : les employeurs référencés sur Workie, classés par secteur et par canton, avec un accès direct à leurs offres de job officielles.",
     "indexH1": "Emploi en Suisse",
-    "indexIntro": "{n} employeurs référencés sur Workie, classés par secteur et par canton."
+    "indexIntro": "{n} employeurs référencés sur Workie, classés par secteur et par canton.",
+    "offresRecentes": "Dernières offres"
   },
   "pro": {
     "metaTitre": "Pour les entreprises : gérez votre fiche employeur",
