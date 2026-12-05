@@ -1139,6 +1139,9 @@ async function synchroniser(src, essai) {
 
   for (const b of brutes) {
     if (b._ecartee) continue;
+    // Une offre sans intitulé (lien d'image ou de bandeau pris pour une offre)
+    // n'est jamais publiée.
+    if (!titrePropre(b.titre ?? "").trim()) continue;
     const ex = parRef.get(String(b.ref));
     const detailLu = b._detailLu;
     // Ville de repli quand le lieu de l'offre est illisible (pas « Multi-sites »).
