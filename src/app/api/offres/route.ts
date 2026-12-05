@@ -124,15 +124,14 @@ export async function GET(req: Request) {
     // ses équivalents), l'alternance des employeurs départageant les égalités.
     // On classe toutes les offres trouvées sur une liste légère, puis on ne
     // charge en entier que celles de la page.
-    // Première tranche avec le total, puis les suivantes en parallèle (et non
-    // l'une après l'autre : chacune recalcule la vue).
-    const premiere = await construire("id, titre_norm, companies!inner(sector)").range(0, 999);
-    if (premiere.error) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
-    const restantes = Math.min(4, Math.ceil(((premiere.count ?? 0) - 1000) / 1000));
-    const suite = restantes > 0 ? await Promise.all(Array.from({ length: restantes }, (_, i) =>
-      construire("id, titre_norm, companies!inner(sector)", false).range((i + 1) * 1000, (i + 1) * 1000 + 999))) : [];
-    if (suite.some(l => l.error)) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
-    const legere = [premiere, ...suite].flatMap(l => (l.data ?? []) as unknown as { id: string; titre_norm: string | null }[]);
+    // Trois tranches lues d'un coup, en parallèle et sans comptage (le total est
+    // la longueur de la liste) ; deux de plus seulement si la troisième est pleine.
+    // Lire une tranche, attendre son total, puis lire la suite coûtait ~0,5 s.
+    const tranche = (i: number) => construire("id, titre_norm, companies!inner(sector)", false).range(i * 1000, i * 1000 + 999);
+    const lots = await Promise.all([0, 1, 2].map(tranche));
+    if ((lots[2].data ?? []).length === 1000) lots.push(...await Promise.all([3, 4].map(tranche)));
+    if (lots.some(l => l.error)) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
+    const legere = lots.flatMap(l => (l.data ?? []) as unknown as { id: string; titre_norm: string | null }[]);
     const classees = legere
       .map((o, i) => ({ id: o.id, s: pertinence(o.titre_norm ?? "", recherche), i }))
       .sort((a, b) => b.s - a.s || a.i - b.i);
