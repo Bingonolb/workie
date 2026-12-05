@@ -454,7 +454,7 @@ const VILLES_FR = {
   geneva: "Genève", genf: "Genève", ginebra: "Genève", genebra: "Genève", wintethur: "Winterthur", winterhur: "Winterthur", ginevra: "Genève", "genève": "Genève",
   "zürich": "Zurich", zuerich: "Zurich", zurigo: "Zurich", zug: "Zoug", zugo: "Zoug", "st. moritz": "Saint-Moritz", "st.moritz": "Saint-Moritz", "sankt moritz": "Saint-Moritz", tessin: "Tessin", ticino: "Tessin",
   bern: "Berne", berna: "Berne", basel: "Bâle", basilea: "Bâle",
-  luzern: "Lucerne", lucerna: "Lucerne", "st. gallen": "Saint-Gall", "st.gallen": "Saint-Gall", "sankt gallen": "Saint-Gall",
+  luzern: "Lucerne", lucerna: "Lucerne", "st. gallen": "Saint-Gall", "st.gallen": "Saint-Gall", "sankt gallen": "Saint-Gall", "st gallen": "Saint-Gall", "bern-bümpliz": "Berne-Bümpliz",
   freiburg: "Fribourg", "neuenburg": "Neuchâtel", "biel": "Bienne", "biel/bienne": "Bienne", "solothurn": "Soleure",
   "schaffhausen": "Schaffhouse", "chur": "Coire", "sitten": "Sion",
   remote: "Télétravail", westschweiz: "Suisse romande", romandie: "Suisse romande", zentralschweiz: "Suisse centrale", ostschweiz: "Suisse orientale", nordwestschweiz: "Suisse du Nord-Ouest", deutschschweiz: "Suisse alémanique", tessin: "Tessin", "home office": "Télétravail", "homeoffice": "Télétravail",
