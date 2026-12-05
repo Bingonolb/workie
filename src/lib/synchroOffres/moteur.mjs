@@ -375,7 +375,10 @@ const LECTEURS = {
           const suite = page.split('class="jobdescription"')[1]?.replace(/^[^>]*>/, "") ?? "";
           const bloc = suite.split(/<p class="job-location"|<div class="clear clearfix"|class="applylink|id="similar-jobs|id="footer"/i)[0];
           const lieu = propreHtml((suite.split('class="job-location"')[1] ?? "").replace(/^[^>]*>/, "").split(/<\/p>/i)[0]).split(",")[0].trim();
-          return { html: bloc.slice(0, 20000) || undefined, lieu: lieu || undefined };
+          // Nouveau gabarit (positions.manor.ch…) : l'adresse schema.org, « Ville, CH ».
+          const adresse = (page.match(/itemprop="streetAddress" content="([^"]+)"/) ?? [])[1];
+          const lieuSchema = adresse ? entites(adresse).replace(/,\s*(CH|Schweiz|Suisse|Switzerland)\s*$/i, "").trim() : "";
+          return { html: bloc.slice(0, 20000) || undefined, lieu: lieu || lieuSchema || undefined };
         },
       } : null;
     }).filter(Boolean);
