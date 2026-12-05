@@ -26,18 +26,28 @@ import { estOuverte } from "@/i18n/config";
 const PAR_PAGE = 24;
 
 /**
+ * Une colonne de toutes les offres actives, lue sur la table elle-même et non
+ * sur la vue : la vue recalcule l'alternance des employeurs (fenêtre sur toutes
+ * les offres) à chaque appel, et vingt appels de suite coûtaient plusieurs
+ * secondes au premier visiteur après chaque expiration du cache.
+ */
+async function toutesLesOffres<T>(colonne: string): Promise<T[]> {
+  const admin = createAdminClient();
+  const { count } = await admin.from("job_offers").select("id", { count: "exact", head: true }).eq("is_active", true);
+  const pages = Math.ceil((count ?? 0) / 1000);
+  const lots = await Promise.all(Array.from({ length: pages }, (_, i) =>
+    admin.from("job_offers").select(colonne).eq("is_active", true).order("id").range(i * 1000, i * 1000 + 999)));
+  return lots.flatMap(l => (l.data ?? []) as unknown as T[]);
+}
+
+/**
  * Les mots réellement présents dans les titres d'offres : la correction des
  * fautes de frappe s'appuie sur eux (« vendeue » → « vendeuse »). Lu une fois
  * toutes les dix minutes.
  */
 const vocabulaire = unstable_cache(async () => {
-  const admin = createAdminClient();
   const mots = new Set<string>();
-  for (let de = 0; de < 20000; de += 1000) {
-    const { data } = await admin.from("offres_explorer" as "job_offers").select("titre_norm").range(de, de + 999);
-    for (const r of (data ?? []) as unknown as { titre_norm: string | null }[]) for (const m of motsDe(r.titre_norm ?? "")) mots.add(m);
-    if ((data ?? []).length < 1000) break;
-  }
+  for (const r of await toutesLesOffres<{ titre_norm: string | null }>("titre_norm")) for (const m of motsDe(r.titre_norm ?? "")) mots.add(m);
   return [...mots];
 }, ["vocabulaire-offres"], { revalidate: 600, tags: ["companies"] });
 /**
@@ -45,15 +55,10 @@ const vocabulaire = unstable_cache(async () => {
  * recherche qui en est un filtre le lieu au lieu du titre.
  */
 const villesOffres = unstable_cache(async () => {
-  const admin = createAdminClient();
   const compte = new Map<string, number>();
-  for (let de = 0; de < 20000; de += 1000) {
-    const { data } = await admin.from("offres_explorer" as "job_offers").select("location").range(de, de + 999);
-    for (const r of (data ?? []) as unknown as { location: string | null }[]) {
-      const v = (r.location ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-      if (v && v.length <= 30) compte.set(v, (compte.get(v) ?? 0) + 1);
-    }
-    if ((data ?? []).length < 1000) break;
+  for (const r of await toutesLesOffres<{ location: string | null }>("location")) {
+    const v = (r.location ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    if (v && v.length <= 30) compte.set(v, (compte.get(v) ?? 0) + 1);
   }
   return [...compte].filter(([, n]) => n >= 2).map(([v]) => v);
 }, ["villes-offres"], { revalidate: 3600, tags: ["companies"] });
@@ -85,10 +90,10 @@ export async function GET(req: Request) {
   const recherche = saisie.trim() ? analyser(saisie, new Set(await vocabulaire()), new Set(await villesOffres())) : null;
 
   // Les mêmes filtres, pour la liste légère (classement) comme pour la page.
-  const construire = (colonnes: string) => {
+  const construire = (colonnes: string, compter = true) => {
     let q = admin
       .from("offres_explorer" as "job_offers")
-      .select(colonnes, { count: "exact" })
+      .select(colonnes, compter ? { count: "exact" } : undefined)
       .in("companies.sector", secteurs.length ? secteurs : enLigne);
     if (!offresSynchro) q = q.is("source", null);
     if (cantons.length) q = q.in("companies.canton", cantons);
@@ -114,20 +119,22 @@ export async function GET(req: Request) {
     // ses équivalents), l'alternance des employeurs départageant les égalités.
     // On classe toutes les offres trouvées sur une liste légère, puis on ne
     // charge en entier que celles de la page.
-    const legere: { id: string; titre_norm: string | null }[] = [];
-    for (let de = 0; de < 5000; de += 1000) {
-      const { data: lot, error } = await construire("id, titre_norm, companies!inner(sector)").range(de, de + 999);
-      if (error) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
-      legere.push(...(lot as unknown as { id: string; titre_norm: string | null }[]));
-      if ((lot ?? []).length < 1000) break;
-    }
+    // Première tranche avec le total, puis les suivantes en parallèle (et non
+    // l'une après l'autre : chacune recalcule la vue).
+    const premiere = await construire("id, titre_norm, companies!inner(sector)").range(0, 999);
+    if (premiere.error) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
+    const restantes = Math.min(4, Math.ceil(((premiere.count ?? 0) - 1000) / 1000));
+    const suite = restantes > 0 ? await Promise.all(Array.from({ length: restantes }, (_, i) =>
+      construire("id, titre_norm, companies!inner(sector)", false).range((i + 1) * 1000, (i + 1) * 1000 + 999))) : [];
+    if (suite.some(l => l.error)) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
+    const legere = [premiere, ...suite].flatMap(l => (l.data ?? []) as unknown as { id: string; titre_norm: string | null }[]);
     const classees = legere
       .map((o, i) => ({ id: o.id, s: pertinence(o.titre_norm ?? "", recherche), i }))
       .sort((a, b) => b.s - a.s || a.i - b.i);
     const ids = classees.slice(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE).map(o => o.id);
     count = classees.length;
     if (ids.length) {
-      const { data: pageData, error } = await construire(COLONNES_OFFRE).in("id", ids);
+      const { data: pageData, error } = await construire(COLONNES_OFFRE, false).in("id", ids);
       if (error) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
       const rang = new Map(ids.map((id, i) => [id, i]));
       data = ((pageData ?? []) as unknown as { id: string }[]).sort((a, b) => (rang.get(a.id) ?? 0) - (rang.get(b.id) ?? 0));
