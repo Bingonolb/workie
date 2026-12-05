@@ -854,7 +854,7 @@ const LECTEURS = {
   // format lu par Google). On lit la page carrière, on suit les liens qui
   // mènent à des offres (`motif` : le chemin de ces liens), et chaque page
   // d'offre donne son bloc JobPosting. Le lien publié est la page de l'offre.
-  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset, exiger, filtreTitre }) {
+  async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset, exiger, filtreTitre, motifRequete }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
@@ -879,7 +879,9 @@ const LECTEURS = {
         let url; try { url = new URL(entites(m[1]).replace(/;jsessionid=[^?#/]*/i, ""), adresse).href; } catch { continue; }
         // `horsSite` : la liste est servie ailleurs que les offres (careercenter
         // Prospective du canton de Berne, offres sur jobs.apps.be.ch).
-        if ((!horsSite && !url.startsWith(origine)) || url === adresse || !re.test(new URL(url).pathname)) continue;
+        if ((!horsSite && !url.startsWith(origine)) || url === adresse || !re.test(motifRequete ? new URL(url).pathname + new URL(url).search : new URL(url).pathname)) continue;
+        // `motifRequete` : offres désignées dans la requête (« ?page=advertisement_display&id=… »,
+        // portail de Nagra, SPG, Graduate Institute).
         if (/\.(pdf|jpg|png|svg)$|login|register|alert|abo|newsletter|initiativ|spontan|datenschutz|privacy|cookie/i.test(url)) continue;
         const titre = propreHtml(m[2]);
         // `filtreTitre` : seuls les liens dont le texte a l'air d'un intitulé de
