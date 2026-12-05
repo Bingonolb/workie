@@ -12,6 +12,8 @@ import { libelleTaux, nomLangue } from "@/lib/offres";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 import { texteRiche, lignesRiches } from "@/lib/texteRiche";
 import { BoutonSignet } from "@/components/offres/BoutonSignet";
+import Link from "next/link";
+import { urlFiche } from "@/lib/urlFiche";
 
 type Job = {
   id: string;
@@ -198,7 +200,10 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
             {/* Header */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
               <div>
-                <p className="jo-entreprise" style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>{companyName}</p>
+                {/* Le nom mène à la fiche Workie de l'entreprise : avis, salaires, photos. */}
+                <Link href={urlFiche({ id: companyId })} onClick={() => setOpen(false)} className="jo-entreprise" title={t("offres.voirFiche", { nom: companyName })} style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4, textDecoration: "none" }}>
+                  {companyName}<ChevronRight size={12} aria-hidden="true" />
+                </Link>
                 <h2 style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>{job.title}</h2>
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0, marginLeft: 12 }}>
