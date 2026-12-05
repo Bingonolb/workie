@@ -40,6 +40,23 @@ const vocabulaire = unstable_cache(async () => {
   }
   return [...mots];
 }, ["vocabulaire-offres"], { revalidate: 600, tags: ["companies"] });
+/**
+ * Les lieux où il y a des offres, en minuscules sans accents : un mot de la
+ * recherche qui en est un filtre le lieu au lieu du titre.
+ */
+const villesOffres = unstable_cache(async () => {
+  const admin = createAdminClient();
+  const compte = new Map<string, number>();
+  for (let de = 0; de < 20000; de += 1000) {
+    const { data } = await admin.from("offres_explorer" as "job_offers").select("location").range(de, de + 999);
+    for (const r of (data ?? []) as unknown as { location: string | null }[]) {
+      const v = (r.location ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+      if (v && v.length <= 30) compte.set(v, (compte.get(v) ?? 0) + 1);
+    }
+    if ((data ?? []).length < 1000) break;
+  }
+  return [...compte].filter(([, n]) => n >= 2).map(([v]) => v);
+}, ["villes-offres"], { revalidate: 3600, tags: ["companies"] });
 const LANGUES = new Set(["fr", "de", "en", "it"]);
 const liste = (v: string | null) => (v ?? "").split(",").map(s => s.trim()).filter(Boolean);
 
@@ -65,7 +82,7 @@ export async function GET(req: Request) {
   // Recherche « intelligente » (« vendeur 80% anglais ») : chaque métier
   // cherché dans les quatre langues, taux, langue et contrat compris.
   const saisie = (p.get("q") ?? "").slice(0, 120);
-  const recherche = saisie.trim() ? analyser(saisie, new Set(await vocabulaire())) : null;
+  const recherche = saisie.trim() ? analyser(saisie, new Set(await vocabulaire()), new Set(await villesOffres())) : null;
 
   // Les mêmes filtres, pour la liste légère (classement) comme pour la page.
   const construire = (colonnes: string) => {
@@ -78,6 +95,7 @@ export async function GET(req: Request) {
     if (langues.length) q = q.in("langue", langues);
     if (recherche) {
       for (const g of recherche.groupes) q = q.or(g.map(v => `titre_norm.ilike."*${v}*"`).join(","));
+      for (const l of recherche.lieux) q = q.or(l.map(v => `location.ilike."*${v}*"`).join(","));
       if (recherche.taux) q = q.lte("taux_min", recherche.taux).gte("taux_max", recherche.taux);
       if (recherche.partiel) q = q.lt("taux_min", 100);
       if (recherche.langues.length) q = q.in("langue", recherche.langues);

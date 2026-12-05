@@ -37,4 +37,13 @@ describe("recherche d'offres", () => {
     const r = analyser("dev'); drop table --", vocab);
     for (const g of r.groupes) for (const v of g) expect(v).toMatch(/^[a-z0-9 -]+$/);
   });
+
+  it("reconnaît un lieu, ses noms dans les autres langues, sans confondre un métier", () => {
+    const villes = new Set(["lausanne", "zurich", "la chaux-de-fonds"]);
+    const r = analyser("infirmier Lausanne", vocab, villes);
+    expect(r.lieux).toEqual([["lausanne", "losanna"]]);
+    expect(r.groupes.length).toBe(1);
+    expect(analyser("Koch Genf", vocab, villes).lieux[0]).toContain("geneve");
+    expect(analyser("vendeur", vocab, new Set(["vendeur"])).lieux).toEqual([]);
+  });
 });

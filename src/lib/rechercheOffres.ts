@@ -135,6 +135,11 @@ export type Recherche = {
    * « vendeuse ») et cherché dans les autres langues ?
    */
   equivalences: { mot: string; corrige?: string; traduit: boolean }[];
+  /**
+   * Lieux reconnus (« infirmier lausanne ») : chacun avec ses noms dans les
+   * autres langues (« geneve », « genf »). L'offre doit se trouver à l'un d'eux.
+   */
+  lieux: string[][];
   /** Taux voulu (« 80% ») : l'offre doit le permettre. « temps partiel » : moins de 100 %. */
   taux?: number;
   partiel?: boolean;
@@ -167,7 +172,16 @@ const CONTRATS_MOTS: [RegExp, string][] = [
  * Les variantes ne contiennent que des lettres, chiffres, espaces et tirets :
  * elles vont dans un filtre de base de données.
  */
-export function analyser(saisie: string, vocabulaire: Set<string> = new Set()): Recherche {
+/** Les villes qui ont un autre nom selon la langue. */
+const ALIAS_VILLES: string[][] = [
+  ["geneve", "genf", "ginevra", "geneva"], ["berne", "bern", "berna"], ["bale", "basel", "basilea"],
+  ["zurich", "zuerich", "zurigo"], ["lucerne", "luzern", "lucerna"], ["fribourg", "freiburg", "friburgo"],
+  ["bienne", "biel"], ["soleure", "solothurn"], ["neuchatel", "neuenburg"], ["coire", "chur"],
+  ["sion", "sitten"], ["saint-gall", "st. gallen", "st-gallen", "sankt gallen", "san gallo"], ["schaffhouse", "schaffhausen"],
+  ["thoune", "thun"], ["morat", "murten"], ["sierre", "siders"], ["lugano"], ["lausanne", "losanna"],
+];
+
+export function analyser(saisie: string, vocabulaire: Set<string> = new Set(), villes: Set<string> = new Set()): Recherche {
   let texte = SANS_ACCENT(saisie);
   const compris: string[] = [];
   const langues: string[] = [];
@@ -185,6 +199,24 @@ export function analyser(saisie: string, vocabulaire: Set<string> = new Set()): 
     texte = texte.replace(/temps partiel|teilzeit|part[- ]time|tempo parziale/g, " ");
   }
   const mots = texte.replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(m => m.length >= 2 && !VIDES.has(m)).slice(0, 6);
+  // Lieux : d'abord les noms de deux mots (« la chaux-de-fonds » s'écrit
+  // avec tirets, mais « st. gallen » non), puis les mots seuls. Un mot qui
+  // désigne aussi un métier reste un métier.
+  const lieux: string[][] = [];
+  const estMetier = (m: string) => GROUPES.some(g => g.some(r => { const rr = r.trim(); return rr.length >= 3 && m.startsWith(rr); }));
+  const lieuDe = (m: string): string[] | null => {
+    const alias = ALIAS_VILLES.find(a => a.includes(m));
+    if (alias) return alias;
+    return m.length >= 3 && villes.has(m) ? [m] : null;
+  };
+  for (let i = 0; i < mots.length; i++) {
+    const deux = i + 1 < mots.length ? `${mots[i]} ${mots[i + 1]}` : null;
+    const l2 = deux ? lieuDe(deux) : null;
+    if (l2) { lieux.push(l2); compris.push(deux!); mots.splice(i, 2); i--; continue; }
+    if (estMetier(mots[i])) continue;
+    const l = lieuDe(mots[i]);
+    if (l) { lieux.push(l); compris.push(mots[i]); mots.splice(i, 1); i--; }
+  }
   const groupes: string[][] = [];
   const motsCherches: string[] = [];
   const equivalences: Recherche["equivalences"] = [];
@@ -206,7 +238,7 @@ export function analyser(saisie: string, vocabulaire: Set<string> = new Set()): 
     motsCherches.push(mot);
     if (groupe || mot !== brut) equivalences.push({ mot: brut, ...(mot !== brut ? { corrige: mot } : {}), traduit: !!groupe });
   }
-  return { groupes, mots: motsCherches, equivalences, taux, partiel, langues, contrats, compris };
+  return { groupes, mots: motsCherches, equivalences, lieux: lieux.map(l => l.map(v => v.replace(/[^a-z0-9 .-]/g, ""))), taux, partiel, langues, contrats, compris };
 }
 
 /**
