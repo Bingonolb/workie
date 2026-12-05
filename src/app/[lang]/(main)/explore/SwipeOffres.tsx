@@ -7,7 +7,8 @@ import { langueDocument } from "@/i18n/langueDocument";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, Info, MapPin, X } from "lucide-react";
+import { Bookmark, Info, MapPin, Share2, X } from "lucide-react";
+import { partagerOffre } from "@/components/offres/BoutonPartagerOffre";
 import type { OffreAffichee } from "@/lib/offresTypes";
 import type { Compris } from "./ChampRechercheOffres";
 import { PileSwipe, TamponSwipe, type Direction } from "@/components/swipe/PileSwipe";
@@ -44,6 +45,7 @@ function ecrireVues(f: Filtres, vues: Set<string>) {
 
 export function SwipeOffres({ filtres, onCompris }: { filtres: Filtres; onCompris?: (c: Compris) => void }) {
   const t = useT();
+  const langue = useLangue();
   const router = useRouter();
   const { estEnregistree, ids: gardees } = useOffresEnregistrees();
   const [paquet, setPaquet] = useState<OffreAffichee[]>([]);
@@ -147,6 +149,10 @@ export function SwipeOffres({ filtres, onCompris }: { filtres: Filtres; onCompri
               </BoutonRond>
               <BoutonRond taille={48} couleur="99,102,241" teinte="#818cf8" onClick={() => setApercu(courant)} disabled={occupe} label={t("swipe.voirOffre")}>
                 <Info size={18} strokeWidth={2} aria-hidden="true" />
+              </BoutonRond>
+              <BoutonRond taille={48} couleur="16,185,129" teinte="#34d399" disabled={occupe} label={t("offres.partager", { titre: courant.title })}
+                onClick={async () => { if (await partagerOffre({ id: courant.id, titre: courant.title, entreprise: courant.entreprise.name, langue, titrePartage: t("pageOffre.metaTitre", { titre: courant.title, nom: courant.entreprise.name }) }) === "copie") montrer(t("fiche.copie"), "#10b981"); }}>
+                <Share2 size={18} strokeWidth={2} aria-hidden="true" />
               </BoutonRond>
               <BoutonRond taille={64} couleur={BRAND} onClick={() => agir("right")} disabled={occupe} label={t("swipe.garderOffre")} plein={estEnregistree(courant.id)}>
                 <Bookmark size={26} fill={estEnregistree(courant.id) ? "#fff" : "none"} strokeWidth={2} aria-hidden="true" />

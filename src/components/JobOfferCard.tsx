@@ -15,6 +15,7 @@ import { BoutonSignet } from "@/components/offres/BoutonSignet";
 import { BoutonPartagerOffre } from "@/components/offres/BoutonPartagerOffre";
 import Link from "next/link";
 import { urlFiche } from "@/lib/urlFiche";
+import { urlOffre } from "@/lib/urlOffre";
 
 type Job = {
   id: string;
@@ -128,10 +129,18 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true); }, []);
 
+  // Un vrai lien vers la page de l'offre : les moteurs le suivent, un clic
+  // molette l'ouvre dans un onglet ; un clic simple garde l'aperçu sur place.
+  const lienOffre = urlOffre(job, companyName);
+  const ouvrir = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault(); setOpen(true);
+  };
+
   return (
     <>
       {declencheur ? declencheur(() => setOpen(true)) : ligne ? (
-        <button type="button" className="jo-ligne" onClick={() => setOpen(true)} aria-label={t("fiche.voirOffre", { titre: job.title })}>
+        <a href={lienOffre} className="jo-ligne" onClick={ouvrir} aria-label={t("fiche.voirOffre", { titre: job.title })} style={{ textDecoration: "none", color: "inherit" }}>
           <span className="jo-ligne-texte">
             <span className="jo-ligne-titre">{job.title}</span>
             <span className="jo-ligne-meta">
@@ -139,25 +148,26 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" className="jo-ligne-fleche" />
-        </button>
+        </a>
       ) : (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
+      <a
+        href={lienOffre}
+        onClick={ouvrir}
         aria-label={t("fiche.voirOffre", { titre: job.title })}
         style={{
+          display: "block", textDecoration: "none", color: "inherit",
           width: "100%", textAlign: "left", borderRadius: 10,
           background: "var(--surface2)", padding: "12px 14px",
           border: "1px solid var(--border2)", cursor: "pointer",
           transition: "border-color 0.15s, background 0.15s",
         }}
         onMouseEnter={e => {
-          (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(139,92,246,0.4)";
-          (e.currentTarget as HTMLButtonElement).style.background = "var(--surface3,var(--surface2))";
+          (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.4)";
+          (e.currentTarget as HTMLElement).style.background = "var(--surface3,var(--surface2))";
         }}
         onMouseLeave={e => {
-          (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--border2)";
-          (e.currentTarget as HTMLButtonElement).style.background = "var(--surface2)";
+          (e.currentTarget as HTMLElement).style.borderColor = "var(--border2)";
+          (e.currentTarget as HTMLElement).style.background = "var(--surface2)";
         }}
       >
         <p className="jo-titre" style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{job.title}</p>
@@ -172,7 +182,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
           )}
         </div>
         <p className="jo-lien" style={{ fontSize: 11, color: "#8b5cf6", marginTop: 8, fontWeight: 600 }}>{t("divers.voirOffre")}</p>
-      </button>
+      </a>
       )}
 
       {/* Modal — portaled to document.body to escape sticky/transform stacking contexts */}

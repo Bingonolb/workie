@@ -10,19 +10,25 @@ import { urlOffre } from "@/lib/urlOffre";
  * e-mail), sinon le lien copié. Le lien mène à la page de l'offre, lisible
  * sans compte, avec le nom de l'employeur et le poste dans l'adresse.
  */
+/** Partage ou copie le lien de l'offre ; dit ce qui s'est passé. */
+export async function partagerOffre({ id, titre, entreprise, langue, titrePartage }: { id: string; titre: string; entreprise: string; langue: string; titrePartage: string }): Promise<"partage" | "copie" | null> {
+  const url = `${location.origin}${langue === "fr" ? "" : `/${langue}`}${urlOffre({ id, title: titre }, entreprise)}`;
+  if (navigator.share) {
+    try { await navigator.share({ title: titrePartage, url }); return "partage"; }
+    catch (e) { if ((e as Error)?.name === "AbortError") return null; }
+  }
+  try { await navigator.clipboard.writeText(url); return "copie"; } catch { return null; }
+}
+
 export function BoutonPartagerOffre({ id, titre, entreprise, className, style }: { id: string; titre: string; entreprise: string; className?: string; style?: React.CSSProperties }) {
   const t = useT();
   const langue = useLangue();
   const [copie, setCopie] = useState(false);
 
   const partager = async () => {
-    const chemin = urlOffre({ id, title: titre }, entreprise);
-    const url = `${location.origin}${langue === "fr" ? "" : `/${langue}`}${chemin}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: t("pageOffre.metaTitre", { titre, nom: entreprise }), url }); return; }
-      catch (e) { if ((e as Error)?.name === "AbortError") return; }
+    if (await partagerOffre({ id, titre, entreprise, langue, titrePartage: t("pageOffre.metaTitre", { titre, nom: entreprise }) }) === "copie") {
+      setCopie(true); setTimeout(() => setCopie(false), 2000);
     }
-    try { await navigator.clipboard.writeText(url); setCopie(true); setTimeout(() => setCopie(false), 2000); } catch { /* presse-papiers refusé */ }
   };
 
   return (
