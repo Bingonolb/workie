@@ -123,6 +123,10 @@ function titrePropre(t) {
     .replace(/,{2,}/g, ",").replace(/[\s,;]+$/, "")
     .replace(/\s+([,.)])/g, "$1").replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ")
     .replace(/[\s.]*[-–|:]?\s*$/, "").replace(/%\.$/, "%").trim()
+    // Compteur interne de l'outil (« Secrétaire 2 », « CH_Allrounder », « DR_2. Stv. ») :
+    // retiré, sauf quand le chiffre appartient au poste (« Team 4 », « Zyklus 1 »).
+    .replace(/^[A-Z]{2}_(?:\d+\.\s*)?/, "")
+    .replace(/(\S+)\s[1-9]$/, (m, mot) => /^(team|zyklus|werk|kreis|kreise|stufe|level|niveau|klasse|gruppe|etappe|phase|&|und|et|cycle|degré|secteur|sektor|bereich|haus|station|linie|ligne|version|tome|band)$/i.test(mot) || /(park|kreis|haus)$/i.test(mot) ? m : mot)
     // Parenthèse ouverte jamais refermée (« Group Strategy (100% ») : refermée.
     .replace(/^(.*\([^()]*)$/, "$1)")
     // Minuscule en tête (« zukünftige Führungstalente ») : majuscule, sauf

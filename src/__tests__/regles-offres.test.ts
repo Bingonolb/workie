@@ -69,6 +69,9 @@ describe("titres longs de Workday", () => {
 
 describe("propreté au niveau Kellerhals (cas réels Workday)", () => {
   it("titres", () => {
+    expect(titrePropre("Secrétaire 2")).toBe("Secrétaire");
+    expect(titrePropre("Elektro Team 3")).toBe("Elektro Team 3");
+    expect(titrePropre("DR_2. Stv. Geschäftsführer:in")).toBe("Stv. Geschäftsführer:in");
     expect(contrat("Verkäufer:in", "Unbefristet")).toBe("CDI");
     expect(contrat("Engineer", "Unlimited")).toBe("CDI");
     expect(contrat("Engineer", "Permanent contract")).toBe("CDI");
