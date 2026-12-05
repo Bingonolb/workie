@@ -992,6 +992,29 @@ const LECTEURS = {
     }));
   },
 
+  // Talentsoft : flux RSS public des offres (RhB, Victorinox), lu en français
+  // puis en allemand (chaque langue ne liste que ses offres). Le lien est la
+  // page de l'offre. Sans lieu publié (RhB), la ville de la fiche s'applique.
+  async talentsoft({ site, cantons }) {
+    const offres = new Map();
+    for (const lcid of [1036, 1031, 2057]) {
+      const xml = await (await lireUrl(`${site.replace(/\/$/, "")}/handlers/offerRss.ashx?LCID=${lcid}`)).text();
+      for (const [, b] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+        const champ = n => entites((b.match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`)) ?? [])[1] ?? "").trim();
+        const url = champ("link");
+        const ref = url.match(/idOffre=(\d+)/)?.[1] ?? url;
+        if (offres.has(ref)) continue;
+        const desc = champ("description");
+        const lieu = desc.match(/<b>(?:Lieu de travail|Arbeitsort|Location|Ort)\s*:\s*<\/b>([^<]*)/i)?.[1]?.trim();
+        if (lieu && !lieuEnSuisse(lieu, { cantons })) continue;
+        const corps = desc.replace(/^[\s\S]*?<b>(?:Description du poste|Beschreibung der Stelle|Job description)\s*:\s*<\/b>/i, "");
+        offres.set(ref, { ref, titre: champ("title").replace(/^\d{4}-\d+\s*-\s*/, ""), lieu, contrat: [...b.matchAll(/<category>([^<]*)<\/category>/g)].map(m => entites(m[1])).join(" "), html: corps.replace(/\n/g, "<br>"), url });
+      }
+      await pause(300);
+    }
+    return [...offres.values()];
+  },
+
   // Recruitee : API publique des offres.
   async recruitee({ compte }) {
     // Compte (« neho ») ou domaine propre au client (« careers.neho.ch »).
