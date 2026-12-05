@@ -1015,6 +1015,28 @@ const LECTEURS = {
     return [...offres.values()];
   },
 
+  // Portails carrière du groupe Schwarz (team.lidl.ch) : la recherche que la
+  // page d'offres interroge elle-même, en français puis en allemand. Le lien
+  // est la page de l'offre sur le site de l'enseigne.
+  async schwarz({ site, langues = ["fr", "de"] }) {
+    const offres = new Map();
+    for (const langue of langues) {
+      for (let page = 1; page <= 60; page++) {
+        const general = encodeURIComponent(JSON.stringify({ page, resultsPerPage: 50, sortField: "", sortOrder: "asc" }));
+        const d = await json(`${site.replace(/\/$/, "")}/${langue}/api/v1/search?general=${general}`);
+        for (const j of d.jobs ?? []) {
+          if (j.client && j.client !== "CH") continue;
+          const ref = String(j.requisitionId ?? j.postingId);
+          if (!offres.has(ref)) offres.set(ref, { ref, titre: (j.title ?? "").replace(/^CH_/, "").replace(/(\s+\d){1,3}$/, ""), lieu: j.location?.city, contrat: [j.contractType, j.categories?.contract_duration?.value].filter(Boolean).join(" "), date: j.onlineFrom, html: j.descResponsibilities ?? "", url: j.jobDetailUrl });
+        }
+        // La page peut rendre moins que demandé : on suit le total annoncé.
+        if (!(d.jobs ?? []).length || page * (d.meta?.resultsPerPage ?? 50) >= (d.meta?.totalCount ?? 0)) break;
+        await pause(300);
+      }
+    }
+    return [...offres.values()];
+  },
+
   // Ashby : API publique du tableau d'offres, texte compris. Une offre sur
   // plusieurs sites prend son lieu suisse.
   async ashby({ compte }) {
