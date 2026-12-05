@@ -67,6 +67,9 @@ const liste = (v: string | null) => (v ?? "").split(",").map(s => s.trim()).filt
 
 
 export async function GET(req: Request) {
+  // Chronométrage par étape, lisible dans l'en-tête Server-Timing.
+  const t0 = performance.now(), etapes: string[] = [];
+  const marque = (nom: string) => etapes.push(`${nom};dur=${Math.round(performance.now() - t0)}`);
   const p = new URL(req.url).searchParams;
   const page = Math.max(0, Math.min(200, Number(p.get("page")) || 0));
   const enLigne = await getSecteursEnLigne();
@@ -87,6 +90,7 @@ export async function GET(req: Request) {
   // Recherche « intelligente » (« vendeur 80% anglais ») : chaque métier
   // cherché dans les quatre langues, taux, langue et contrat compris.
   const saisie = (p.get("q") ?? "").slice(0, 120);
+  marque("debut");
   const recherche = saisie.trim() ? analyser(saisie, new Set(await vocabulaire()), new Set(await villesOffres())) : null;
 
   // Les mêmes filtres, pour la liste légère (classement) comme pour la page.
@@ -113,6 +117,7 @@ export async function GET(req: Request) {
     return q.order(rangLangue as "created_at").order("rang_entreprise" as "created_at").order("melange" as "created_at").order("id");
   };
 
+  marque("analyse");
   let data: unknown[] | null = null, count: number | null = null;
   if (recherche?.groupes.length) {
     // Avec un métier cherché : classement par pertinence (le mot tapé avant
@@ -145,14 +150,16 @@ export async function GET(req: Request) {
     data = r.data; count = r.count;
   }
 
+  marque("base");
   // « site » : la langue de la page (« langue » filtre celle des annonces).
   const offres = await localiserOffres((data ?? []).map(versOffreAffichee), estOuverte(site) ? site : "fr");
 
+  marque("langue");
   return NextResponse.json({
     offres, total: count ?? offres.length, parPage: PAR_PAGE,
     // Ce que la recherche a compris, montré sous le champ.
     recherche: recherche ? { equivalences: recherche.equivalences, compris: recherche.compris } : null,
   }, {
-    headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" },
+    headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600", "Server-Timing": etapes.join(", ") },
   });
 }
