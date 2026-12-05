@@ -379,6 +379,10 @@ function contrat(titre, indice) {
 function lieuPropre(lieu, villeEntreprise) {
   let l = entites(lieu ?? "").trim();
   if (!l) return villeEntreprise ?? null;
+  // Établissements dont le nom n'est pas une ville (cliniques Hirslanden).
+  for (const [motif, ville] of ETABLISSEMENTS) if (motif.test(l)) return ville;
+  // Arborescence de lieux (« EMEA > CHE > Stabio > Stabio ») : la ville est au bout.
+  if (l.includes(" > ")) l = l.split(" > ").pop().trim();
   // « Switzerland (Mex) », « Suisse (Genève) » : la ville est entre parenthèses.
   l = l.replace(/^(switzerland|schweiz|suisse|svizzera)\s*\(([^)]+)\)\s*$/i, "$2");
   // Pays seul (« CH ») : on ne sait pas où, et la ville du siège induirait en erreur.
@@ -436,6 +440,14 @@ function lieuPropre(lieu, villeEntreprise) {
   if (/aussendienst|service externe|field service|mobile/i.test(l)) return "Service externe";
   return VILLES_FR[l.toLowerCase()] ?? (l || villeEntreprise || null);
 }
+const ETABLISSEMENTS = [
+  [/salem-spital|beau-site|permanence|opera bern|wankdorf/i, "Berne"],
+  [/st\.? anna/i, "Lucerne"], [/klinik aarau/i, "Aarau"], [/klinik linde/i, "Bienne"],
+  [/stephanshorn/i, "Saint-Gall"], [/klinik im park|klinik im$|^hirslanden klinik im\b/i, "Zurich"],
+  [/andreasklinik/i, "Cham"], [/birshof/i, "Münchenstein"], [/clinique cecil|bois-cerf/i, "Lausanne"],
+  [/clinique des grange|la colline/i, "Genève"], [/opera zumikon/i, "Zumikon"],
+  [/^hirslanden (klinik|corporate)\b/i, "Zurich"],
+];
 // Le site est en français : une même ville s'écrit d'une seule façon, sinon
 // « Geneva » et « Genève » apparaîtraient comme deux lieux.
 const VILLES_FR = {

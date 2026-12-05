@@ -136,7 +136,10 @@ const LECTEURS = {
       .map(o => {
         const url = `https://${hote}/${chemin}/job/${o.jobSeqNo}`;
         return {
-          ref: String(o.jobSeqNo), titre: o.title, lieu: o.city, contrat: o.type, date: o.postedDate, url,
+          ref: String(o.jobSeqNo), titre: o.title,
+          // Offre sur plusieurs sites (Roche : Bâle et Welwyn) : le lieu suisse,
+          // pas le premier de la liste.
+          lieu: ([...(o.multi_location ?? []), ...(o.multi_location_array ?? []).map(l => l?.location ?? l)].find(l => typeof l === "string" && SUISSE.test(l))?.split(",")[0]) ?? o.city, contrat: o.type, date: o.postedDate, url,
           detail: async () => {
             const page = await (await lireUrl(url)).text();
             const ddo = page.match(/phApp\.ddo\s*=\s*(\{[\s\S]*?\});\s*phApp/)?.[1];
