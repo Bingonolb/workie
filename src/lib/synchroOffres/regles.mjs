@@ -391,7 +391,9 @@ function lieuPropre(lieu, villeEntreprise) {
   if (/^(CH|switzerland|schweiz|suisse)$/i.test(l)) return null;
   // Débris : « --> Consultant » (flèche de menu), lieu générique sans ville.
   if (/^[-=>\s]+/.test(l) && !/^\p{L}/u.test(l)) return villeEntreprise ?? null;
-  if (/^(central|zentral|diverse|divers|various|plusieurs|mehrere|schweiz ?weit|toute la suisse|ganze schweiz)$/i.test(l)) return villeEntreprise ?? null;
+  if (/^(central|zentral|diverse|divers|various|plusieurs|mehrere|schweiz ?weit|toute la suisse|ganze schweiz|unspecified|not specified|flex|n\/a)$/i.test(l)) return villeEntreprise ?? null;
+  if (/^div\.? standorte/i.test(l)) return villeEntreprise ?? null;
+  if (/^remote\b/i.test(l)) return "Télétravail";
   // « Hauptsitz Chur », « Region Arosa », « Grossraum Zürich », « Rüfenacht b. Bern ».
   l = l.replace(/^(hauptsitz|siège( de)?|headquarters|region|région|grossraum|raum|kanton|canton|bezirk)\s+/i, "")
     .replace(/\s+(b\.|bei|près de|près)\s+.+$/i, "");
