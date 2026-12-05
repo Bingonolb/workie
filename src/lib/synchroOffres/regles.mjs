@@ -401,7 +401,9 @@ function lieuPropre(lieu, villeEntreprise) {
   if (/\d/.test(l) && /(strasse|str\.|weg|gasse|platz|rue |avenue|chemin|route |via )/i.test(l)) return villeEntreprise ?? null;
   // Centre commercial ou bâtiment après la ville : « Luzern Bahnhofshopping »,
   // « Volketswil Volkiland », « Root D4 », « Lugano e home ».
-  l = l.replace(/\s+(\S*(shopping|center|centre|park|land|markt|city|zentrum|galerie|bahnhof)\S*|[A-Z]\d+|e home|und home|et home|\+ home)$/i, "").trim();
+  // « Le Landeron » contient « land » : un article seul n'est pas une ville, on garde tout.
+  const sansBatiment = l.replace(/\s+(\S*(shopping|center|centre|park|land|markt|city|zentrum|galerie|bahnhof)\S*|[A-Z]\d+|e home|und home|et home|\+ home)$/i, "").trim();
+  if (!/^(le|la|les|l'|el|il)$/i.test(sansBatiment)) l = sansBatiment;
   if (/^\d+ (locations|standorte|lieux)/i.test(l)) return villeEntreprise ?? null;
   // Code interne en capitales (« CWR ») : pas une ville. « Root » en est une.
   if (!SUISSE.test(l) && l === l.toUpperCase()) return villeEntreprise ?? null;

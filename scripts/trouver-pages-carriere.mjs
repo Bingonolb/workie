@@ -240,7 +240,8 @@ if (!rep.ok) {
   process.exit(1);
 }
 const toutes = await rep.json();
-const aTraiter = toutes.filter(e => !INTOUCHABLES.has(e.name));
+// `--accueil` : seulement les fiches dont le lien mène à l'accueil du site.
+const aTraiter = toutes.filter(e => !INTOUCHABLES.has(e.name) && (!args.includes("--accueil") || /^https?:\/\/[^/]+\/?$/.test(e.website_url ?? "")));
 console.log(`  ${toutes.length} entreprises lues, ${toutes.length - aTraiter.length} intouchables écartées, ${aTraiter.length} à examiner.\n`);
 
 const resultats = [];
@@ -258,7 +259,7 @@ const file = [...aTraiter];
 await Promise.all(Array.from({ length: PARALLELE }, () => ouvrier(file)));
 
 resultats.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-const sortie = path.join(process.cwd(), "scripts", "pages-carriere.json");
+const sortie = path.join(process.cwd(), opt("--sortie", "scripts/pages-carriere.json"));
 fs.writeFileSync(sortie, JSON.stringify(resultats, null, 2), "utf8");
 
 const parStatut = resultats.reduce((acc, r) => ((acc[r.statut] = (acc[r.statut] ?? 0) + 1), acc), {});
