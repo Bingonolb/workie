@@ -159,6 +159,6 @@ export async function GET(req: Request) {
     // Ce que la recherche a compris, montré sous le champ.
     recherche: recherche ? { equivalences: recherche.equivalences, compris: recherche.compris } : null,
   }, {
-    headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600", "Server-Timing": etapes.join(", ") },
+    headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400", "Server-Timing": etapes.join(", ") },
   });
 }

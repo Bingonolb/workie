@@ -16,7 +16,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ offres: [] }, { status: 400 });
   const offres = await getCachedJobOffers(id).catch(() => []);
-  return NextResponse.json({ offres }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } });
+  return NextResponse.json({ offres }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400" } });
 }
 
 /**
