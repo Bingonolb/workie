@@ -105,6 +105,7 @@ describe("propreté au niveau Kellerhals (cas réels Workday)", () => {
     expect(lieuPropre("Hirslanden Salem-Spital")).toBe("Berne");
     expect(lieuPropre("Hirslanden Klinik")).toBe("Zurich");
     expect(lieuPropre("EMEA > CHE > Stabio > Stabio")).toBe("Stabio");
+    expect(lieuPropre("Barcelona; Geneva; Paris")).toBe("Genève");
     expect(lieuPropre("Remote")).toBe("Télétravail");
     expect(lieuPropre("8755 Ennenda")).toBe("Ennenda");
     expect(lieuPropre("Bern oder Neuenburg sowie Home")).toBe("Berne");

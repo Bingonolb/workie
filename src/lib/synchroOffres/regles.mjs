@@ -383,6 +383,8 @@ function lieuPropre(lieu, villeEntreprise) {
   for (const [motif, ville] of ETABLISSEMENTS) if (motif.test(l)) return ville;
   // Arborescence de lieux (« EMEA > CHE > Stabio > Stabio ») : la ville est au bout.
   if (l.includes(" > ")) l = l.split(" > ").pop().trim();
+  // Liste de sites (« Barcelona; Geneva; Paris ») : le site suisse.
+  if (l.includes(";")) { const sites = l.split(";").map(s => s.trim()).filter(Boolean); l = sites.find(s => SUISSE.test(s)) ?? sites[0] ?? ""; }
   // « Switzerland (Mex) », « Suisse (Genève) » : la ville est entre parenthèses.
   l = l.replace(/^(switzerland|schweiz|suisse|svizzera)\s*\(([^)]+)\)\s*$/i, "$2");
   // Pays seul (« CH ») : on ne sait pas où, et la ville du siège induirait en erreur.

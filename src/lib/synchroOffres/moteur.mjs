@@ -1015,6 +1015,17 @@ const LECTEURS = {
     return [...offres.values()];
   },
 
+  // Ashby : API publique du tableau d'offres, texte compris. Une offre sur
+  // plusieurs sites prend son lieu suisse.
+  async ashby({ compte }) {
+    const d = await json(`https://api.ashbyhq.com/posting-api/job-board/${compte}`);
+    return (d.jobs ?? []).map(j => {
+      const lieux = [j.location, ...(j.secondaryLocations ?? []).map(l => l?.location), j.address?.postalAddress?.addressLocality].filter(Boolean);
+      const suisse = lieux.find(l => SUISSE.test(l)) ?? (j.address?.postalAddress?.addressCountry && SUISSE_PAYS.test(j.address.postalAddress.addressCountry) ? j.location : null);
+      return suisse ? { ref: j.id, titre: j.title, lieu: suisse, contrat: j.employmentType, date: j.publishedAt, html: j.descriptionHtml ?? "", url: j.jobUrl } : null;
+    }).filter(Boolean);
+  },
+
   // Recruitee : API publique des offres.
   async recruitee({ compte }) {
     // Compte (« neho ») ou domaine propre au client (« careers.neho.ch »).
