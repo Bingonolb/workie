@@ -380,7 +380,7 @@ function contrat(titre, indice) {
  * « GENEVA BUSINESS CENTER » → « Geneva ». Un code interne inconnu (« CWR »)
  * cède la place à la ville de l'entreprise.
  */
-function lieuPropre(lieu, villeEntreprise) {
+function lieuBrut(lieu, villeEntreprise) {
   let l = entites(lieu ?? "").trim();
   if (!l) return villeEntreprise ?? null;
   // Établissements dont le nom n'est pas une ville (cliniques Hirslanden).
@@ -448,7 +448,22 @@ function lieuPropre(lieu, villeEntreprise) {
   if (/aussendienst|service externe|field service|mobile/i.test(l)) return "Service externe";
   return VILLES_FR[l.toLowerCase()] ?? (l || villeEntreprise || null);
 }
+/**
+ * Dernière mise au propre, sur toute valeur rendue, y compris la ville de la
+ * fiche reprise telle quelle (« Basel », « Geneve ») : une ville, une graphie.
+ */
+function lieuPropre(lieu, villeEntreprise) {
+  let v = lieuBrut(lieu, villeEntreprise);
+  if (!v) return v;
+  // « Genève 1 » : numéro de district postal ; « Glattpark_AmbassadorHouse » : bâtiment.
+  v = v.replace(/\s+\d{1,2}$/, "").replace(/_.*$/, "").replace(/\s*&\s*home\s*off\w*$/i, "").trim();
+  for (const [motif, ville] of ETABLISSEMENTS) if (motif.test(v)) return ville;
+  // Nom d'entreprise ou de magasin pris pour un lieu (« G&f Châtelain »).
+  if (/&/.test(v) && !SUISSE.test(v)) return villeEntreprise ? (VILLES_FR[villeEntreprise.toLowerCase()] ?? villeEntreprise) : null;
+  return VILLES_FR[v.toLowerCase()] ?? v;
+}
 const ETABLISSEMENTS = [
+  [/^(lindenhof|sonnenhof)(spital|gruppe)$/i, "Berne"],
   [/salem-spital|beau-site|permanence|opera bern|wankdorf/i, "Berne"],
   [/st\.? anna/i, "Lucerne"], [/klinik aarau/i, "Aarau"], [/klinik linde/i, "Bienne"],
   [/stephanshorn/i, "Saint-Gall"], [/klinik im park|klinik im$|^hirslanden klinik im\b/i, "Zurich"],
@@ -465,6 +480,8 @@ const VILLES_FR = {
   luzern: "Lucerne", lucerna: "Lucerne", "st. gallen": "Saint-Gall", "st.gallen": "Saint-Gall", "sankt gallen": "Saint-Gall", "st gallen": "Saint-Gall", "bern-bümpliz": "Berne-Bümpliz",
   freiburg: "Fribourg", "neuenburg": "Neuchâtel", "biel": "Bienne", "biel/bienne": "Bienne", "solothurn": "Soleure",
   "schaffhausen": "Schaffhouse", "chur": "Coire", "sitten": "Sion",
+  geneve: "Genève", neuchatel: "Neuchâtel", "la chaux-de-fonds": "La Chaux-de-Fonds", "villars sur glane": "Villars-sur-Glâne", "villars-sur-glane": "Villars-sur-Glâne",
+  staefa: "Stäfa", "st-gall": "Saint-Gall", "biel-bienne": "Bienne", "baden-daettwil": "Baden-Dättwil", thun: "Thoune", "dübendorf-stettbach": "Dübendorf",
   remote: "Télétravail", westschweiz: "Suisse romande", romandie: "Suisse romande", zentralschweiz: "Suisse centrale", ostschweiz: "Suisse orientale", nordwestschweiz: "Suisse du Nord-Ouest", deutschschweiz: "Suisse alémanique", tessin: "Tessin", "home office": "Télétravail", "homeoffice": "Télétravail",
 };
 /**

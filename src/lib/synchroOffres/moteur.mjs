@@ -1207,6 +1207,9 @@ async function synchroniser(src, essai) {
     // Une offre sans intitulé (lien d'image ou de bandeau pris pour une offre)
     // n'est jamais publiée.
     if (!titrePropre(b.titre ?? "").trim()) continue;
+    // Villes frontalières homonymes d'une ville suisse : « Neuenburg am Rhein »
+    // (Allemagne) passait pour Neuchâtel chez Migros.
+    if (/neuenburg am rhein|weil am rhein|lörrach|loerrach|grenzach|waldshut|konstanz|singen \(hohentwiel\)|annemasse|saint-louis|mulhouse|ferney-voltaire/i.test(b.lieu ?? "")) continue;
     const ex = parRef.get(String(b.ref));
     const detailLu = b._detailLu;
     // Ville de repli quand le lieu de l'offre est illisible (pas « Multi-sites »).

@@ -102,6 +102,13 @@ describe("propreté au niveau Kellerhals (cas réels Workday)", () => {
   });
   it("lieux", () => {
     expect(lieuPropre("CHE-Zurich-Zurich")).toBe("Zurich");
+    expect(lieuPropre(null, "Basel")).toBe("Bâle");
+    expect(lieuPropre("Genève 1")).toBe("Genève");
+    expect(lieuPropre("Geneve")).toBe("Genève");
+    expect(lieuPropre("Glattpark_AmbassadorHouse")).toBe("Glattpark");
+    expect(lieuPropre("Dübendorf-Stettbach & Homeoffice")).toBe("Dübendorf");
+    expect(lieuPropre("Lindenhofspital")).toBe("Berne");
+    expect(lieuPropre("G&f Châtelain", "La Chaux-de-Fonds")).toBe("La Chaux-de-Fonds");
     expect(lieuPropre("Genève/ Rue du Rhône 31")).toBe("Genève");
     expect(lieuPropre("Solothurn/Zuchwil")).toBe("Solothurn/Zuchwil");
     expect(lieuPropre("Le Landeron")).toBe("Le Landeron");
