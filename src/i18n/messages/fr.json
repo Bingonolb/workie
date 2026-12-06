@@ -288,7 +288,7 @@
   },
   "recherche": {
     "fermer": "Fermer",
-    "placeholder": "Rechercher une entreprise…",
+    "placeholder": "Entreprise ou métier…",
     "effacer": "Effacer",
     "enCours": "Recherche…",
     "aucunResultat": "Aucun résultat",
@@ -297,7 +297,10 @@
     "toutEffacer": "Tout effacer",
     "retirerRecente": "Retirer {nom} des recherches récentes",
     "titre": "Rechercher une entreprise",
-    "aide": "Nom, ville ou secteur d'activité"
+    "aide": "Nom, ville ou secteur d'activité",
+    "offresPour": "Voir les offres d'emploi pour « {q} »",
+    "populaires": "Métiers recherchés",
+    "metiers": "Vendeur,Infirmier,Comptable,Développeur,Cuisinier,Logisticien,Stage,Apprentissage"
   },
   "auth": {
     "google": "Continuer avec Google",

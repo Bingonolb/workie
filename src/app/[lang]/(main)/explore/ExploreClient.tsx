@@ -197,6 +197,14 @@ export function ExploreClient({
   const [contrat, setContrat] = useState(() => parametres.get("contrat") ?? "");
   // Recherche libre de la vue Offres (« vendeur 80% anglais »).
   const [rechercheOffres, setRechercheOffres] = useState(() => parametres.get("q") ?? "");
+  // Même ajustement que pour la vue : une recherche lancée depuis la loupe
+  // (« Voir les offres pour … ») arrive par l'adresse sans recharger la page.
+  const qUrl = parametres.get("q") ?? "";
+  const [qUrlPrecedent, setQUrlPrecedent] = useState(qUrl);
+  if (qUrl !== qUrlPrecedent) {
+    setQUrlPrecedent(qUrl);
+    setRechercheOffres(qUrl);
+  }
   const [comprisSwipe, setComprisSwipe] = useState<Compris>(null);
 
   // null = auth not yet resolved (loading). Avoids flash of cadenas for logged-in users.
@@ -481,6 +489,18 @@ export function ExploreClient({
       setFlameIds(ctx.flameIds);
     }).catch(() => { /* leave defaults */ });
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Recherche d'offres lancée depuis la loupe alors qu'on est déjà sur Explorer.
+  useEffect(() => {
+    const surRecherche = (e: Event) => {
+      setView("grid");
+      setVueListe("offres");
+      setRechercheOffres((e as CustomEvent<string>).detail ?? "");
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("workie:recherche-offres", surRecherche);
+    return () => window.removeEventListener("workie:recherche-offres", surRecherche);
   }, []);
 
   // Listen for instant view switch from BottomNav/NavLinks (no server round-trip)

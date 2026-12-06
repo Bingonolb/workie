@@ -3,7 +3,7 @@
 import { cheminSansLangue } from "@/i18n/chemin";
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, X, ArrowLeft } from "lucide-react";
+import { Search, X, ArrowLeft, Briefcase } from "lucide-react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { lireRecentes, ajouterRecente, retirerRecente, viderRecentes, type EntrepriseRecente } from "@/lib/recherchesRecentes";
@@ -250,6 +250,30 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(t);
   }, [suggestions, loading, router]);
 
+  // Recherche d'offres : la même saisie, dans la vue Offres d'Explorer. Déjà
+  // sur Explorer, l'adresse change sans changer de page : on ferme nous-mêmes.
+  const versOffres = (q: string) => (ev: React.MouseEvent) => {
+    ev.preventDefault();
+    const href = `/explore?vue=offres&q=${encodeURIComponent(q.trim())}`;
+    if (cheminSansLangue(window.location.pathname) === "/explore") {
+      // Explorer reçoit la recherche directement et réécrit lui-même son
+      // adresse ; la recherche s'efface sans revenir en arrière.
+      window.dispatchEvent(new CustomEvent("workie:recherche-offres", { detail: q.trim() }));
+      if (history.state?.recherche) history.replaceState({}, "");
+      window.dispatchEvent(new Event("workie:recherche-quitter"));
+      return;
+    }
+    router.replace(href);
+  };
+  const ligneOffres = (q: string) => (
+    <a href={`/explore?vue=offres&q=${encodeURIComponent(q.trim())}`} onClick={versOffres(q)} className="gs-row">
+      <Briefcase size={16} color="var(--brand)" aria-hidden="true" style={{ flexShrink: 0 }} />
+      <p style={{ flex: 1, minWidth: 0, fontSize: 14.5, fontWeight: 600, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {t("recherche.offresPour", { q: q.trim() })}
+      </p>
+    </a>
+  );
+
   const ouvrir = (e: Suggestion) => {
     setRecentes(ajouterRecente({ id: e.id, name: e.name, city: e.city, sector: e.sector }));
     // La recherche reste affichée jusqu'à ce que la fiche soit là : elle
@@ -283,6 +307,9 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
           transition: background 0.1s;
         }
         .gs-row:active { background: var(--surface2); }
+        .gs-puce { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; }
+        .gs-puce:active { background: var(--surface2); }
+        @media (hover: hover) { .gs-puce:hover { background: var(--surface2); } }
         @media (hover: hover) { .gs-row:hover { background: var(--surface2); } }
         .gs-scroll { overflow-y: auto; flex: 1; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
         .gs-scroll::-webkit-scrollbar { display: none; }
@@ -391,8 +418,10 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
           <div style={{ padding: "16px 20px", fontSize: 13, color: "var(--text-muted)" }}>{t("recherche.enCours")}</div>
         )}
 
+        {/* Toujours une suite : sans entreprise trouvée, la saisie est souvent un métier. */}
+        {!loading && query.trim().length >= 2 && ligneOffres(query)}
         {!loading && query && suggestions.length === 0 && (
-          <div style={{ padding: "48px 20px", textAlign: "center" }}>
+          <div style={{ padding: "40px 20px", textAlign: "center" }}>
             <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{t("recherche.aucunResultat")}</p>
             <p style={{ fontSize: 13, color: "var(--text-muted)" }}>{t("recherche.aucunePour", { q: query })}</p>
           </div>
@@ -470,9 +499,21 @@ export function GlobalSearch({ onClose }: { onClose: () => void }) {
         )}
 
         {!query && recentes.length === 0 && (
-          <div style={{ padding: "48px 20px", textAlign: "center" }}>
+          <div style={{ padding: "40px 20px 20px", textAlign: "center" }}>
             <p style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{t("recherche.titre")}</p>
             <p style={{ fontSize: 13, color: "var(--text-muted)" }}>{t("recherche.aide")}</p>
+          </div>
+        )}
+
+        {/* Rien de tapé : des métiers souvent cherchés, qui mènent aux offres. */}
+        {!query && (
+          <div style={{ padding: "18px 20px 24px" }}>
+            <p style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("recherche.populaires")}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {t("recherche.metiers").split(",").map(m => (
+                <a key={m} href={`/explore?vue=offres&q=${encodeURIComponent(m)}`} onClick={versOffres(m)} className="gs-puce">{m}</a>
+              ))}
+            </div>
           </div>
         )}
       </div>

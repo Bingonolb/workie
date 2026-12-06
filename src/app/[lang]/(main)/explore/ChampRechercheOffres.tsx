@@ -14,6 +14,14 @@ export type Compris = { equivalences: { mot: string; corrige?: string; traduit: 
 export function ChampRechercheOffres({ q, onQ, compris = null }: { q: string; onQ: (q: string) => void; compris?: Compris }) {
   const t = useT();
   const [saisie, setSaisie] = useState(q);
+  // Recherche changée d'ailleurs (loupe, métier proposé) : le champ la reprend.
+  // Sans cela, la frappe d'avant revenait 350 ms plus tard et écrasait la
+  // nouvelle recherche.
+  const [qPrecedent, setQPrecedent] = useState(q);
+  if (q !== qPrecedent) {
+    setQPrecedent(q);
+    setSaisie(q);
+  }
   useEffect(() => {
     if (saisie === q) return;
     const minuteur = setTimeout(() => onQ(saisie), 350);

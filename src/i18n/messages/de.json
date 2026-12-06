@@ -288,7 +288,7 @@
   },
   "recherche": {
     "fermer": "Schliessen",
-    "placeholder": "Unternehmen suchen…",
+    "placeholder": "Unternehmen oder Beruf…",
     "effacer": "Löschen",
     "enCours": "Suche läuft…",
     "aucunResultat": "Keine Ergebnisse",
@@ -297,7 +297,10 @@
     "toutEffacer": "Alle löschen",
     "retirerRecente": "{nom} aus den letzten Suchen entfernen",
     "titre": "Unternehmen suchen",
-    "aide": "Name, Ort oder Branche"
+    "aide": "Name, Ort oder Branche",
+    "offresPour": "Stellen für «{q}» anzeigen",
+    "populaires": "Gefragte Berufe",
+    "metiers": "Verkäufer,Pflegefachperson,Buchhaltung,Entwickler,Koch,Logistiker,Praktikum,Lehrstelle"
   },
   "auth": {
     "google": "Weiter mit Google",
