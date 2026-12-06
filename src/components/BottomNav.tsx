@@ -1,20 +1,40 @@
 "use client";
 
 import { cheminSansLangue } from "@/i18n/chemin";
-import { Suspense, useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Compass, Search, Flame, User, Layers, Building2 } from "lucide-react";
 import { ouvrirRecherche } from "./SearchButton";
 import { useT } from "@/i18n/FournisseurLangue";
 import { precharger, CLE_PROFIL, CLE_FAVORIS } from "@/lib/cacheSession";
 
-function BottomNavInner({ entreprise = false }: { entreprise?: boolean }) {
+/**
+ * La vue d'Explorer (« ?view=swipe »), lue directement dans l'adresse.
+ *
+ * `useSearchParams` obligeait à envelopper la barre dans un Suspense : sur ces
+ * pages statiques, le serveur rendait alors une barre d'attente (icônes
+ * grisées, sans libellés) remplacée au chargement par la vraie. À chaque
+ * page chargée en entier, notamment au geste de retour sur téléphone, la
+ * barre sautait. Lue ainsi, elle est complète dès le premier affichage ; seul
+ * l'onglet actif Explorer / Swipe peut s'ajuster après coup.
+ */
+const ecouterVue = (cb: () => void) => {
+  // Le changement de vue pousse l'adresse juste après l'événement : relire au tour suivant.
+  const plusTard = () => setTimeout(cb, 0);
+  window.addEventListener("popstate", plusTard);
+  window.addEventListener("workie:view", plusTard);
+  return () => { window.removeEventListener("popstate", plusTard); window.removeEventListener("workie:view", plusTard); };
+};
+const lireVue = () => new URLSearchParams(window.location.search).get("view");
+
+export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
+  useClavier();
   const pathname = cheminSansLangue(usePathname());
-  const searchParams = useSearchParams();
+  const vue = useSyncExternalStore(ecouterVue, lireVue, () => null);
   const router = useRouter();
   const t = useT();
-  const isSwipeActive = pathname === "/explore" && searchParams.get("view") === "swipe";
+  const isSwipeActive = pathname === "/explore" && vue === "swipe";
 
   const USER_LINKS = [
     { href: "/explore",            Icon: Compass,    label: t("menu.explorer"), active: pathname === "/explore" && !isSwipeActive },
@@ -142,19 +162,3 @@ function fermerRecherche() {
   else window.dispatchEvent(new Event("workie:recherche-fermer"));
 }
 
-export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
-  useClavier();
-  return (
-    <Suspense fallback={
-      <nav className="bottom-nav" aria-hidden="true">
-        {[Compass, Layers, Flame, Search, entreprise ? Building2 : User].map((Icon, i) => (
-          <span key={i} className="bottom-nav-item" style={{ opacity: 0.4 }}>
-            <Icon size={22} strokeWidth={1.8} />
-          </span>
-        ))}
-      </nav>
-    }>
-      <BottomNavInner entreprise={entreprise} />
-    </Suspense>
-  );
-}
