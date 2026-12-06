@@ -70,6 +70,11 @@ describe("titres longs de Workday", () => {
 describe("propreté au niveau Kellerhals (cas réels Workday)", () => {
   it("titres", () => {
     expect(titrePropre("Secrétaire 2")).toBe("Secrétaire");
+    expect(titrePropre("Zivildienstleistende als Mitarbeiter Informatik, Pflichtenheft 101160")).toBe("Zivildienstleistende als Mitarbeiter Informatik");
+    expect(titrePropre("Juriste 2 à 80% - SPMI 115647")).toBe("Juriste 2 à 80%");
+    expect(titrePropre("Zivildienstleistende als Allrounder Küche 50973")).toBe("Zivildienstleistende als Allrounder Küche");
+    expect(titrePropre("\"Principal Scientist siRNA Design")).toBe("Principal Scientist siRNA Design");
+    expect(titrePropre("Stage d'été 2027")).toBe("Stage d'été 2027");
     expect(titrePropre("Elektro Team 3")).toBe("Elektro Team 3");
     expect(titrePropre("DR_2. Stv. Geschäftsführer:in")).toBe("Stv. Geschäftsführer:in");
     expect(contrat("Verkäufer:in", "Unbefristet")).toBe("CDI");

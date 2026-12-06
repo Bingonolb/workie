@@ -91,6 +91,14 @@ function titrePropre(t) {
     // le tiret et l'Œ d'origine sont rendus.
     .replace(/\sâ\s/g, " – ").replace(/Åuvre/g, "Œuvre").replace(/Å“/g, "œ")
     .replace(/\s*[-–]?\s*\bREF\s?\d+[A-Z]?\b/gi, "")
+    // Numéros internes en fin d'intitulé : « …, Pflichtenheft 115186 » (Zivi),
+    // « Juriste à 80% - SPMI 115647 » (code de service + numéro), « Allrounder
+    // Küche 50973 ». Cinq chiffres au moins : « 2027 » ou « 100 » restent.
+    .replace(/,?\s*Pflichtenheft\s*\d+\s*$/i, "")
+    .replace(/\s*[-–]\s*[A-Z]{2,6}\s+\d{5,}\s*$/, "")
+    .replace(/\s+\d{5,}\s*$/, "")
+    // Guillemet ouvrant sans fermant (« "Principal Scientist siRNA Design »).
+    .replace(/^["«“]\s*(?=[^"»”]*$)/, "")
     // « Consultant, Switzerland », « … BCG Platinion Zurich, Switzerland » :
     // le lieu s'affiche à part.
     .replace(/\s*(?:\b(?:Zurich|Zürich|Geneva|Genève|Basel|Bern|Lausanne|Zug)\s*)?,\s*(?:Switzerland|Schweiz|Suisse)\s*$/i, "")
