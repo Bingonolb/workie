@@ -88,8 +88,8 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
   return (
     <nav className="bottom-nav">
       {[...USER_LINKS, null, PROFIL].map((l) => l === null ? (
-        <button key="recherche" type="button" className="bottom-nav-item" onClick={() => { if (rechercheOuverte()) fermerRecherche(); else ouvrirRecherche(); }}
-          style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", color: "inherit" }}>
+        <button key="recherche" type="button" className="bottom-nav-item onglet-recherche" onClick={() => { if (rechercheOuverte()) fermerRecherche(); else ouvrirRecherche(); }}
+          style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
           <Search size={22} strokeWidth={1.8} aria-hidden="true" />
           <span>{t("menu.recherche")}</span>
         </button>

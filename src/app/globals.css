@@ -538,6 +538,8 @@ main, .page-main, .page-main-sm, .page-main-md {
    GlobalSearch) disent la même chose sans aucun coût. */
 @media (max-width: 768px) {
   html.recherche-ouverte .bottom-nav { z-index: 10101; }
+  /* La loupe ouverte : son onglet est l'onglet actif. */
+  html.recherche-ouverte .onglet-recherche { color: var(--text); }
   .recherche-globale { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
   /* Clavier ouvert : la barre se retire, sinon elle saute au-dessus du clavier. */
   html.clavier-ouvert .bottom-nav { display: none; }
