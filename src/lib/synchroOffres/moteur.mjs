@@ -478,6 +478,54 @@ const LECTEURS = {
     }));
   },
 
+  // Solique, export « data.json » que la page d'offres du client charge
+  // elle-même (Galenica : Amavita, Sun Store, Coop Vitality…). Une offre y
+  // figure dans chaque langue publiée : on garde le français, sinon
+  // l'allemand, sinon l'italien. Le lien est la page publique de l'offre.
+  async soliqueflux({ flux }) {
+    const brut = (await (await lireUrl(flux)).text()).replace(/^﻿/, "");
+    const parId = new Map();
+    const ordre = { fr: 0, de: 1, it: 2, en: 3 };
+    for (const j of JSON.parse(brut)) {
+      if (!j.publication || !j.textblocks?.jobtitle) continue;
+      const id = String(j.publication.externalid ?? j.id).replace(/[a-z]{2}$/i, "");
+      const ex = parId.get(id);
+      if (!ex || (ordre[j.lang] ?? 9) < (ordre[ex.lang] ?? 9)) parId.set(id, j);
+    }
+    return [...parId].map(([id, j]) => {
+      const t = j.textblocks;
+      const lieu = (t.location ?? "").split(",")[0].replace(/^\d{4}\s+/, "").trim();
+      const de = Number(t.workloadfrom), a = Number(t.workloadto);
+      return {
+        ref: id, titre: t.jobtitle, lieu: lieu || undefined, contrat: t.employmenttype,
+        taux: Math.min(de, a) >= 10 && Math.max(de, a) <= 100 ? [Math.min(de, a), Math.max(de, a)] : undefined,
+        date: j.publication.start,
+        html: [t.tasks && `<h3>${t.taskstitle ?? ""}</h3>${t.tasks}`, t.profile && `<h3>${t.profiletitle ?? ""}</h3>${t.profile}`].filter(Boolean).join("\n"),
+        url: t.publicationurl,
+      };
+    }).filter(o => o.url);
+  },
+
+  // Solique, microsite « live.solique.ch/{client}/ » (Kantonsspital
+  // Winterthur) : liste publique en JSON, texte lu sur la page de l'offre.
+  // Pas de lieu dans la liste : la ville de la fiche le remplace.
+  async soliquejson({ client }) {
+    const d = await json(`https://live.solique.ch/${client}/api/json/`);
+    return (d?.jobs ?? []).filter(j => j.jobtitle && j.deepLink).map(j => {
+      const de = Number(j["workload-from-num"]), a = Number(j["workload-to-num"]);
+      return {
+        ref: String(j.externalId ?? j.sPublicationId), titre: j.jobtitle,
+        taux: Math.min(de, a) >= 10 && Math.max(de, a) <= 100 ? [Math.min(de, a), Math.max(de, a)] : undefined,
+        date: j.startDate, url: j.deepLink,
+        detail: async () => {
+          const page = (await (await lireUrl(j.deepLink)).text()).replace(/<(script|style|nav|header|footer|form|noscript|svg)[\s\S]*?<\/\1>/gi, "");
+          const corps = ((page.match(/<main[\s\S]*?<\/main>/i) ?? page.match(/<body[\s\S]*?<\/body>/i) ?? [])[0] ?? "").replace(/<h1[\s\S]*?<\/h1>/i, "");
+          return { html: propreHtml(corps).length > 200 ? corps : "" };
+        },
+      };
+    });
+  },
+
   // BeeSite (portail du groupe Lufthansa : SWISS, Edelweiss). Interface de
   // recherche publique du portail, filtrée sur les sociétés du groupe
   // (`organisations`) ; on ne garde que la Suisse. Le texte vient du bloc
