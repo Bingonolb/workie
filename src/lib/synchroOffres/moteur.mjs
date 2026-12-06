@@ -1072,6 +1072,35 @@ const LECTEURS = {
     }).filter(o => o.titre && o.url);
   },
 
+  // Recherche publique d'un portail carrière « dynamic-search » (Bell Food
+  // Group) : la liste paginée par 12 que la page interroge elle-même, filtrée
+  // sur la Suisse. `marques` : sociétés du groupe à garder (Hügli parmi Bell),
+  // `sauf` : celles à écarter (qui ont leur propre fiche). Le texte vient du
+  // bloc principal de la page de l'offre, qui est aussi le lien.
+  async dynamicsearch({ site, marques, sauf }) {
+    const garder = marques ? new Set(marques) : null, ecarter = new Set(sauf ?? []);
+    const liste = [];
+    for (let page = 1; page <= 30; page++) {
+      const d = await json(`${site}/dynamic-search/default/j-job_search_public?locale=fr&limit=12&dateSort=desc&page=${page}&country%5B%5D=Suisse`);
+      const r = d?.result ?? [];
+      liste.push(...r);
+      if (r.length < 12 || liste.length >= (d.total_count ?? 0)) break;
+      await pause(200);
+    }
+    return liste
+      .filter(j => (j.locations ?? []).some(l => l.country === "CH") && !j.is_internal_job && !j.exclude_from_listings)
+      .filter(j => (!garder || garder.has(j.brand_logo_path)) && !ecarter.has(j.brand_logo_path))
+      .map(j => ({
+        ref: String(j.element_id), titre: j.title, lieu: (j.locations.find(l => l.country === "CH") ?? {}).city,
+        contrat: j.contract_type_name, date: j.display_from_date ? new Date(j.display_from_date * 1000).toISOString() : undefined, url: j.detail_url,
+        detail: async () => {
+          const page = (await (await lireUrl(j.detail_url)).text()).replace(/<(script|style|nav|header|footer|form|noscript|svg|button)[\s\S]*?<\/\1>/gi, "");
+          const bloc = ((page.match(/<main[\s\S]*?<\/main>/i) ?? [])[0] ?? "").replace(/<h1[\s\S]*?<\/h1>/i, "");
+          return { html: propreHtml(bloc).length > 200 ? bloc : "" };
+        },
+      }));
+  },
+
   // Recruitee : API publique des offres.
   async recruitee({ compte }) {
     // Compte (« neho ») ou domaine propre au client (« careers.neho.ch »).
