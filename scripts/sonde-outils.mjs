@@ -33,6 +33,8 @@ const SIGNATURES = [
   ["hibob", /([a-z0-9-]+)\.careers\.hibob\.com/i],
   ["join", /join\.com\/companies\/([a-z0-9-]+)/i],
   ["talentsoft", /([a-z0-9-]+)\.talent-soft\.com/i],
+  ["soliquejson", /live\.solique\.ch\/([A-Za-z0-9_-]+)/i],
+  ["soliqueflux", /([a-z0-9/._-]*solique\/scripts\/data\.json)/i],
   ["jsonld", /"@type"\s*:\s*"JobPosting"/],
 ];
 
