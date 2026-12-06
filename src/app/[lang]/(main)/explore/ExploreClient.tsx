@@ -62,6 +62,15 @@ let rechargementTraite = false;
  * tout ce qui avait été chargé auparavant.
  */
 let dernierRetour = 0;
+
+/**
+ * Annonces reçues pendant cette visite, gardées en mémoire du module : elles
+ * survivent au passage d'un menu à l'autre (pas à un rechargement). Sans elles,
+ * chaque retour sur Explorer masquait la grille le temps de les redemander,
+ * ce qui faisait clignoter tout le contenu.
+ */
+let annoncesVisite: { cle: string; square: PublicAdCampaign[]; swipe: PublicAdCampaign[]; vu: number } | null = null;
+const DUREE_ANNONCES_MS = 5 * 60_000;
 // Next redessine la page AVANT que le navigateur annonce le retour
 // (« popstate » arrive après le nouveau rendu, mesuré). L'interface de
 // navigation du navigateur, elle, annonce un retour (« traverse ») avant
@@ -201,8 +210,10 @@ export function ExploreClient({
     : undefined;
   const [favIds, setFavIds] = useState<string[]>(memoireContexte?.favIds ?? initialFavIds);
   const [flameIds, setFlameIds] = useState<string[]>(memoireContexte?.flameIds ?? initialFlameIds);
-  const [squareAdsState, setSquareAdsState] = useState<PublicAdCampaign[]>(squareAds);
-  const [swipeAdsState, setSwipeAdsState] = useState<PublicAdCampaign[]>(swipeAds);
+  const cleAnnonces = sector.split(",")[0] ?? "";
+  const annoncesConnues = annoncesVisite && annoncesVisite.cle === cleAnnonces && Date.now() - annoncesVisite.vu < DUREE_ANNONCES_MS ? annoncesVisite : null;
+  const [squareAdsState, setSquareAdsState] = useState<PublicAdCampaign[]>(annoncesConnues?.square ?? squareAds);
+  const [swipeAdsState, setSwipeAdsState] = useState<PublicAdCampaign[]>(annoncesConnues?.swipe ?? swipeAds);
 
   // Graine de mélange, propre à la session.
   //
@@ -258,7 +269,6 @@ export function ExploreClient({
         const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
         if (nav?.type === "reload") sessionStorage.removeItem("workie_grille");
       }
-      if (Date.now() - dernierRetour > 3000) return null;
       const brut = sessionStorage.getItem("workie_grille");
       if (!brut) return null;
       const e = JSON.parse(brut) as { graine: number; sector: string; canton: string; langue?: string; sort: string; companies: Company[]; total: number; page: number; site?: string };
@@ -277,7 +287,12 @@ export function ExploreClient({
         // La langue du site : une liste gardée en français (textes et ordre des
         // langues) ne se ressert pas sur la page allemande.
         && e.site === langueDocument();
-      return memeContexte && Array.isArray(e.companies) && e.companies.length > 0 ? e : null;
+      if (!memeContexte || !Array.isArray(e.companies) || e.companies.length === 0) return null;
+      // Retour (flèche, geste) : tout ce qui était chargé, à la même place.
+      // Arrivée par le menu : les 24 premières de la même liste, affichées
+      // aussitôt, plutôt que des cartes grises puis une liste qui surgit.
+      if (Date.now() - dernierRetour <= 3000) return { ...e, retour: true };
+      return { ...e, companies: e.companies.slice(0, GRID_PAGE_SIZE), page: 0, retour: false };
     } catch { return null; }
   })();
 
@@ -289,7 +304,7 @@ export function ExploreClient({
   // différente — autres filtres, autre mélange — retomber au même pixel
   // n'aurait aucun sens.
   const [defilementInitial] = useState<number | null>(() => {
-    if (typeof window === "undefined" || !etatMemorise) return null;
+    if (typeof window === "undefined" || !etatMemorise?.retour) return null;
     try {
       const v = Number(sessionStorage.getItem(CLE_DEFILEMENT));
       return Number.isFinite(v) && v > 0 ? v : null;
@@ -322,7 +337,7 @@ export function ExploreClient({
   const [pretAAfficher, setPretAAfficher] = useState(true);
   // La grille attend les annonces (au plus 0,9 s) avant de s'afficher : posées
   // après coup, elles poussaient toutes les cartes vers le bas.
-  const [pubsRecues, setPubsRecues] = useState(false);
+  const [pubsRecues, setPubsRecues] = useState(annoncesConnues !== null);
   // Rechargement de secours réussi : le garde-fou est remis à zéro.
   useEffect(() => { try { sessionStorage.removeItem("w_recharge"); } catch { /* */ } }, []);
   const [attenteFinie, setAttenteFinie] = useState(false);
@@ -451,9 +466,12 @@ export function ExploreClient({
     const sectorParam = sector ? `&sector=${encodeURIComponent(sector.split(",")[0])}` : "";
     // Les annonces partent seules : elles attendaient la réponse du compte,
     // ce qui les faisait arriver après la grille.
+    // Déjà reçues pendant la visite : rien à redemander, rien ne bouge.
+    if (annoncesConnues) return;
     fetch(`/api/ads/active?${sectorParam}`).then(r => r.json()).then(ads => {
       if (ads.squareAds) setSquareAdsState(ads.squareAds);
       if (ads.swipeAds) setSwipeAdsState(ads.swipeAds);
+      annoncesVisite = { cle: cleAnnonces, square: ads.squareAds ?? [], swipe: ads.swipeAds ?? [], vu: Date.now() };
     }).catch(() => { /* sans annonce */ }).finally(() => setPubsRecues(true));
     lireContexteUtilisateur<{ isLoggedIn: boolean; isAdmin: boolean; favIds: string[]; flameIds: string[] }>().then(ctx => {
       setIsLoggedIn(ctx.isLoggedIn);

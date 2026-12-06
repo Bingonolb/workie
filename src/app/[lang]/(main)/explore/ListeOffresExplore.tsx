@@ -20,6 +20,19 @@ const GRAS = { b: (c: React.ReactNode) => <strong style={{ color: "var(--text)" 
 
 type Filtres = { sector: string; canton: string; langue: string; contrat: string };
 
+/**
+ * Dernières listes affichées pendant la visite, par recherche. Revenir d'une
+ * offre ou d'un autre menu réaffiche la liste telle quelle, sans cartes grises
+ * ni contenu qui disparaît puis revient ; elle se met à jour en silence.
+ */
+type Memoire = { offres: OffreAffichee[]; total: number; page: number; compris: Compris; vu: number };
+const memoire = new Map<string, Memoire>();
+const DUREE_MEMOIRE_MS = 10 * 60_000;
+const lireMemoire = (cle: string) => {
+  const m = memoire.get(cle);
+  return m && Date.now() - m.vu < DUREE_MEMOIRE_MS ? m : null;
+};
+
 
 export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Filtres; q: string; onQ: (q: string) => void; pubs?: PublicAdCampaign[] }) {
   // Ce qui est tapé s'affiche aussitôt ; la recherche part après une courte
@@ -30,17 +43,20 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
   // Même règle que la vue Entreprises : plafond appliqué avant le placement.
   const [pubsVisibles, setPubsVisibles] = useState<PublicAdCampaign[]>([]);
   useEffect(() => { setPubsVisibles(pubsDisponibles(pubs)); }, [pubs]);
-  const [compris, setCompris] = useState<Compris>(null);
-  const [offres, setOffres] = useState<OffreAffichee[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(0);
-  const [etat, setEtat] = useState<"chargement" | "pret" | "plus" | "erreur">("chargement");
-  const demande = useRef(0);
   const cle = `${filtres.sector}|${filtres.canton}|${filtres.langue}|${filtres.contrat}|${q.trim()}`;
+  const [depart] = useState(() => typeof window === "undefined" ? null : lireMemoire(`${cle}|${langueDocument()}`));
+  const [compris, setCompris] = useState<Compris>(depart?.compris ?? null);
+  const [offres, setOffres] = useState<OffreAffichee[]>(depart?.offres ?? []);
+  const [total, setTotal] = useState(depart?.total ?? 0);
+  const [page, setPage] = useState(depart?.page ?? 0);
+  const [etat, setEtat] = useState<"chargement" | "pret" | "plus" | "erreur" | "discret">(depart ? "pret" : "chargement");
+  const demande = useRef(0);
+  const premier = useRef(true);
 
-  const charger = async (n: number, ajout: boolean) => {
+  // « discret » : mise à jour d'une liste déjà affichée, sans rien griser.
+  const charger = async (n: number, ajout: boolean, discret = false) => {
     const numero = ++demande.current;
-    setEtat(ajout ? "plus" : "chargement");
+    setEtat(ajout ? "plus" : discret ? "discret" : "chargement");
     const p = new URLSearchParams();
     if (filtres.sector) p.set("sector", filtres.sector);
     if (filtres.canton) p.set("canton", filtres.canton);
@@ -55,17 +71,40 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
       // Seule la dernière demande décide de l'affichage.
       if (numero !== demande.current) return;
       setCompris(d.recherche ?? null);
-      setOffres(prec => ajout ? [...prec, ...d.offres.filter(o => !prec.some(x => x.id === o.id))] : d.offres);
       setTotal(d.total);
+      if (discret) {
+        // La liste déjà à l'écran reste en place ; seules les offres
+        // fermées depuis disparaissent, les nouvelles viendront au défilement.
+        const ouvertes = new Set(d.offres.map(o => o.id));
+        setOffres(prec => {
+          const premieres = prec.slice(0, d.offres.length);
+          const garde = premieres.every(o => ouvertes.has(o.id)) ? prec : d.offres;
+          memoire.set(`${cle}|${langueDocument()}`, { offres: garde, total: d.total, page: garde === prec ? page : 0, compris: d.recherche ?? null, vu: Date.now() });
+          if (garde !== prec) setPage(0);
+          return garde;
+        });
+        setEtat("pret");
+        return;
+      }
+      setOffres(prec => {
+        const suite = ajout ? [...prec, ...d.offres.filter(o => !prec.some(x => x.id === o.id))] : d.offres;
+        memoire.set(`${cle}|${langueDocument()}`, { offres: suite, total: d.total, page: n, compris: d.recherche ?? null, vu: Date.now() });
+        return suite;
+      });
       setPage(n);
       setEtat("pret");
     } catch {
-      if (numero === demande.current) setEtat("erreur");
+      if (numero === demande.current) setEtat(discret ? "pret" : "erreur");
     }
   };
 
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
-  useEffect(() => { void charger(0, false); }, [cle]);
+  useEffect(() => {
+    // Liste reprise de la mémoire : affichée telle quelle, vérifiée en silence.
+    if (premier.current && depart) { premier.current = false; void charger(0, false, true); return; }
+    premier.current = false;
+    void charger(0, false);
+  }, [cle]);
 
 
 
