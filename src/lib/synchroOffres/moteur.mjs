@@ -254,14 +254,19 @@ const LECTEURS = {
   },
 
   // SmartRecruiters : API publique des annonces, filtre pays = ch.
-  async smartrecruiters({ compte }) {
+  // `departements` / `sauf` : groupe aux établissements distincts (cliniques de
+  // Swiss Medical Network) : seulement ceux de la fiche, ou tous sauf ceux qui
+  // ont leur propre fiche. Motifs sur le département ou la marque.
+  async smartrecruiters({ compte, departements, sauf }) {
+    const nomEtab = p => [p.department?.label, ...(p.customField ?? []).filter(f => /brand/i.test(f.fieldLabel ?? "")).map(f => f.valueLabel)].filter(Boolean).join(" | ");
+    const garder = departements ? new RegExp(departements, "i") : null, ecarter = sauf ? new RegExp(sauf, "i") : null;
     const liste = [];
     for (let offset = 0; ; offset += 100) {
       const page = await json(`https://api.smartrecruiters.com/v1/companies/${compte}/postings?country=ch&limit=100&offset=${offset}`);
       liste.push(...(page.content ?? []));
       if (liste.length >= (page.totalFound ?? 0) || !(page.content ?? []).length) break;
     }
-    return liste.map(p => ({
+    return liste.filter(p => (!garder || garder.test(nomEtab(p))) && !(ecarter && ecarter.test(nomEtab(p)))).map(p => ({
       ref: p.id, titre: p.name, lieu: p.location?.city, contrat: p.typeOfEmployment?.label, date: p.releasedDate,
       url: `https://jobs.smartrecruiters.com/${compte}/${p.id}`,
       detail: async () => {
