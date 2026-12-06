@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useT } from "@/i18n/FournisseurLangue";
 
@@ -22,6 +22,32 @@ export function ChampRechercheOffres({ q, onQ, compris = null }: { q: string; on
     setQPrecedent(q);
     setSaisie(q);
   }
+  // Propositions : des métiers quand le champ est vide, la fin du mot en
+  // cours de frappe sinon (mots réellement présents dans les offres).
+  const [ouvert, setOuvert] = useState(false);
+  const [mots, setMots] = useState<{ mot: string; n: number }[]>([]);
+  const boite = useRef<HTMLDivElement>(null);
+  const dernier = saisie.split(/\s+/).at(-1) ?? "";
+  useEffect(() => {
+    if (dernier.length < 2) { setMots([]); return; }
+    const c = new AbortController();
+    const m = setTimeout(() => {
+      fetch(`/api/offres/suggestions?q=${encodeURIComponent(dernier)}`, { signal: c.signal })
+        .then(r => r.json()).then(d => setMots(d.mots ?? [])).catch(() => {});
+    }, 120);
+    return () => { clearTimeout(m); c.abort(); };
+  }, [dernier]);
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: PointerEvent) => { if (!boite.current?.contains(e.target as Node)) setOuvert(false); };
+    document.addEventListener("pointerdown", dehors);
+    return () => document.removeEventListener("pointerdown", dehors);
+  }, [ouvert]);
+  const choisir = (texte: string) => { setSaisie(texte); onQ(texte); setOuvert(false); };
+  const completer = (mot: string) => choisir([...saisie.split(/\s+/).slice(0, -1), mot].join(" ").trim());
+  const metiers = saisie.trim() ? [] : t("recherche.metiers").split(",");
+  const propositions = saisie.trim() ? mots.filter(m => m.mot.toLowerCase() !== dernier.toLowerCase()) : [];
+
   useEffect(() => {
     if (saisie === q) return;
     const minuteur = setTimeout(() => onQ(saisie), 350);
@@ -47,6 +73,14 @@ export function ChampRechercheOffres({ q, onQ, compris = null }: { q: string; on
           background: transparent !important; background-color: transparent !important; }
         .recherche-offres-champ input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--surface) inset !important; -webkit-text-fill-color: var(--text); }
         .recherche-offres-champ button { flex: none; width: 40px; height: 40px; border-radius: 10px; border: 0; background: var(--surface2); color: var(--text-muted); display: grid; place-items: center; cursor: pointer; }
+        .recherche-offres-boite { position: relative; }
+        .recherche-offres-props { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.14); padding: 6px; }
+        .recherche-offres-props button.ligne { width: 100%; height: auto; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+        .recherche-offres-props button.ligne small { color: var(--text-muted); font-size: 12.5px; }
+        .recherche-offres-props button.ligne:hover, .recherche-offres-props button.ligne:focus-visible { background: var(--surface2); }
+        .recherche-offres-props .titre { font-size: 12.5px; font-weight: 700; color: var(--text-muted); padding: 6px 8px 8px; }
+        .recherche-offres-props .puces { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
+        .recherche-offres-props .puces button { width: auto; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; }
         .recherche-offres-compris { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 2px 0; font-size: 13.5px; color: var(--text-muted); line-height: 1.45; }
       `}</style>;
   // Le champ de recherche, présent dans tous les états (même sans résultat :
@@ -54,13 +88,16 @@ export function ChampRechercheOffres({ q, onQ, compris = null }: { q: string; on
   return (
     <>{styles}
     <div className="recherche-offres">
+      <div className="recherche-offres-boite" ref={boite}>
       <div className="recherche-offres-champ">
         <Search size={18} aria-hidden="true" />
         <input
           type="text"
           inputMode="search"
           value={saisie}
-          onChange={e => setSaisie(e.target.value)}
+          onChange={e => { setSaisie(e.target.value); setOuvert(true); }}
+          onFocus={() => setOuvert(true)}
+          onKeyDown={e => { if (e.key === "Escape") setOuvert(false); if (e.key === "Enter") { onQ(saisie); setOuvert(false); (e.target as HTMLInputElement).blur(); } }}
           placeholder={t("offres.placeholder")}
           aria-label={t("offres.rechercheAria")}
           enterKeyHint="search"
@@ -71,6 +108,21 @@ export function ChampRechercheOffres({ q, onQ, compris = null }: { q: string; on
             <X size={16} aria-hidden="true" />
           </button>
         )}
+      </div>
+      {ouvert && (metiers.length > 0 || propositions.length > 0) && (
+        <div className="recherche-offres-props">
+          {metiers.length > 0 && <>
+            <p className="titre">{t("recherche.populaires")}</p>
+            <div className="puces">{metiers.map(m => <button key={m} type="button" onClick={() => choisir(m)}>{m}</button>)}</div>
+          </>}
+          {propositions.map(p => (
+            <button key={p.mot} type="button" className="ligne" onClick={() => completer(p.mot)}>
+              <span>{[...saisie.split(/\s+/).slice(0, -1), p.mot].join(" ")}</span>
+              <small>{t("offres.nbOffres", { n: p.n })}</small>
+            </button>
+          ))}
+        </div>
+      )}
       </div>
       {/* Ce que la recherche a compris : la personne voit que « vendeur »
           cherche aussi « Verkauf » et « Sales », et que « 80% » filtre le taux. */}

@@ -158,7 +158,8 @@
       "one": "{n} weitere Stelle anzeigen",
       "other": "{n} weitere Stellen anzeigen"
     },
-    "partager": "Stelle {titre} teilen"
+    "partager": "Stelle {titre} teilen",
+    "nbOffres": "{n} Stellen"
   },
   "fiche": {
     "retour": "Zurück",

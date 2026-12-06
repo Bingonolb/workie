@@ -158,7 +158,8 @@
       "one": "Voir {n} offre de plus",
       "other": "Voir {n} offres de plus"
     },
-    "partager": "Partager l'offre {titre}"
+    "partager": "Partager l'offre {titre}",
+    "nbOffres": "{n} offres"
   },
   "fiche": {
     "retour": "Retour",
