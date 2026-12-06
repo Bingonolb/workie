@@ -43,17 +43,28 @@ function ecrireVues(f: Filtres, vues: Set<string>) {
   try { sessionStorage.setItem(cleVues(f), JSON.stringify([...vues].slice(-2000))); } catch { /* sans mémoire, on reverra peut-être une offre */ }
 }
 
+/**
+ * Paquet en cours, gardé en mémoire pendant la visite : revenir d'une fiche ou
+ * d'un autre menu retrouve la même carte, sans écran « chargement ».
+ */
+const memoireSwipe = new Map<string, { paquet: OffreAffichee[]; index: number; page: number; fin: boolean; vu: number }>();
+
 export function SwipeOffres({ filtres, onCompris }: { filtres: Filtres; onCompris?: (c: Compris) => void }) {
   const t = useT();
   const langue = useLangue();
   const router = useRouter();
   const { estEnregistree, ids: gardees } = useOffresEnregistrees();
-  const [paquet, setPaquet] = useState<OffreAffichee[]>([]);
-  const [index, setIndex] = useState(0);
-  const [fin, setFin] = useState(false);
+  const cleMemoire = typeof window === "undefined" ? "" : `${cleVues(filtres)}|${langueDocument()}`;
+  const [depart] = useState(() => {
+    const m = memoireSwipe.get(cleMemoire);
+    return m && Date.now() - m.vu < 10 * 60_000 && m.index < m.paquet.length ? m : null;
+  });
+  const [paquet, setPaquet] = useState<OffreAffichee[]>(depart?.paquet ?? []);
+  const [index, setIndex] = useState(depart?.index ?? 0);
+  const [fin, setFin] = useState(depart?.fin ?? false);
   const [toast, setToast] = useState<{ msg: string; color: string } | null>(null);
   const [apercu, setApercu] = useState<OffreAffichee | null>(null);
-  const page = useRef(0);
+  const page = useRef(depart?.page ?? 0);
   const enCours = useRef(false);
   const vues = useRef<Set<string>>(new Set());
   const gardeesRef = useRef(gardees);
@@ -87,9 +98,13 @@ export function SwipeOffres({ filtres, onCompris }: { filtres: Filtres; onCompri
   // Au montage : les offres déjà vues dans la session, puis le premier paquet.
   useEffect(() => {
     vues.current = lireVues(filtres);
-    void charger();
+    if (!depart) void charger();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (cleMemoire) memoireSwipe.set(cleMemoire, { paquet, index, page: page.current, fin, vu: Date.now() });
+  }, [cleMemoire, paquet, index, fin]);
 
   const courant = paquet[index];
   const suivant = paquet[index + 1];
