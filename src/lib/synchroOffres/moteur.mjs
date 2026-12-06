@@ -302,7 +302,11 @@ const LECTEURS = {
   // Une seule requête par entreprise.
   // Le flux est lu offre par offre, sans jamais le garder en entier : celui
   // d'EY fait 138 Mo (le monde entier) et seule la Suisse nous intéresse.
-  async successfactors({ site, cantons }) {
+  // `marque` : motif cherché dans le texte de l'offre, pour une société d'un
+  // groupe qui publie sur le portail commun (PostFinance chez la Poste,
+  // Protekta chez la Mobilière, Wincasa chez Implenia).
+  async successfactors({ site, cantons, marque }) {
+    const filtreMarque = marque ? new RegExp(marque, "i") : null;
     const champ = (b, n) => (b.match(new RegExp(`<${n}>([\\s\\S]*?)</${n}>`)) ?? [])[1]?.replace(/<!\[CDATA\[|\]\]>/g, "").trim() ?? "";
     const offres = new Map();
     let reste = "";
@@ -314,9 +318,10 @@ const LECTEURS = {
         if (debut !== -1) {
           const b = reste.slice(debut + 6, fin);
           const lieu = champ(b, "g:location");
-          if (lieuEnSuisse(lieu, { cantons })) {
+          const texteMarque = filtreMarque ? entites(champ(b, "description")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") : "";
+          if (lieuEnSuisse(lieu, { cantons }) && (!filtreMarque || filtreMarque.test(texteMarque))) {
             const ref = champ(b, "g:id") || champ(b, "guid");
-            offres.set(ref, { lieu, ref, titre: champ(b, "title").replace(/\s*\([^()]*\)\s*$/, ""), html: entites(champ(b, "description")), url: champ(b, "link") });
+            offres.set(ref, { lieu, ref, titre: champ(b, "title").replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, ""), html: entites(champ(b, "description")), url: champ(b, "link") });
           }
         }
         reste = reste.slice(fin + 7);
