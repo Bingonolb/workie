@@ -48,6 +48,17 @@ export function FavorisClient() {
  * vraies. C'est ce qui évite le sursaut : sans elles, la page passerait d'un
  * écran vide à une grille pleine, en poussant tout vers le bas.
  */
+/** Favoris du visiteur sans compte déjà affichés pendant la visite. */
+let favorisInviteVus: { cle: string; companies: Company[] } | null = null;
+/** Visiteur sans compte connu de ce navigateur : sa liste se lit sans attendre. */
+function departInvite(): Company[] | null {
+  if (typeof window === "undefined") return null;
+  try { if (localStorage.getItem("workie_connecte") === "1") return null; } catch { return null; }
+  const ids = idsFavorisInvite();
+  if (!ids.length) return [];
+  return favorisInviteVus?.cle === ids.join(",") ? favorisInviteVus.companies : null;
+}
+
 function FavorisEntreprises() {
   const t = useT();
   // On relit la réponse brute de l'API, la même forme que celle rangée par le
@@ -57,7 +68,7 @@ function FavorisEntreprises() {
   // avant d'ouvrir la page.
   const [companies, setCompanies] = useState<Company[] | null>(() => {
     const c = lireCache<{ companies?: Company[] }>(CLE_FAVORIS);
-    return Array.isArray(c?.companies) ? c.companies : null;
+    return Array.isArray(c?.companies) ? c.companies : departInvite();
   });
   const [echec, setEchec] = useState(false);
   const [invite, setInvite] = useState(false);
@@ -84,7 +95,11 @@ function FavorisEntreprises() {
           if (!ids.length) { setCompanies([]); return; }
           fetch(`/api/companies/par-ids?ids=${ids.join(",")}&langue=${langueDocument()}`)
             .then(r => r.json())
-            .then(d => { if (!annule) setCompanies(Array.isArray(d.companies) ? d.companies : []); })
+            .then(d => {
+              const liste: Company[] = Array.isArray(d.companies) ? d.companies : [];
+              favorisInviteVus = { cle: ids.join(","), companies: liste };
+              if (!annule) setCompanies(liste);
+            })
             .catch(() => { if (!annule) setEchec(true); });
           return;
         }
