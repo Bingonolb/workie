@@ -1101,6 +1101,18 @@ const LECTEURS = {
       }));
   },
 
+  // HiBob : l'interface publique que la page carrière (compte.careers.hibob.com)
+  // interroge elle-même, texte compris. Offres hors de Suisse écartées.
+  async hibob({ compte }) {
+    const d = await json(`https://${compte}.careers.hibob.com/api/job-ad`, { headers: { companyidentifier: compte } });
+    return (d?.jobAdDetails ?? [])
+      .filter(j => /^(switzerland|schweiz|suisse)$/i.test(j.country ?? "") || SUISSE.test(j.site ?? ""))
+      .map(j => ({
+        ref: j.id, titre: j.title, lieu: (j.site ?? "").split(",")[0], contrat: j.employmentType,
+        date: j.publishedAt ?? j.createdAt, html: j.description ?? "", url: `https://${compte}.careers.hibob.com/jobs/${j.id}`,
+      }));
+  },
+
   // Recruitee : API publique des offres.
   async recruitee({ compte }) {
     // Compte (« neho ») ou domaine propre au client (« careers.neho.ch »).
