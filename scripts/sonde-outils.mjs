@@ -33,7 +33,9 @@ const SIGNATURES = [
   ["hibob", /([a-z0-9-]+)\.careers\.hibob\.com/i],
   ["join", /join\.com\/companies\/([a-z0-9-]+)/i],
   ["talentsoft", /([a-z0-9-]+)\.talent-soft\.com/i],
-  ["soliquejson", /live\.solique\.ch\/([A-Za-z0-9_-]+)/i],
+  // Portail SuccessFactors « RMK » sur domaine propre : liens « /go/<page>/<n>/ ».
+  ["successfactors", /https?:\/\/([a-z0-9.-]+)\/go\/[^"'\s]+\/\d+\//i],
+  ["soliquejson",/live\.solique\.ch\/([A-Za-z0-9_-]+)/i],
   ["soliqueflux", /([a-z0-9/._-]*solique\/scripts\/data\.json)/i],
   ["jsonld", /"@type"\s*:\s*"JobPosting"/],
 ];
@@ -54,6 +56,14 @@ await Promise.all(Array.from({ length: 10 }, async () => {
     for (const m of [...html.matchAll(/<iframe[^>]+src="([^"]+)"/gi)].slice(0, 3)) {
       try { const f = await lire(new URL(m[1].replace(/&amp;/g, "&"), p.url).href); if (f) html += `\n<!--iframe ${f.url}-->\n` + f.html; } catch { /* */ }
     }
+    // Un clic plus loin : la page « offres d'emploi » liée depuis la page carrière
+    // (les TL : carrière → carrieres.t-l.ch/go/…).
+    const suivre = [...new Set([...p.html.matchAll(/href="([^"#]+)"/gi).map(m => m[1].replace(/&amp;/g, "&"))])]
+      .filter(h => /offres?-d-?emploi|offres-emploi|postes|stellen|jobs?\b|vacanc|karriere|carriere|careers?/i.test(h) && !/\.(pdf|jpg|png)$/i.test(h))
+      .map(h => { try { return new URL(h, p.url).href; } catch { return null; } })
+      .filter(h => h && h !== p.url && new URL(h).hostname.split(".").slice(-2).join(".") === new URL(p.url).hostname.split(".").slice(-2).join("."))
+      .slice(0, 3);
+    for (const h of suivre) { const s = await lire(h); if (s) html += `\n<!--page ${s.url}-->\n` + s.html; }
     const trouves = [];
     for (const [outil, re] of SIGNATURES) { const m = html.match(re); if (m) trouves.push(`${outil}:${m[1] ?? ""}`); }
     if (trouves.length) { resultat.push({ nom: c.name, secteur: c.sector, url: c.website_url, trouves }); console.log(`${c.name} | ${trouves.join(" ")}`); }
