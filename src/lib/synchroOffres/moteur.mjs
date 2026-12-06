@@ -1055,6 +1055,23 @@ const LECTEURS = {
     }).filter(Boolean);
   },
 
+  // CVManager (hôtellerie suisse : Dolder, Alpina, Chedi) : l'interface que la
+  // page carrière publique interroge elle-même, offres et textes compris.
+  // `compte` : le nom de la page (cvmanager.ch/career/{compte}).
+  async cvmanager({ compte }) {
+    const d = await json("https://api.cvmanager.ch/CareerPageDTO/GetCareerPageDetailsByBranchUrl", { method: "POST", body: JSON.stringify({ urlname: compte }) });
+    const date = v => { const m = /\((\d+)\)/.exec(v ?? ""); return m ? new Date(Number(m[1])).toISOString() : null; };
+    return (d?.Vacancies ?? []).map(v => {
+      const tr = v.VacancyTranslations ?? [];
+      const t = ["fr", "de", "en", "it"].map(l => tr.find(x => x.LanguageCode === l)).find(Boolean) ?? tr[0] ?? {};
+      const html = [t.JobDescription, t.JobProfile && `<h3>Profil</h3>${t.JobProfile}`, t.JobOffer, t.JobAdditionalJobDescription].filter(Boolean).join("\n");
+      return {
+        ref: String(v.IdVacancy), titre: t.Title || v.VacancyTitle, lieu: d.City || v.Region, contrat: v.EmploymentType,
+        date: date(v.DateFrom), html, url: `https://cvmanager.ch${v.JobadUrl}`,
+      };
+    }).filter(o => o.titre && o.url);
+  },
+
   // Recruitee : API publique des offres.
   async recruitee({ compte }) {
     // Compte (« neho ») ou domaine propre au client (« careers.neho.ch »).
