@@ -1899,6 +1899,11 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
    sites d'Apple et de Porsche. Calme au repos (pas de bordure, pas d'ombre),
    mouvement lent et doux au survol, typographie moins appuyée. */
 @media (min-width: 1000px) {
+  .barre-haut {
+    background: color-mix(in srgb, var(--nav-bg) 76%, transparent) !important;
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    backdrop-filter: saturate(1.8) blur(20px);
+  }
   .explore-grid { gap: 56px 32px !important; }
   .explore-grid .company-card {
     border-color: transparent !important;
