@@ -173,7 +173,7 @@ function FavorisEntreprises() {
       <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16 }}>
         {t("favoris.nbEntreprises", { n: liste.length })}
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
+      <div className="explore-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
         {liste.map((c, i) => (
           <CompanyCard key={c.id} company={c} isFav isLoggedIn={!invite} priority={i < 4} />
         ))}
@@ -185,7 +185,7 @@ function FavorisEntreprises() {
 /** Mêmes dimensions que les vraies cartes, pour que rien ne bouge à l'arrivée. */
 function GrilleAttente() {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
+    <div className="explore-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "44px 30px" }}>
       {Array.from({ length: 6 }, (_, i) => (
         <div key={i} className="company-card" aria-hidden="true" style={{
           background: "var(--surface)", border: "1px solid var(--border)",

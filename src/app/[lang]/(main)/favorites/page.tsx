@@ -21,7 +21,7 @@ export const generateMetadata = () => meta({ titre: "meta.favorisTitre", indexer
 export default function FavoritesPage() {
   return (
     <div className="page-root">
-      <main className="page-main-md">
+      <main className="page-main-md explore-main">
         {/* Le choix Entreprises | Offres se lit dans l'adresse : sur une page
             statique, cette lecture doit être enveloppée. */}
         <Suspense fallback={null}>
