@@ -1967,6 +1967,12 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .ligne-swipe > div:first-child > div:first-child { margin-bottom: 0 !important; }
   .ligne-swipe .recherche-offres { flex: 1; min-width: 0; margin: 0; }
   .vue-swipe .swipe-apercu { -webkit-line-clamp: 3 !important; }
+  /* Recherche à la hauteur de la barre Entreprises | Offres et du bouton Filtres. */
+  .ligne-swipe .recherche-offres-champ { height: 42px; border-radius: 12px; }
+  .ligne-swipe .recherche-offres-champ button { width: 32px; height: 32px; }
+  /* Carte des offres aux proportions de celle des entreprises, sans être
+     écrasée sur un écran peu haut. */
+  .vue-swipe .pile-swipe { height: clamp(380px, calc(100svh - 300px), 490px) !important; }
 }
 /* Grand écran : carte et boutons centrés dans la hauteur libre, au lieu d'être
    collés en haut avec une moitié d'écran vide dessous. La carte ne change pas. */
