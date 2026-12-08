@@ -1936,11 +1936,7 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .barre-explorer::before {
     content: ""; position: absolute; inset: 0 -100vmax; z-index: -1;
     background: var(--bg);
-    border-bottom: 1px solid transparent;
-    transition: border-color .3s ease;
   }
-  /* Détachée du haut de page : un trait fin la sépare des cartes. */
-  html.explorer-defile .barre-explorer::before { border-bottom-color: var(--nav-border); }
   /* On descend pour lire : elle se range sous le menu. On remonte : elle revient. */
   html.explorer-cache .barre-explorer { transform: translateY(calc(-100% - 56px)); }
 }
