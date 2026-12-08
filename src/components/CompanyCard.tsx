@@ -157,7 +157,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
               pas sur une image claire : le nom en blanc devenait illisible sur
               les couvertures lumineuses. Il commence plus haut et va plus loin,
               de sorte que le nom se lise quelle que soit la photo. */}
-          <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.18) 0%, transparent 30%, rgba(0,0,0,0.5) 62%, rgba(0,0,0,0.88) 100%)" }} />
+          <div className="card-voile" style={{ position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(0,0,0,0.18) 0%, transparent 30%, rgba(0,0,0,0.5) 62%, rgba(0,0,0,0.88) 100%)" }} />
 
           {/* Le secteur, seulement quand rien de plus precis ne le dit.
               « COMMERCE » en haut, « Distribution et mode » en bas de la meme
@@ -166,7 +166,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
               est le plus precis des trois, c'est lui qu'on garde ; le badge ne
               sert plus que de repli. */}
           {!company.subsector && company.sector && (
-          <div style={{
+          <div className="card-surphoto" style={{
             position: "absolute", top: 11, left: 11,
             background: "rgba(0,0,0,0.45)",
             backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)",
@@ -217,7 +217,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
           </button>
 
           {/* Bottom: logo/initials + company name */}
-          <div style={{ position: "absolute", bottom: 12, left: 12, right: 60, display: "flex", alignItems: "flex-end", gap: 9 }}>
+          <div className="card-surphoto" style={{ position: "absolute", bottom: 12, left: 12, right: 60, display: "flex", alignItems: "flex-end", gap: 9 }}>
             {/* Logo or initials */}
             <div style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 9, overflow: "hidden", position: "relative",
               background: logoLoaded ? "#fff" : `${sectorColor}33`,
@@ -285,7 +285,30 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
 
             Ne restent donc que deux choses : ce que fait l'entreprise, et les
             chiffres qui la situent. */}
-        <div style={{ padding: "16px 16px 18px" }}>
+        <div className="card-corps" style={{ padding: "16px 16px 18px" }}>
+          {/* Ordinateur (grille d'Explorer) : le nom passe sous la photo, comme
+              le titre sous une vidéo. Le texte posé sur l'image, agrandie en
+              16/9, faisait affiche plutôt que fiche. Caché ailleurs (CSS). */}
+          <div className="card-entete">
+            <div className="card-entete-logo">
+              {logoAffichable(company.logo_url) && logoLoaded
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={logoAffichable(company.logo_url)!} alt="" width={40} height={40} />
+                : <span>{getInitials(company.name)}</span>}
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <p className="card-entete-nom">
+                {company.name}
+                {company.is_verified && (
+                  <svg viewBox="0 0 22 22" style={{ display: "inline", verticalAlign: "-2px", marginLeft: 6, width: 15, height: 15 }} aria-label={t("fiche.verifiee")}>
+                    <circle cx="11" cy="11" r="10.5" fill="#1D9BF0" />
+                    <path d="M9.5 15.5l-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z" fill="#fff" />
+                  </svg>
+                )}
+              </p>
+              <p className="card-entete-activite">{company.subsector || company.sector}</p>
+            </div>
+          </div>
           {/* Description : deux lignes, coupees net, sans bouton.
               La carte entiere est deja un lien vers la fiche. Y ajouter un
               « plus » creait deux cibles concurrentes dans le meme bloc.
@@ -316,7 +339,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
             {score > 0 && (
               <>
                 <Separateur />
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+                <span className="card-score" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
                   <Flame size={12} fill="#f97316" color="#f97316" aria-hidden="true" />
                   <span style={{ color: "#f97316", fontWeight: 700 }}>{score}</span>
                 </span>
