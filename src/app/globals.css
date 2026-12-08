@@ -1893,6 +1893,8 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
 }
 @media (min-width: 1700px) {
   .explore-main { max-width: 1880px; }
+  /* Colonnes des offres alignées sur celles des entreprises. */
+  .explore-main .offres-grille { gap: 32px; }
 }
 
 /* Essai (staging) : finition « haut de gamme » sur ordinateur, inspirée des
