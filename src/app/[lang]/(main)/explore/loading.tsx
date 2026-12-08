@@ -25,8 +25,7 @@ export default function Loading() {
         @media (min-width: 1000px) {
           .explore-squelette { max-width: 1680px !important; padding-left: 40px !important; padding-right: 40px !important; }
           .skeleton-grille { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 52px 28px !important; }
-          .skeleton-card { height: auto; padding-bottom: 174px; }
-          .skeleton-card::before { content: ""; display: block; aspect-ratio: 16 / 9; }
+          .skeleton-card { height: auto; aspect-ratio: 16 / 13.4; }
         }
         @media (min-width: 1700px) { .explore-squelette { max-width: 1880px !important; } }
         @media (max-width: 480px) { .skeleton-card { height: 375px; } }

@@ -1886,25 +1886,11 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .explore-main { max-width: 1680px; padding-left: 40px; padding-right: 40px; }
   .explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 52px 28px !important; }
   .explore-grid .card-cover { height: auto !important; aspect-ratio: 16 / 9; }
-  .explore-grid .card-description { font-size: 15px !important; }
+  .explore-grid .card-company-name { font-size: 23px !important; }
+  .explore-grid .card-description { font-size: 15.5px !important; }
   .explore-grid .card-meta { font-size: 14.5px !important; }
   .explore-main .offres-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
 }
 @media (min-width: 1700px) {
   .explore-main { max-width: 1880px; }
-}
-
-/* En-tête sous la photo : caché partout sauf dans la grille large d'Explorer. */
-.card-entete { display: none; }
-@media (min-width: 1000px) {
-  .explore-grid .card-surphoto { display: none !important; }
-  .explore-grid .card-voile { background: linear-gradient(to bottom, rgba(0,0,0,0.16) 0%, transparent 28%) !important; }
-  .explore-grid .card-entete { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .explore-grid .card-entete-logo { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--surface2); border: 1px solid var(--border); display: grid; place-items: center; }
-  .explore-grid .card-entete-logo img { width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; }
-  .explore-grid .card-entete-logo span { font-size: 13px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.02em; }
-  .explore-grid .card-entete-nom { font-size: 17px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .explore-grid .card-entete-activite { font-size: 13.5px; color: var(--text-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .explore-grid .card-score svg { fill: var(--text-muted) !important; color: var(--text-muted) !important; }
-  .explore-grid .card-score span { color: var(--text-muted) !important; font-weight: 600 !important; }
 }
