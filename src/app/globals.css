@@ -1938,3 +1938,11 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
     backdrop-filter: saturate(1.8) blur(20px);
   }
 }
+
+/* Le bas de la couverture tombe souvent sur une fraction de pixel (format
+   16/9) : la dernière ligne laissait voir le fond gris clair du cadre, un
+   trait blanc entre la photo et le texte. Le fond prend la teinte du voile
+   (quasi noir) et le corps de la carte remonte d'un pixel, avec son propre fond,
+   pour recouvrir cette ligne : plus aucun trait. */
+.card-cover { background-color: #0b0c10 !important; }
+.card-cover + div { position: relative; margin-top: -1px; background: var(--surface); }
