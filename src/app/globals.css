@@ -1878,3 +1878,19 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
    texte violet). Un aplat violet plein pesait plus que la carte elle-même. */
 .btn-pub { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--brand) 35%, transparent); background: color-mix(in srgb, var(--brand) 6%, transparent); color: var(--brand); font-size: 12.5px; font-weight: 650; letter-spacing: -0.005em; transition: background .15s, border-color .15s; }
 @media (hover: hover) and (pointer: fine) { a:hover .btn-pub { background: color-mix(in srgb, var(--brand) 12%, transparent); border-color: color-mix(in srgb, var(--brand) 55%, transparent); } }
+
+/* Essai (staging) : Explorer plus généreux sur ordinateur, à la manière des
+   grilles vidéo. Page plus large, trois colonnes, couvertures en 16/9, textes
+   plus grands. Mobile et tablette inchangés. */
+@media (min-width: 1100px) {
+  .explore-main { max-width: 1680px; padding-left: 40px; padding-right: 40px; }
+  .explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 52px 28px !important; }
+  .explore-grid .card-cover { height: auto !important; aspect-ratio: 16 / 9; }
+  .explore-grid .card-company-name { font-size: 23px !important; }
+  .explore-grid .card-description { font-size: 15.5px !important; }
+  .explore-grid .card-meta { font-size: 14.5px !important; }
+  .explore-main .offres-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+}
+@media (min-width: 1700px) {
+  .explore-main { max-width: 1880px; }
+}

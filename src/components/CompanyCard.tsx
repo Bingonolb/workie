@@ -295,7 +295,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
               differentes d'une carte a l'autre et la rangee parait assemblee
               plutot que composee. */}
           {company.description && (
-            <p style={{
+            <p className="card-description" style={{
               fontSize: 14, color: "var(--text-sub)", lineHeight: 1.62,
               marginBottom: 14, minHeight: 45,
               display: "-webkit-box", WebkitLineClamp: 2,
@@ -308,7 +308,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
           {/* Une ligne de texte, ou la ville et le score se suivent : chaque
               donnee avait sa puce, son icone et son cadre, et la ville seule
               mobilisait une epingle et une rangee entiere pour un mot. */}
-          <div style={{
+          <div className="card-meta" style={{
             display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
             fontSize: 13.5, color: "var(--text-muted)", minHeight: 20,
           }}>

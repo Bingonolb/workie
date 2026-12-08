@@ -57,7 +57,7 @@ export default async function ExplorePage() {
           fetchPriority="high"
         />
       ))}
-      <main className="page-main">
+      <main className="page-main explore-main">
         <ExploreClient
           initialCompanies={initialCompanies}
           initialTotal={initialTotal}

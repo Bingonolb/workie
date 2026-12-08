@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 32px 80px" }}>
+    <div className="explore-squelette" style={{ maxWidth: 1200, margin: "0 auto", padding: "36px 32px 80px" }}>
       <div style={{ height: 38, width: 200, borderRadius: 10, background: "var(--surface2)", marginBottom: 8, animation: "pulse 1.5s ease-in-out infinite" }} />
       <div style={{ height: 20, width: 140, borderRadius: 8, background: "var(--surface2)", marginBottom: 32, animation: "pulse 1.5s ease-in-out infinite" }} />
       <div style={{ height: 48, borderRadius: 12, background: "var(--surface2)", marginBottom: 20, animation: "pulse 1.5s ease-in-out infinite" }} />
@@ -21,6 +21,13 @@ export default function Loading() {
         .skeleton-card { height: 325px; }
         @media (max-width: 900px) { .skeleton-card { height: 365px; } }
         @media (max-width: 768px) { .skeleton-grille { gap: 32px !important; } }
+        /* Essai bureau : mêmes dimensions que la grille élargie d'Explorer. */
+        @media (min-width: 1100px) {
+          .explore-squelette { max-width: 1680px !important; padding-left: 40px !important; padding-right: 40px !important; }
+          .skeleton-grille { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 52px 28px !important; }
+          .skeleton-card { height: auto; aspect-ratio: 16 / 13.4; }
+        }
+        @media (min-width: 1700px) { .explore-squelette { max-width: 1880px !important; } }
         @media (max-width: 480px) { .skeleton-card { height: 375px; } }
         @media (prefers-reduced-motion: reduce) {
           .skeleton-card { animation: none !important; }
