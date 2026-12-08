@@ -886,7 +886,7 @@ export function ExploreClient({
     // Le paquet repart de zéro quand un filtre change (clé).
     if (vueListe === "offres") {
       return (
-        <>
+        <div className="vue-swipe">
           <ExploreFilters
             sectors={secteurs}
             cantons={CANTONS}
@@ -895,19 +895,21 @@ export function ExploreClient({
             onClear={handleClear}
             avant={selecteur}
             offres
+            collante={false}
           />
           {/* Même recherche que la liste des offres ; le paquet repart de zéro quand elle change. */}
           <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} />
           <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, q: rechercheOffres }} onCompris={setComprisSwipe} />
-        </>
+        </div>
       );
     }
     return (
-      <>
+      <div className="vue-swipe">
         <ExploreFilters
           sectors={secteurs}
           cantons={CANTONS}
           current={current}
+          collante={false}
           onFilter={(key, value) => {
             if (key === "sector") applyFilters(value ?? "", canton, langue, sort);
             else if (key === "canton") applyFilters(sector, value ?? "", langue, sort);
@@ -926,7 +928,7 @@ export function ExploreClient({
           filters={{ sector: sector || undefined, canton: canton || undefined }}
           swipeAds={swipeAdsState}
         />
-      </>
+      </div>
     );
   }
 

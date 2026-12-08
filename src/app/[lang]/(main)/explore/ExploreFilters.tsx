@@ -33,6 +33,7 @@ export function ExploreFilters({
   onFilter,
   onClear,
   avant,
+  collante = true,
   offres = false,
 }: {
   sectors: readonly string[];
@@ -42,6 +43,8 @@ export function ExploreFilters({
   onClear?: () => void;
   /** Posé avant le bouton Filtres, sur la même ligne (le choix Entreprises | Offres). */
   avant?: React.ReactNode;
+  /** Collée sous le menu en défilant (grille). Pas en swipe : rien n'y défile. */
+  collante?: boolean;
   /** Vue Offres : rubrique « Contrat », langue de l'annonce, pas de tri. */
   offres?: boolean;
 }) {
@@ -229,8 +232,8 @@ export function ExploreFilters({
 
   return (
     <>
-    <BarreSelonDefilement />
-    <div className="barre-explorer" style={{ marginBottom: 20, opacity: isPending ? 0.65 : 1, transition: "opacity 0.15s" }}>
+    {collante && <BarreSelonDefilement />}
+    <div className={collante ? "barre-explorer" : undefined} style={{ marginBottom: 20, opacity: isPending ? 0.65 : 1, transition: "opacity 0.15s" }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
         {avant}
 

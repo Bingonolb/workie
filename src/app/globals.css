@@ -1960,3 +1960,8 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
    pour recouvrir cette ligne : plus aucun trait. */
 .card-cover { background-color: #0b0c10 !important; }
 .card-cover + div { position: relative; margin-top: -1px; background: var(--surface); }
+
+/* Swipe sur ordinateur : une colonne centrée, de la largeur de la carte.
+   Barre, champ de recherche et carte s'alignent, au lieu d'une barre et d'un
+   champ étirés sur toute la page autour d'une carte de 520 px. */
+.vue-swipe { max-width: 560px; margin: 0 auto; }
