@@ -1925,3 +1925,16 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .explore-grid .company-card, .explore-grid .card-cover img { transition: none !important; }
   .explore-grid .company-card:hover .card-cover img { transform: none; }
 }
+
+/* Essai (staging) : sur ordinateur, la barre Entreprises | Offres | Filtres
+   reste sous le menu pendant le défilement, comme la rangée de filtres de
+   YouTube. Fond translucide et flou, comme la barre du haut. */
+@media (min-width: 1000px) {
+  .barre-explorer {
+    position: sticky; top: 56px; z-index: 30;
+    margin-top: -12px; padding: 12px 0 10px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: saturate(1.8) blur(20px);
+    backdrop-filter: saturate(1.8) blur(20px);
+  }
+}
