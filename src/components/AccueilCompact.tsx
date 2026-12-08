@@ -158,7 +158,7 @@ export async function AccueilCompact({ entreprises, secteurs, chiffres }: {
       {/* 1 ── Le titre, et le produit */}
       <section className="ae-hero">
         <h1 className="ae-titre">{t("accueil.titre")} <em>{t("accueil.titreAccent")}</em></h1>
-        <p className="ae-sous">{t("accueil.sousTitre")}</p>
+        <p className="ae-sous" style={{ whiteSpace: "pre-line", textAlign: "center" }}>{t("accueil.sousTitre")}</p>
         {/* Deux portes d'entrée, côte à côte et de même poids visuel : la
             grille ou le swipe. La pile de démonstration a été retirée, elle
             redisait ce que le second bouton propose. */}
