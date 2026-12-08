@@ -1899,11 +1899,6 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
    sites d'Apple et de Porsche. Calme au repos (pas de bordure, pas d'ombre),
    mouvement lent et doux au survol, typographie moins appuyée. */
 @media (min-width: 1000px) {
-  .barre-haut {
-    background: color-mix(in srgb, var(--nav-bg) 76%, transparent) !important;
-    -webkit-backdrop-filter: saturate(1.8) blur(20px);
-    backdrop-filter: saturate(1.8) blur(20px);
-  }
   .explore-grid { gap: 56px 32px !important; }
   .explore-grid .company-card {
     border-color: transparent !important;
@@ -1973,4 +1968,10 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .ligne-swipe > div:first-child { margin-bottom: 0 !important; flex: none; }
   .ligne-swipe > div:first-child > div:first-child { margin-bottom: 0 !important; }
   .ligne-swipe .recherche-offres { flex: 1; min-width: 0; margin: 0; }
+  .vue-swipe .swipe-apercu { -webkit-line-clamp: 3 !important; }
+}
+/* Grand écran : carte et boutons centrés dans la hauteur libre, au lieu d'être
+   collés en haut avec une moitié d'écran vide dessous. La carte ne change pas. */
+@media (min-width: 1000px) and (min-height: 760px) {
+  .vue-swipe .swipe-container { min-height: calc(100svh - 230px); justify-content: center; padding-top: 0 !important; }
 }
