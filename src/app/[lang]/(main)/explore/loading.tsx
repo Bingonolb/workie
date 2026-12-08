@@ -22,7 +22,7 @@ export default function Loading() {
         @media (max-width: 900px) { .skeleton-card { height: 365px; } }
         @media (max-width: 768px) { .skeleton-grille { gap: 32px !important; } }
         /* Essai bureau : mêmes dimensions que la grille élargie d'Explorer. */
-        @media (min-width: 1100px) {
+        @media (min-width: 1000px) {
           .explore-squelette { max-width: 1680px !important; padding-left: 40px !important; padding-right: 40px !important; }
           .skeleton-grille { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 52px 28px !important; }
           .skeleton-card { height: auto; aspect-ratio: 16 / 13.4; }

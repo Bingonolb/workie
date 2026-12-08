@@ -1882,7 +1882,7 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
 /* Essai (staging) : Explorer plus généreux sur ordinateur, à la manière des
    grilles vidéo. Page plus large, trois colonnes, couvertures en 16/9, textes
    plus grands. Mobile et tablette inchangés. */
-@media (min-width: 1100px) {
+@media (min-width: 1000px) {
   .explore-main { max-width: 1680px; padding-left: 40px; padding-right: 40px; }
   .explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 52px 28px !important; }
   .explore-grid .card-cover { height: auto !important; aspect-ratio: 16 / 9; }
