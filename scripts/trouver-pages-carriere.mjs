@@ -241,7 +241,11 @@ if (!rep.ok) {
 }
 const toutes = await rep.json();
 // `--accueil` : seulement les fiches dont le lien mène à l'accueil du site.
-const aTraiter = toutes.filter(e => !INTOUCHABLES.has(e.name) && (!args.includes("--accueil") || /^https?:\/\/[^/]+\/?$/.test(e.website_url ?? "")));
+// `--pas-carriere` : seulement les fiches dont le lien ne ressemble pas à une page carrière.
+const CARRIERE = /(job|career|karriere|emploi|stellen|carriere|vacanc|offre|recrut|travail|lavor|work|join|talent|position)/i;
+const aTraiter = toutes.filter(e => !INTOUCHABLES.has(e.name)
+  && (!args.includes("--accueil") || /^https?:\/\/[^/]+\/?$/.test(e.website_url ?? ""))
+  && (!args.includes("--pas-carriere") || !CARRIERE.test(e.website_url ?? "")));
 console.log(`  ${toutes.length} entreprises lues, ${toutes.length - aTraiter.length} intouchables écartées, ${aTraiter.length} à examiner.\n`);
 
 const resultats = [];
