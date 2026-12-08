@@ -197,7 +197,7 @@ export function PileSwipe<T>({
 
   return (
     <div className="swipe-container" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, paddingTop: "clamp(8px, 3vh, 24px)" }}>
-      <div style={{ position: "relative", width: "min(420px, 96vw)", height: "clamp(300px, calc(100svh - 340px), 490px)", touchAction: "pan-y", ...style }}>
+      <div className="pile-swipe" style={{ position: "relative", width: "min(420px, 96vw)", height: "clamp(300px, calc(100svh - 340px), 490px)", touchAction: "pan-y", ...style }}>
         {toast && (
           <div key={toast.msg} className="pile-swipe-toast" style={{ background: toast.color, boxShadow: `0 6px 24px ${toast.color}88` }}>
             {toast.msg}

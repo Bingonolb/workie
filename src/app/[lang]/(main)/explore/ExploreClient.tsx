@@ -887,6 +887,7 @@ export function ExploreClient({
     if (vueListe === "offres") {
       return (
         <div className="vue-swipe">
+          <div className="ligne-swipe">
           <ExploreFilters
             sectors={secteurs}
             cantons={CANTONS}
@@ -899,6 +900,7 @@ export function ExploreClient({
           />
           {/* Même recherche que la liste des offres ; le paquet repart de zéro quand elle change. */}
           <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} />
+          </div>
           <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, q: rechercheOffres }} onCompris={setComprisSwipe} />
         </div>
       );
