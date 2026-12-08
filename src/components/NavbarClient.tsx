@@ -126,7 +126,7 @@ export function NavbarClient() {
 
   return (
     <>
-      <nav style={{
+      <nav className="barre-haut" style={{
         position: "sticky", top: 0, zIndex: 40,
         background: "var(--nav-bg)",
         borderBottom: "1px solid var(--nav-border)",
