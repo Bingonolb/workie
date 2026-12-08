@@ -228,6 +228,8 @@ export function ExploreFilters({
   );
 
   return (
+    <>
+    <BarreSelonDefilement />
     <div className="barre-explorer" style={{ marginBottom: 20, opacity: isPending ? 0.65 : 1, transition: "opacity 0.15s" }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
         {avant}
@@ -308,5 +310,36 @@ export function ExploreFilters({
           qu on cherche a voir, ce sont les fiches. Le compteur du bouton
           Filtres dit combien sont actifs, le panneau dit lesquels. */}
     </div>
+    </>
   );
+}
+
+/**
+ * Sur ordinateur, la barre Entreprises | Offres | Filtres reste en haut :
+ * elle se range quand on descend (on lit) et revient dès qu'on remonte.
+ * Deux classes sur <html>, posées par le code (pas de :has(), voir CLAUDE.md).
+ */
+function BarreSelonDefilement() {
+  useEffect(() => {
+    const racine = document.documentElement;
+    let precedent = window.scrollY, planifie = false;
+    const maj = () => {
+      planifie = false;
+      const y = window.scrollY, ecart = y - precedent;
+      racine.classList.toggle("explorer-defile", y > 8);
+      // Un seuil évite que la barre clignote au moindre frémissement.
+      if (y < 160) racine.classList.remove("explorer-cache");
+      else if (ecart > 6) racine.classList.add("explorer-cache");
+      else if (ecart < -6) racine.classList.remove("explorer-cache");
+      if (Math.abs(ecart) > 6 || y < 160) precedent = y;
+    };
+    const surDefilement = () => { if (!planifie) { planifie = true; requestAnimationFrame(maj); } };
+    window.addEventListener("scroll", surDefilement, { passive: true });
+    maj();
+    return () => {
+      window.removeEventListener("scroll", surDefilement);
+      racine.classList.remove("explorer-cache", "explorer-defile");
+    };
+  }, []);
+  return null;
 }
