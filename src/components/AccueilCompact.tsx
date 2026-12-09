@@ -42,13 +42,13 @@ export async function AccueilCompact({ entreprises, secteurs, chiffres }: {
       <StylesLanding />
       <style>{`
         .ae { overflow-x: clip; }
-        .ae-hero { text-align: center; padding: 88px 24px 104px; }
+        .ae-hero { text-align: center; padding: 128px 24px 136px; }
         .ae-titre { font-size: clamp(40px, 6.4vw, 84px); font-weight: 800; letter-spacing: -0.045em; line-height: 1.02;
           max-width: 980px; margin: 0 auto; text-wrap: balance; }
         .ae-titre em { font-style: normal; color: var(--brand); }
-        .ae-sous { font-size: clamp(17px, 1.7vw, 21px); color: var(--text-sub); line-height: 1.5; max-width: 600px; margin: 22px auto 0; text-wrap: balance; }
+        .ae-sous { font-size: clamp(17px, 1.7vw, 21px); color: var(--text-sub); line-height: 1.5; max-width: 600px; margin: 28px auto 0; text-wrap: balance; }
         /* Deux boutons de même largeur, centrés comme un seul bloc. */
-        .ae-actions { display: grid; grid-template-columns: repeat(2, 240px); gap: 12px; justify-content: center; margin: 36px auto 0; }
+        .ae-actions { display: grid; grid-template-columns: repeat(2, 240px); gap: 12px; justify-content: center; margin: 48px auto 0; }
         .ae-bouton { width: 100%; justify-content: center; margin: 0; }
         .ae-lien { font-size: 16px; font-weight: 600; color: var(--brand); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
         .ae-lien:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -106,7 +106,7 @@ export async function AccueilCompact({ entreprises, secteurs, chiffres }: {
         /* Quatre colonnes sur ordinateur, deux sur tablette, une sur téléphone. */
         @media (max-width: 1000px) and (min-width: 761px) { .ae-trois { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 760px) {
-          .ae-hero { padding: 48px 20px 64px; }
+          .ae-hero { padding: 72px 20px 80px; }
           .ae-actions { grid-template-columns: minmax(0, 340px); }
           .ae-bloc { padding: 64px 0; }
           .ae-manifeste { text-align: center; padding: 120px 24px; }
@@ -135,11 +135,11 @@ export async function AccueilCompact({ entreprises, secteurs, chiffres }: {
         /* Une seule rangée, centrée sous le titre, filets fins entre les
            chiffres. Sur téléphone, la même rangée en plus petit : quatre
            colonnes tiennent, et la page garde la même voix sur les deux. */
-        .ae-chiffres-cadre { max-width: 980px; margin: -24px auto 0; padding: 0 24px 96px; }
+        .ae-chiffres-cadre { max-width: 1120px; margin: -24px auto 0; padding: 0 24px 120px; }
         .ae-chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
-        .ae-chiffres > div { padding: 0 16px; border-left: 1px solid var(--border); }
+        .ae-chiffres > div { padding: 0 28px; border-left: 1px solid var(--border); }
         .ae-chiffres > div:first-child { border-left: none; }
-        .ae-chiffre { font-size: clamp(40px, 5.2vw, 72px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .ae-chiffre { font-size: clamp(40px, 4.6vw, 64px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
         .ae-chiffre-lib { font-size: 15px; color: var(--text-muted); margin-top: 10px; line-height: 1.4; }
         .ae-chiffres-bas { display: none; }
         @media (max-width: 760px) {
@@ -158,7 +158,7 @@ export async function AccueilCompact({ entreprises, secteurs, chiffres }: {
       {/* 1 ── Le titre, et le produit */}
       <section className="ae-hero">
         <h1 className="ae-titre">{t("accueil.titre")} <em>{t("accueil.titreAccent")}</em></h1>
-        <p className="ae-sous" style={{ whiteSpace: "pre-line", textAlign: "center" }}>{t("accueil.sousTitre")}</p>
+        <p className="ae-sous">{t("accueil.sousTitre")}</p>
         {/* Deux portes d'entrée, côte à côte et de même poids visuel : la
             grille ou le swipe. La pile de démonstration a été retirée, elle
             redisait ce que le second bouton propose. */}
