@@ -1981,3 +1981,14 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
 @media (min-width: 1000px) and (min-height: 760px) {
   .vue-swipe .swipe-container { min-height: calc(100svh - 230px); justify-content: center; padding-top: 60px !important; padding-bottom: 0; }
 }
+
+/* Explorer, Offres : la recherche sur la ligne du bouton Filtres, même hauteur
+   (comme dans le Swipe). Sur téléphone elle passe à la ligne, pleine largeur. */
+.ligne-filtres { flex-wrap: wrap; }
+.ligne-filtres > .recherche-offres { flex: 1 1 100%; min-width: 0; margin: 0; }
+.ligne-filtres .recherche-offres-champ { height: 42px; border-radius: 12px; }
+.ligne-filtres .recherche-offres-champ button { width: 32px; height: 32px; }
+@media (min-width: 700px) {
+  .ligne-filtres { flex-wrap: nowrap; }
+  .ligne-filtres > .recherche-offres { flex: 1 1 0; }
+}

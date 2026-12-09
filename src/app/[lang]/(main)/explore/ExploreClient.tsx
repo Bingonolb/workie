@@ -206,6 +206,7 @@ export function ExploreClient({
     setRechercheOffres(qUrl);
   }
   const [comprisSwipe, setComprisSwipe] = useState<Compris>(null);
+  const [comprisListe, setComprisListe] = useState<Compris>(null);
 
   // null = auth not yet resolved (loading). Avoids flash of cadenas for logged-in users.
   const [isLoggedIn, setIsLoggedIn] = useState(initialIsLoggedIn);
@@ -945,8 +946,9 @@ export function ExploreClient({
           onClear={handleClear}
           avant={selecteur}
           offres
+          apres={<ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisListe} />}
         />
-        <ListeOffresExplore filtres={{ sector, canton, langue, contrat }} q={rechercheOffres} onQ={setRechercheOffres} pubs={squareAdsState} />
+        <ListeOffresExplore filtres={{ sector, canton, langue, contrat }} q={rechercheOffres} pubs={squareAdsState} onCompris={setComprisListe} />
       </>
     );
   }

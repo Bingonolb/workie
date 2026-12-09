@@ -33,6 +33,7 @@ export function ExploreFilters({
   onFilter,
   onClear,
   avant,
+  apres,
   collante = true,
   offres = false,
 }: {
@@ -43,6 +44,8 @@ export function ExploreFilters({
   onClear?: () => void;
   /** Posé avant le bouton Filtres, sur la même ligne (le choix Entreprises | Offres). */
   avant?: React.ReactNode;
+  /** Posé après le bouton Filtres, sur la même ligne (la recherche des offres). */
+  apres?: React.ReactNode;
   /** Collée sous le menu en défilant (grille). Pas en swipe : rien n'y défile. */
   collante?: boolean;
   /** Vue Offres : rubrique « Contrat », langue de l'annonce, pas de tri. */
@@ -234,7 +237,7 @@ export function ExploreFilters({
     <>
     {collante && <BarreSelonDefilement />}
     <div className={collante ? "barre-explorer" : undefined} style={{ marginBottom: 20, opacity: isPending ? 0.65 : 1, transition: "opacity 0.15s" }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+      <div className={apres ? "ligne-filtres" : undefined} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
         {avant}
 
         {/* Filtres button */}
@@ -304,6 +307,7 @@ export function ExploreFilters({
           )}
         </div>
 
+        {apres}
       </div>
 
       {/* Aucune pastille de filtre, ni ici ni dans le swipe.

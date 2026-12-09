@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChampRechercheOffres, type Compris } from "./ChampRechercheOffres";
+import { type Compris } from "./ChampRechercheOffres";
 import type { OffreAffichee } from "@/lib/offresTypes";
 import { CarteOffre, StylesCartesOffre } from "@/components/offres/CarteOffre";
 import { AdSquareCard, pubsDisponibles } from "@/components/AdSquareCard";
@@ -34,7 +34,7 @@ const lireMemoire = (cle: string) => {
 };
 
 
-export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Filtres; q: string; onQ: (q: string) => void; pubs?: PublicAdCampaign[] }) {
+export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtres: Filtres; q: string; pubs?: PublicAdCampaign[]; onCompris?: (c: Compris) => void }) {
   // Ce qui est tapé s'affiche aussitôt ; la recherche part après une courte
   // pause dans la frappe, pas à chaque lettre.
   const t = useT();
@@ -108,7 +108,9 @@ export function ListeOffresExplore({ filtres, q, onQ, pubs = [] }: { filtres: Fi
 
 
 
-  const champ = <ChampRechercheOffres q={q} onQ={onQ} compris={compris} />;
+  // La recherche est posée dans la barre des filtres : on lui remonte ce qui a été compris.
+  useEffect(() => { onCompris?.(compris); }, [compris, onCompris]);
+  const champ = null;
 
   if (etat === "erreur" && offres.length === 0) {
     return (
