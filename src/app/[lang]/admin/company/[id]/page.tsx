@@ -51,7 +51,7 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
       <Navbar />
-      <main className="admin-page" style={{ maxWidth: 800 }}>
+      <main className="admin-page admin-fiche" style={{ maxWidth: 1080 }}>
 
         <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", marginBottom: 24 }}>
           <ArrowLeft size={14} aria-hidden="true" /> Retour au panel
@@ -78,8 +78,8 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
           </a>
         </div>
 
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: 28 }}>
-          <AdminCompanyForm company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
+        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18 }} className="admin-fiche-carte">
+          <AdminCompanyForm key={company.id} company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
         </div>
 
       </main>

@@ -598,6 +598,17 @@ main, .page-main, .page-main-sm, .page-main-md {
 .admin-grille-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
 .admin-grille-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 
+/* La page de modification d'une fiche : plus large, et des champs qui ne se
+   touchent plus. */
+.admin-fiche-carte { padding: 40px 44px; }
+.admin-fiche .admin-grille-2,
+.admin-fiche .admin-grille-3 { gap: 24px 32px; }
+@media (max-width: 768px) {
+  .admin-fiche-carte { padding: 22px 18px; }
+  .admin-fiche .admin-grille-2,
+  .admin-fiche .admin-grille-3 { gap: 16px; }
+}
+
 .admin-vignette {
   width: 56px;
   height: 42px;

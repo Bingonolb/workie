@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { EMPLOYEE_RANGES, CANTONS_SAISIE, CANTON_TOUTE_LA_SUISSE, CANTON_LIECHTENSTEIN, LANGUES_SAISIE } from "@/lib/types";
 import type { Company } from "@/lib/types";
-import { ImageIcon } from "lucide-react";
+import { ImageIcon, ExternalLink } from "lucide-react";
 import { lireCadrage, CADRAGE_NEUTRE, type Cadrage } from "@/lib/coverUrl";
 import { abregeLangue } from "@/lib/langues";
 import { RecadrageBanniere } from "./RecadrageBanniere";
@@ -50,6 +50,11 @@ export function ChampsEntreprise({
   setInfoImage: (v: string | null) => void;
 }) {
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  /* L'adresse saisie, pour l'ouvrir d'un clic sans la copier. Le formulaire
+     est remonté à chaque fiche (clé sur l'identifiant), la valeur initiale
+     ne peut donc pas rester celle de la fiche précédente. */
+  const [site, setSite] = useState(company?.website_url ?? "");
+  const siteOuvrable = /^https?:\/\/\S+\.\S+/i.test(site.trim());
   // L'adresse enregistrée porte le cadrage après un dièse : le champ montre
   // l'adresse seule, et le cadrage vit dans l'éditeur, à côté.
   const [coverUrlValue, setCoverUrlValue] = useState(() => lireCadrage(company?.cover_url ?? "").src);
@@ -288,7 +293,18 @@ export function ChampsEntreprise({
         <ChampLogo actuel={company?.logo_url ?? ""} nom={company?.name ?? ""} />
         <div>
           <label style={lbl}>Site web</label>
-          <input name="website_url" defaultValue={company?.website_url ?? ""} placeholder="https://..." style={inp} />
+          <input name="website_url" value={site} onChange={e => setSite(e.target.value)} placeholder="https://..." style={inp} />
+          {siteOuvrable && (
+            <a
+              href={site.trim()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-clair btn-sm"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 10, textDecoration: "none" }}
+            >
+              Ouvrir le lien <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          )}
         </div>
         <div>
           <label style={lbl}>LinkedIn</label>
