@@ -25,6 +25,7 @@ export function AdminCompanyForm({ company, sectors, precedente, suivante }: {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [infoImage, setInfoImage] = useState<string | null>(null);
+  const [enregistre, setEnregistre] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -74,7 +75,9 @@ export function AdminCompanyForm({ company, sectors, precedente, suivante }: {
       // page pour le dire, plutôt que de partir en laissant croire que tout
       // s'est bien passé.
       if (res.avertissement) { setInfoImage(res.avertissement); setError(null); return; }
-      window.location.href = "/admin";
+      // On reste sur la fiche : quitter la page obligeait à la rechercher de
+      // nouveau dans le panel pour continuer à la corriger.
+      setEnregistre(true);
     });
   };
 
@@ -88,7 +91,7 @@ export function AdminCompanyForm({ company, sectors, precedente, suivante }: {
   };
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <form ref={formRef} onSubmit={handleSubmit} onChange={() => setEnregistre(false)} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* Les voisines, en haut et en bas : en haut on les voit en arrivant,
           en bas on les a sous la main apres avoir rempli le formulaire. */}
       <BarreVoisines precedente={precedente} suivante={suivante} aller={aller} pending={pending} />
@@ -107,7 +110,7 @@ export function AdminCompanyForm({ company, sectors, precedente, suivante }: {
           background: "var(--brand)",
           color: "#fff", fontWeight: 700, fontSize: 14, opacity: pending ? 0.7 : 1,
         }}>
-          {pending ? "Enregistrement…" : "Enregistrer les modifications"}
+          {pending ? "Enregistrement…" : enregistre ? "Enregistré" : "Enregistrer les modifications"}
         </button>
 
         {!confirmDelete ? (
