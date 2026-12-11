@@ -33,7 +33,8 @@ import { ActionsFiche } from "@/components/company/Interactions";
 import { BoutonRetour } from "@/components/company/BoutonRetour";
 
 import { SECTOR_COLORS, lieuAffiche, CANTON_NAMES } from "@/lib/types";
-import { languesDeTravail, abregeLangue } from "@/lib/langues";
+import { languesDeTravail, languesDesOffres, abregeLangue } from "@/lib/langues";
+import { langueOffre } from "@/lib/offres";
 import type { Review } from "@/lib/types";
 // Les 8 catégories notées vivent dans un module partagé : la synthèse, la carte
 // d'avis et les tests de colonnes s'appuient sur la même liste.
@@ -197,6 +198,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
     ...g,
     titre: g.genre === "metier" ? t("fiche.aussiDans", { nom: company.subsector ?? g.valeur })
       : g.genre === "secteur" ? t("fiche.dansSecteur", { secteur: nomSecteur(g.valeur, langue) })
+      // « CH » n'est pas un canton : ce sont les enseignes présentes partout.
+      : g.genre === "canton" && g.valeur.toUpperCase() === "CH" ? t("fiche.danstouteLaSuisse")
       : g.genre === "canton" ? t("fiche.dansCanton", { canton: nomCanton(g.valeur, langue, CANTON_NAMES[g.valeur] ?? g.valeur) })
       : t("fiche.populaires"),
     entreprises: await localiserEntreprises(g.entreprises, langue),
@@ -206,10 +209,18 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const totalOffres = jobs.length;
   const offres = jobs.slice(0, 6).map(j => ({ ...j, created_at: j.created_at ?? "" }));
 
-  // Ce qui est saisi l'emporte sur ce qui est deduit.
+  // Langues de travail, de la source la plus sûre à la moins sûre :
+  //  1. celles que l'entreprise abonnée a saisies elle-même ;
+  //  2. celles dans lesquelles ses offres sont réellement écrites (les
+  //     langues remplies d'avance sur les fiches non gérées étaient des
+  //     estimations : Planzer affichait l'anglais sans une offre en anglais) ;
+  //  3. celles déjà enregistrées sur la fiche ;
+  //  4. l'estimation tirée du canton.
   const saisies = (company as { langues?: string[] | null }).langues ?? [];
-  const langues = saisies.length > 0
-    ? saisies
+  const dOffres = languesDesOffres(jobs.map(j => langueOffre(j.title, j.description ?? j.missions)));
+  const langues = company.is_subscribed && saisies.length > 0 ? saisies
+    : dOffres.length > 0 ? dOffres
+    : saisies.length > 0 ? saisies
     : languesDeTravail(company.canton ?? null, company.website_url ?? null, company.employee_range ?? null);
 
   const sectorColor = SECTOR_COLORS[company.sector] ?? "#8b5cf6";

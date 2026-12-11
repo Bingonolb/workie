@@ -87,3 +87,22 @@ export function nomLangue(code: string, langue: string = "fr"): string {
 export function abregeLangue(code: string, langue: string = "fr"): string {
   return (langue === "de" ? ABREGE_DE : ABREGE_FR)[code.toUpperCase()] ?? code;
 }
+
+/**
+ * Langues réellement employées dans les offres de l'entreprise, de la plus
+ * fréquente à la moins fréquente. Plus juste que la déduction par le canton :
+ * une enseigne nationale qui ne publie qu'en allemand et en français ne se
+ * voit plus attribuer d'office l'italien et l'anglais.
+ *
+ * `langues` : la langue de chaque offre (« fr », « de », « en », « it »).
+ * Moins de trois offres : trop peu pour conclure, liste vide (on garde alors
+ * la déduction). Une langue présente dans une seule offre sur vingt ou plus
+ * n'est qu'un cas isolé : elle n'est pas retenue.
+ */
+export function languesDesOffres(langues: string[]): string[] {
+  if (langues.length < 3) return [];
+  const n = new Map<string, number>();
+  for (const l of langues) n.set(l.toUpperCase(), (n.get(l.toUpperCase()) ?? 0) + 1);
+  const seuil = langues.length >= 20 ? 2 : 1;
+  return [...n.entries()].filter(([, k]) => k >= seuil).sort((a, b) => b[1] - a[1]).map(([l]) => l).slice(0, 4);
+}
