@@ -232,6 +232,7 @@
     "metaSurWorkie": "{nom} sur Workie",
     "metaIntrouvable": "Entreprise introuvable",
     "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines.",
+    "surTotal": "sur {n}",
     "parVille": "Villes",
     "parMetier": "Métiers",
     "filtrerMetier": "Filtrer par métier",

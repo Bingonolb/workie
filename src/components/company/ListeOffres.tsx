@@ -148,6 +148,7 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   const [repere, setRepere] = useState<HTMLDivElement | null>(null);
   // Nouvelle recherche ou nouvelle ville : on repart du haut de la liste.
   const cle = `${recherche}|${ville}|${metier}`;
+  const filtre = Boolean(recherche.trim() || ville || metier);
   const [cleVue, setCleVue] = useState(cle);
   if (cle !== cleVue) { setCleVue(cle); setMontrees(PAR_TRANCHE); }
   useEffect(() => {
@@ -163,7 +164,12 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
         <header className="jo-panneau-tete">
           <div>
             <p className="jo-panneau-sur">{companyName}</p>
-            <h2 className="jo-panneau-titre">{t("fiche.nbOffres", { n: total })}</h2>
+            {/* Le chiffre suit le tri : choisir « Vente » puis « Zurich » doit se
+                voir aussitôt, sans phrase de plus. */}
+            <h2 className="jo-panneau-titre" aria-live="polite">
+              {t("fiche.nbOffres", { n: filtre && etat === "pret" ? visibles.length : total })}
+              {filtre && etat === "pret" && <span className="jo-panneau-sur-total">{t("fiche.surTotal", { n: total })}</span>}
+            </h2>
           </div>
           <button type="button" className="jo-fermer" onClick={fermer} aria-label={t("fiche.fermer")}><X size={18} aria-hidden="true" /></button>
         </header>
@@ -379,6 +385,7 @@ const STYLES = `
   .jo-panneau-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 22px 24px 14px; }
   .jo-panneau-sur { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 4px; }
   .jo-panneau-titre { font-size: 22px; font-weight: 850; letter-spacing: -.02em; margin: 0; color: var(--text); }
+  .jo-panneau-sur-total { margin-left: 8px; font-size: 14px; font-weight: 550; letter-spacing: 0; color: var(--text-muted); }
   .jo-fermer {
     width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     background: var(--surface2); border: 1px solid var(--border2); color: var(--text-muted); cursor: pointer;

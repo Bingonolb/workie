@@ -232,6 +232,7 @@
     "metaSurWorkie": "{nom} auf Workie",
     "metaIntrouvable": "Unternehmen nicht gefunden",
     "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe.",
+    "surTotal": "von {n}",
     "parVille": "Orte",
     "parMetier": "Berufe",
     "filtrerMetier": "Nach Beruf filtern",
