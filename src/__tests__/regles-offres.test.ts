@@ -439,3 +439,9 @@ describe("lieuPropre, logistique", () => {
     expect(lieuPropre(brut, "Zurich")).toBe(attendu);
   });
 });
+
+describe("lieuPropre, une seule forme par ville", () => {
+  it("Bellinzone → Bellinzona", () => {
+    expect(lieuPropre("Bellinzone", null)).toBe("Bellinzona");
+  });
+});

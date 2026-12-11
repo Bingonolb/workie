@@ -356,7 +356,11 @@ const LECTEURS = {
               // Flux qui ne donne que le pays (« CH », La Poste) : la page de
               // l'offre liste ses sites « Berne|Berne|BE|Suisse|CHE | … » ;
               // on prend le premier qui n'est pas le télétravail.
-              ...(/^(CH|CHE|Schweiz|Suisse|Svizzera|Switzerland)$/i.test(lieu.trim()) && url ? {
+              // Même lecture quand le flux donne une région et non une ville
+              // (« Centre Vaudois », « Suisse orientale », « Distributionsgebiet
+              // Aarau », « March und Höfe »).
+              ...((/^(CH|CHE|Schweiz|Suisse|Svizzera|Switzerland)(,\s*CH)?$/i.test(lieu.trim())
+                || /\b(centre|région|region|gebiet|vaudois|romandie|orientale|ostschweiz|zentralschweiz|westschweiz|march)\b/i.test(lieu)) && url ? {
                 detail: async () => {
                   const page = entites(await (await lireUrl(url)).text());
                   const ville = [...page.matchAll(/([\p{L}][\p{L} .'/-]{1,40})\|[^|<>]{0,40}\|[A-Z]{2}\|[^|<>]{0,30}\|CHE/gu)]

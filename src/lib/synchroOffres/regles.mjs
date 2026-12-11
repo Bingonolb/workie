@@ -505,6 +505,8 @@ const VILLES_FR = {
   // Noms italiens (annonces de La Poste écrites pour le Tessin).
   losanna: "Lausanne", "san gallo": "Saint-Gall", coira: "Coire", friburgo: "Fribourg", soletta: "Soleure",
   sciaffusa: "Schaffhouse", bienna: "Bienne",
+  // Une seule forme pour Bellinzona, déjà la plus répandue dans les offres.
+  bellinzone: "Bellinzona",
   geneve: "Genève", neuchatel: "Neuchâtel", "la chaux-de-fonds": "La Chaux-de-Fonds", "villars sur glane": "Villars-sur-Glâne", "villars-sur-glane": "Villars-sur-Glâne",
   staefa: "Stäfa", "st-gall": "Saint-Gall", "biel-bienne": "Bienne", "baden-daettwil": "Baden-Dättwil", thun: "Thoune", "dübendorf-stettbach": "Dübendorf",
   remote: "Télétravail", westschweiz: "Suisse romande", romandie: "Suisse romande", zentralschweiz: "Suisse centrale", ostschweiz: "Suisse orientale", nordwestschweiz: "Suisse du Nord-Ouest", deutschschweiz: "Suisse alémanique", tessin: "Tessin", "home office": "Télétravail", "homeoffice": "Télétravail",

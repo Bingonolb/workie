@@ -245,6 +245,19 @@ function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: str
     };
   }, [bande, villes, deplie]);
 
+  // Choisir une ville referme la liste dépliée : elle ne doit pas rester
+  // entre l'utilisateur et les offres. La ville choisie est alors amenée
+  // dans la partie visible de la rangée.
+  const choisir = (v: string | null) => { setVille(v); setDeplie(false); };
+  useEffect(() => {
+    if (!bande || deplie) return;
+    const actif = bande.querySelector<HTMLElement>("button.actif");
+    if (!actif) return;
+    const marge = 48;
+    if (actif.offsetLeft < bande.scrollLeft + marge) bande.scrollTo({ left: Math.max(0, actif.offsetLeft - marge), behavior: "smooth" });
+    else if (actif.offsetLeft + actif.offsetWidth > bande.scrollLeft + bande.clientWidth - 160) bande.scrollTo({ left: actif.offsetLeft + actif.offsetWidth - bande.clientWidth + 160, behavior: "smooth" });
+  }, [bande, deplie, ville]);
+
   const montrerSuite = bords.caches > 0 && !deplie;
   return (
     <div className="jo-villes-cadre">
@@ -253,9 +266,9 @@ function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: str
         className={deplie ? "jo-villes deplie" : `jo-villes${bords.gauche ? " a-gauche" : ""}${montrerSuite ? " a-suite" : bords.droite ? " a-droite" : ""}${glisse ? " glisse" : ""}`}
         role="group" aria-label={t("fiche.filtrerVille")}
       >
-        <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => setVille(null)}>{t("fiche.toutes")}</button>
+        <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => choisir(null)}>{t("fiche.toutes")}</button>
         {villes.map(v => (
-          <button key={v} type="button" data-ville="" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => setVille(ville === v ? null : v)}>{v}</button>
+          <button key={v} type="button" data-ville="" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => choisir(ville === v ? null : v)}>{v}</button>
         ))}
         {deplie && (
           <button type="button" className="jo-villes-plus" onClick={() => setDeplie(false)}>{t("fiche.reduireVilles")}</button>
