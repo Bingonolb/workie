@@ -544,10 +544,14 @@ const LECTEURS = {
   // Solique, microsite « live.solique.ch/{client}/ » (Kantonsspital
   // Winterthur) : liste publique en JSON, texte lu sur la page de l'offre.
   // Pas de lieu dans la liste : la ville de la fiche le remplace.
+  // Planzer : la liste donne le numéro postal (« 6934 ») et le taux en texte
+  // (« 80-100% ») ; la ville est lue sur la page, à côté de ce numéro.
   async soliquejson({ client }) {
     const d = await json(`https://live.solique.ch/${client}/api/json/`);
     return (d?.jobs ?? []).filter(j => j.jobtitle && j.deepLink).map(j => {
-      const de = Number(j["workload-from-num"]), a = Number(j["workload-to-num"]);
+      const texteTaux = String(j.workload ?? "").match(/(\d{1,3})\s*%?\s*(?:-|–|bis|à)\s*(\d{1,3})\s*%|(\d{1,3})\s*%/);
+      const de = Number(j["workload-from-num"] ?? texteTaux?.[1] ?? texteTaux?.[3]), a = Number(j["workload-to-num"] ?? texteTaux?.[2] ?? texteTaux?.[3]);
+      const npa = /^\d{4}$/.test(String(j.location ?? "")) ? String(j.location) : null;
       return {
         ref: String(j.externalId ?? j.sPublicationId), titre: j.jobtitle,
         taux: Math.min(de, a) >= 10 && Math.max(de, a) <= 100 ? [Math.min(de, a), Math.max(de, a)] : undefined,
@@ -555,7 +559,9 @@ const LECTEURS = {
         detail: async () => {
           const page = (await (await lireUrl(j.deepLink)).text()).replace(/<(script|style|nav|header|footer|form|noscript|svg)[\s\S]*?<\/\1>/gi, "");
           const corps = ((page.match(/<main[\s\S]*?<\/main>/i) ?? page.match(/<body[\s\S]*?<\/body>/i) ?? [])[0] ?? "").replace(/<h1[\s\S]*?<\/h1>/i, "");
-          return { html: propreHtml(corps).length > 200 ? corps : "" };
+          const lignes = entites(corps.replace(/<[^>]+>/g, "\n")).split("\n").map(l => l.trim());
+          const lieu = npa ? lignes.map(l => l.match(new RegExp(`^${npa}\\s+(.{2,40})$`))?.[1]).find(Boolean) : undefined;
+          return { html: propreHtml(corps).length > 200 ? corps : "", lieu: lieu || undefined };
         },
       };
     });
