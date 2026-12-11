@@ -87,12 +87,26 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
     return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([v]) => v);
   }, [jobs]);
 
+  // Recherche dans le titre, mais aussi dans le texte de l'annonce : « data »
+  // doit trouver « Digital Analytics Specialist », dont l'annonce parle de
+  // données sans que le titre le dise. Chaque mot tapé doit figurer quelque
+  // part ; les offres dont le titre correspond passent devant.
+  const textes = useMemo(() => new Map(jobs.map(j => [j.id, {
+    titre: sansAccents(`${j.title} ${j.location ?? ""} ${j.contract_type ?? ""}`),
+    corps: sansAccents([j.description, j.missions, j.requirements].filter(Boolean).join(" ")),
+  }])), [jobs]);
   const visibles = useMemo(() => {
-    const q = sansAccents(recherche.trim());
-    return jobs.filter(j =>
-      (!ville || j.location === ville) &&
-      (!q || sansAccents(`${j.title} ${j.location ?? ""} ${j.contract_type ?? ""}`).includes(q)));
-  }, [jobs, recherche, ville]);
+    const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
+    const dansVille = jobs.filter(j => !ville || j.location === ville);
+    if (!mots.length) return dansVille;
+    const parTitre: Offre[] = [], parTexte: Offre[] = [];
+    for (const j of dansVille) {
+      const tx = textes.get(j.id)!;
+      if (mots.every(m => tx.titre.includes(m))) parTitre.push(j);
+      else if (mots.every(m => tx.titre.includes(m) || tx.corps.includes(m))) parTexte.push(j);
+    }
+    return [...parTitre, ...parTexte];
+  }, [jobs, textes, recherche, ville]);
 
   // Affichage progressif : 60 lignes, puis 60 de plus à l'approche du bas.
   // Deux mille lignes d'un coup ralentissaient le téléphone.
@@ -126,16 +140,14 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
             type="search" value={recherche} onChange={e => setRecherche(e.target.value)}
             placeholder={t("fiche.rechercherParmi", { n: total })} aria-label={t("fiche.rechercherOffre")}
           />
+          {recherche && (
+            <button type="button" className="jo-effacer" onClick={() => setRecherche("")} aria-label={t("fiche.effacerRecherche")}>
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
         </label>
 
-        {villes.length > 1 && (
-          <div className="jo-villes" role="group" aria-label={t("fiche.filtrerVille")}>
-            <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => setVille(null)}>{t("fiche.toutes")}</button>
-            {villes.map(v => (
-              <button key={v} type="button" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => setVille(ville === v ? null : v)}>{v}</button>
-            ))}
-          </div>
-        )}
+        {villes.length > 1 && <BandeVilles villes={villes} ville={ville} setVille={setVille} />}
 
         <div className="jo-panneau-liste" aria-busy={etat === "charge"}>
           {etat === "charge" && <p className="jo-etat">{t("fiche.chargementOffres", { n: total })}</p>}
@@ -152,6 +164,90 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
       </div>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * Rangée de villes qui défile de gauche à droite. Au doigt, rien à ajouter.
+ * À la souris, une rangée qui déborde était un cul-de-sac : pas de geste
+ * horizontal, barre de défilement masquée. Sans rien ajouter à l'écran, la
+ * rangée se fond au bord du côté où il reste des villes, se fait glisser au
+ * clic maintenu comme au doigt, et suit la molette.
+ */
+function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: string | null; setVille: (v: string | null) => void }) {
+  const t = useT();
+  const [bande, setBande] = useState<HTMLDivElement | null>(null);
+  const [bords, setBords] = useState({ gauche: false, droite: false });
+  const [glisse, setGlisse] = useState(false);
+
+  useEffect(() => {
+    if (!bande) return;
+    const mesurer = () => {
+      const gauche = bande.scrollLeft > 2;
+      const droite = bande.scrollLeft + bande.clientWidth < bande.scrollWidth - 2;
+      setBords(b => (b.gauche === gauche && b.droite === droite ? b : { gauche, droite }));
+    };
+    // Molette verticale → défilement horizontal, tant que la rangée peut avancer ;
+    // au bout, la molette rend la main à la liste.
+    const molette = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const max = bande.scrollWidth - bande.clientWidth;
+      if (max <= 0 || (e.deltaY < 0 && bande.scrollLeft <= 0) || (e.deltaY > 0 && bande.scrollLeft >= max - 1)) return;
+      e.preventDefault();
+      bande.scrollLeft += e.deltaY;
+    };
+    // Glisser à la souris. Un clic qui a fait glisser la rangée ne choisit pas
+    // de ville : sans cela, lâcher sur une pastille la sélectionnerait.
+    let depart: { x: number; gauche: number } | null = null;
+    let aGlisse = false;
+    const presser = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || bande.scrollWidth <= bande.clientWidth) return;
+      depart = { x: e.clientX, gauche: bande.scrollLeft };
+      aGlisse = false;
+    };
+    const bouger = (e: PointerEvent) => {
+      if (!depart) return;
+      const dx = e.clientX - depart.x;
+      if (!aGlisse && Math.abs(dx) < 5) return;
+      if (!aGlisse) { aGlisse = true; setGlisse(true); bande.setPointerCapture(e.pointerId); }
+      bande.scrollLeft = depart.gauche - dx;
+    };
+    const lacher = () => { depart = null; setGlisse(false); };
+    const clic = (e: MouseEvent) => { if (aGlisse) { e.stopPropagation(); e.preventDefault(); aGlisse = false; } };
+
+    mesurer();
+    bande.addEventListener("scroll", mesurer, { passive: true });
+    bande.addEventListener("wheel", molette, { passive: false });
+    bande.addEventListener("pointerdown", presser);
+    bande.addEventListener("pointermove", bouger);
+    bande.addEventListener("pointerup", lacher);
+    bande.addEventListener("pointercancel", lacher);
+    bande.addEventListener("click", clic, true);
+    const obs = new ResizeObserver(mesurer);
+    obs.observe(bande);
+    return () => {
+      bande.removeEventListener("scroll", mesurer);
+      bande.removeEventListener("wheel", molette);
+      bande.removeEventListener("pointerdown", presser);
+      bande.removeEventListener("pointermove", bouger);
+      bande.removeEventListener("pointerup", lacher);
+      bande.removeEventListener("pointercancel", lacher);
+      bande.removeEventListener("click", clic, true);
+      obs.disconnect();
+    };
+  }, [bande, villes]);
+
+  return (
+    <div
+      ref={setBande}
+      className={`jo-villes${bords.gauche ? " a-gauche" : ""}${bords.droite ? " a-droite" : ""}${glisse ? " glisse" : ""}`}
+      role="group" aria-label={t("fiche.filtrerVille")}
+    >
+      <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => setVille(null)}>{t("fiche.toutes")}</button>
+      {villes.map(v => (
+        <button key={v} type="button" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => setVille(ville === v ? null : v)}>{v}</button>
+      ))}
+    </div>
   );
 }
 
@@ -194,7 +290,23 @@ const STYLES = `
     background: var(--surface2); border: 1px solid var(--border2); border-radius: 12px; color: var(--text-muted);
   }
   .jo-recherche:focus-within { border-color: var(--brand); }
-  .jo-recherche input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font-size: 15px; font-family: inherit; }
+  /* Un seul cadre : celui de l'étiquette. Le champ lui-même n'a ni fond, ni
+     bord, ni halo (les règles globales des champs en posaient un second,
+     arrondi, à l'intérieur), ni la croix bleue du navigateur. */
+  .jo-recherche input {
+    flex: 1; min-width: 0; height: 100%; padding: 0; color: var(--text); font-size: 15px; font-family: inherit;
+    border: none !important; outline: none !important; box-shadow: none !important; background: none !important;
+    border-radius: 0; -webkit-appearance: none; appearance: none;
+  }
+  /* Même spécificité que la règle globale des champs en focus, plus la classe. */
+  .jo-recherche input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus { box-shadow: none !important; border: none !important; }
+  .jo-recherche input::-webkit-search-cancel-button, .jo-recherche input::-webkit-search-decoration { -webkit-appearance: none; display: none; }
+  .jo-effacer {
+    flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text);
+  }
+  .jo-effacer:hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
   .jo-villes { display: flex; gap: 8px; overflow-x: auto; padding: 0 24px 12px; scrollbar-width: none; }
   .jo-villes::-webkit-scrollbar { display: none; }
   .jo-villes button {
@@ -202,6 +314,20 @@ const STYLES = `
     background: var(--surface2); border: 1px solid var(--border2); color: var(--text); cursor: pointer; white-space: nowrap;
   }
   .jo-villes button.actif { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
+  /* Le bord se fond là où il reste des villes : l'indice que la rangée continue,
+     au doigt comme à la souris, sans rien poser par-dessus. */
+  @property --fondu-g { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fondu-d { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  .jo-villes { --fondu-g: 0px; --fondu-d: 0px; transition: --fondu-g .2s, --fondu-d .2s;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent 100%); }
+  .jo-villes.a-gauche { --fondu-g: 56px; }
+  .jo-villes.a-droite { --fondu-d: 56px; }
+  @media (hover: hover) and (pointer: fine) {
+    .jo-villes.a-gauche, .jo-villes.a-droite { cursor: grab; }
+    .jo-villes.glisse { cursor: grabbing; user-select: none; }
+    .jo-villes.glisse button { cursor: grabbing; pointer-events: none; }
+  }
   .jo-panneau-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; border-top: 1px solid var(--border); }
   .jo-panneau-liste .jo-liste { margin-bottom: 0; }
   .jo-etat { font-size: 13.5px; color: var(--text-muted); padding: 12px 0 4px; margin: 0; }
