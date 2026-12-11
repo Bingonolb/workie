@@ -231,7 +231,14 @@
     "metaTitreSuisse": "{nom}: Jobs in der Schweiz, {metier}",
     "metaSurWorkie": "{nom} auf Workie",
     "metaIntrouvable": "Unternehmen nicht gefunden",
-    "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe."
+    "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe.",
+    "parVille": "Orte",
+    "parMetier": "Berufe",
+    "filtrerMetier": "Nach Beruf filtern",
+    "plusMetiers": "+{n} Berufe",
+    "voirTousMetiers": "Alle Berufe anzeigen",
+    "tous": "Alle",
+    "trierPar": "Stellen sortieren nach"
   },
   "swipe": {
     "voirResume": "Zusammenfassung ansehen",
@@ -1502,5 +1509,21 @@
     "decouvrirTexte": "Arbeitsklima, Löhne und Bewertungen von Mitarbeitenden: Machen Sie sich ein Bild vom Arbeitgeber, bevor Sie sich bewerben.",
     "suisse": "Schweiz",
     "source": "Stelle von {nom} auf der offiziellen Website veröffentlicht."
+  },
+  "metiers": {
+    "logistique": "Logistik",
+    "vente": "Verkauf",
+    "informatique": "Informatik",
+    "finance": "Finanzen",
+    "administration": "Administration",
+    "marketing": "Marketing",
+    "technique": "Technik",
+    "construction": "Bau",
+    "sante": "Gesundheit & Soziales",
+    "hotellerie": "Gastronomie",
+    "enseignement": "Bildung",
+    "droit": "Recht",
+    "securite": "Sicherheit",
+    "autres": "Weitere Berufe"
   }
 }

@@ -231,7 +231,14 @@
     "metaTitreSuisse": "{nom} : emploi en Suisse, {metier}",
     "metaSurWorkie": "{nom} sur Workie",
     "metaIntrouvable": "Entreprise introuvable",
-    "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines."
+    "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines.",
+    "parVille": "Villes",
+    "parMetier": "Métiers",
+    "filtrerMetier": "Filtrer par métier",
+    "plusMetiers": "+{n} métiers",
+    "voirTousMetiers": "Voir tous les métiers",
+    "tous": "Tous",
+    "trierPar": "Trier les offres par"
   },
   "swipe": {
     "voirResume": "Voir le résumé",
@@ -1502,5 +1509,21 @@
     "decouvrirTexte": "Ambiance, salaires et avis des employés : faites-vous une idée de l'employeur avant de postuler.",
     "suisse": "Suisse",
     "source": "Offre publiée par {nom} sur son site officiel."
+  },
+  "metiers": {
+    "logistique": "Logistique",
+    "vente": "Vente",
+    "informatique": "Informatique",
+    "finance": "Finance",
+    "administration": "Administration",
+    "marketing": "Marketing",
+    "technique": "Technique",
+    "construction": "Construction",
+    "sante": "Santé & social",
+    "hotellerie": "Hôtellerie",
+    "enseignement": "Enseignement",
+    "droit": "Droit",
+    "securite": "Sécurité",
+    "autres": "Autres métiers"
   }
 }

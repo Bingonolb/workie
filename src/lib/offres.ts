@@ -19,4 +19,6 @@ export { nomLangue } from "@/lib/langues";
  * (colonne `langue`) pour le filtre d'Explorer.
  */
 export { langueOffre } from "./synchroOffres/regles.mjs";
+/** Métier d'une offre (famille de postes), même règle que la synchronisation. */
+export { metierOffre, METIERS } from "./synchroOffres/metiers.mjs";
 export const ORDRE_LANGUES = ["fr", "de", "en", "it"] as const;

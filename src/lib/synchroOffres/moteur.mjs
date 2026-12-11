@@ -18,6 +18,7 @@ import { StringDecoder } from "node:string_decoder";
 import http from "node:http";
 import https from "node:https";
 import zlib from "node:zlib";
+import { metierOffre } from "./metiers.mjs";
 import { langueOffre, phrasesCommunes, lieuEnSuisse, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, offre } from "./regles.mjs";
 
 // Base et options de la passe en cours (une passe à la fois par processus).
@@ -1347,7 +1348,7 @@ const LECTEURS = {
 };
 
 // ─── Synchronisation d'une entreprise ────────────────────────────────
-const CHAMPS = ["langue", "title", "location", "contract_type", "taux_min", "taux_max", "apply_url"];
+const CHAMPS = ["langue", "metier", "title", "location", "contract_type", "taux_min", "taux_max", "apply_url"];
 async function synchroniser(src, essai) {
   const { company_id, outil, params } = src;
   const entreprise = src.companies.name;
@@ -1461,6 +1462,8 @@ async function synchroniser(src, essai) {
     if (!detailLu && ex?.description && !o.description) o.description = ex.description;
     // Langue de l'annonce, pour le filtre d'Explorer.
     o.langue = langueOffre(o.title, o.description ?? ex?.description ?? "");
+    // Métier (famille de postes), pour le tri par métier du panneau des offres et d'Explorer.
+    o.metier = metierOffre(o.title, o.description ?? ex?.description ?? "");
     bilan.lues++;
     parRef.delete(o.source_ref);
     if (!ex) {

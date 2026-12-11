@@ -53,6 +53,7 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   const t = useT();
   const [recherche, setRecherche] = useState("");
   const [ville, setVille] = useState<string | null>(null);
+  const [metier, setMetier] = useState<string | null>(null);
   const [jobs, setJobs] = useState<Offre[]>(() => memoire.get(companyId) ?? apercu);
   const [etat, setEtat] = useState<"charge" | "pret" | "erreur">(() => memoire.has(companyId) ? "pret" : "charge");
   useVerrouDefilement(true);
@@ -80,12 +81,45 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
     return () => document.removeEventListener("keydown", onKey);
   }, [fermer]);
 
-  // Les villes les plus représentées, pour filtrer d'un geste.
+  // Deux façons de trier, comme sur les grands sites d'emploi : par métier
+  // (ce que fera la personne) et par ville. Elles se combinent, et chaque
+  // rangée ne propose que ce qui existe avec le choix de l'autre : à Berne,
+  // pas de pastille « Droit » s'il n'y a aucune offre de juriste à Berne.
   const villes = useMemo(() => {
     const n = new Map<string, number>();
-    for (const j of jobs) if (j.location) n.set(j.location, (n.get(j.location) ?? 0) + 1);
-    return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([v]) => v);
+    for (const j of jobs) if (j.location && (!metier || j.metier === metier)) n.set(j.location, (n.get(j.location) ?? 0) + 1);
+    const liste = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([v, nb]) => ({ cle: v, libelle: v, n: nb }));
+    if (ville && !liste.some(v => v.cle === ville)) liste.unshift({ cle: ville, libelle: ville, n: n.get(ville) ?? 0 });
+    return liste;
+  }, [jobs, metier, ville]);
+  const metiers = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const j of jobs) if (j.metier && (!ville || j.location === ville)) n.set(j.metier, (n.get(j.metier) ?? 0) + 1);
+    // Les plus fournis d'abord ; « Autres métiers » toujours au bout.
+    return [...n.entries()]
+      .sort((a, b) => (a[0] === "autres" ? 1 : 0) - (b[0] === "autres" ? 1 : 0) || b[1] - a[1])
+      .map(([m, nb]) => ({ cle: m, libelle: t(`metiers.${m}` as Parameters<typeof t>[0]), n: nb }));
+  }, [jobs, ville, t]);
+  // Le tri par métier n'a de sens que si l'entreprise recrute dans plusieurs
+  // métiers : une boulangerie qui ne cherche que des boulangers n'en a pas besoin.
+  const avecMetiers = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const j of jobs) if (j.metier && j.metier !== "autres") n.set(j.metier, (n.get(j.metier) ?? 0) + 1);
+    return [...n.values()].filter(x => x >= 2).length >= 2;
   }, [jobs]);
+  const avecVilles = villes.length > 1;
+  const [onglet, setOnglet] = useState<"metiers" | "villes">("metiers");
+  const vue = avecMetiers && (onglet === "metiers" || !avecVilles) ? "metiers" : avecVilles ? "villes" : null;
+  // Choisir une ville où le métier choisi n'existe pas (ou l'inverse) ne doit
+  // pas mener à une liste vide : le choix devenu impossible est retiré.
+  const choisirVille = (v: string | null) => {
+    setVille(v);
+    if (v && metier && !jobs.some(j => j.location === v && j.metier === metier)) setMetier(null);
+  };
+  const choisirMetier = (m: string | null) => {
+    setMetier(m);
+    if (m && ville && !jobs.some(j => j.location === ville && j.metier === m)) setVille(null);
+  };
 
   // Recherche dans le titre, mais aussi dans le texte de l'annonce : « data »
   // doit trouver « Digital Analytics Specialist », dont l'annonce parle de
@@ -97,7 +131,7 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   }])), [jobs]);
   const visibles = useMemo(() => {
     const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
-    const dansVille = jobs.filter(j => !ville || j.location === ville);
+    const dansVille = jobs.filter(j => (!ville || j.location === ville) && (!metier || j.metier === metier));
     if (!mots.length) return dansVille;
     const parTitre: Offre[] = [], parTexte: Offre[] = [];
     for (const j of dansVille) {
@@ -106,14 +140,14 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
       else if (mots.every(m => tx.titre.includes(m) || tx.corps.includes(m))) parTexte.push(j);
     }
     return [...parTitre, ...parTexte];
-  }, [jobs, textes, recherche, ville]);
+  }, [jobs, textes, recherche, ville, metier]);
 
   // Affichage progressif : 60 lignes, puis 60 de plus à l'approche du bas.
   // Deux mille lignes d'un coup ralentissaient le téléphone.
   const [montrees, setMontrees] = useState(PAR_TRANCHE);
   const [repere, setRepere] = useState<HTMLDivElement | null>(null);
   // Nouvelle recherche ou nouvelle ville : on repart du haut de la liste.
-  const cle = `${recherche}|${ville}`;
+  const cle = `${recherche}|${ville}|${metier}`;
   const [cleVue, setCleVue] = useState(cle);
   if (cle !== cleVue) { setCleVue(cle); setMontrees(PAR_TRANCHE); }
   useEffect(() => {
@@ -147,7 +181,32 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
           )}
         </label>
 
-        {villes.length > 1 && <BandeVilles villes={villes} ville={ville} setVille={setVille} />}
+        {avecMetiers && avecVilles && (
+          <div className="jo-onglets" role="tablist" aria-label={t("fiche.trierPar")}>
+            {(["metiers", "villes"] as const).map(o => {
+              // L'onglet caché rappelle ce qui y est choisi : « Villes · Bern ».
+              const choix = o === "metiers" ? (metier ? t(`metiers.${metier}` as Parameters<typeof t>[0]) : null) : ville;
+              return (
+                <button key={o} type="button" role="tab" aria-selected={vue === o} onClick={() => setOnglet(o)}>
+                  {t(o === "metiers" ? "fiche.parMetier" : "fiche.parVille")}
+                  {choix && vue !== o && <span className="jo-onglet-choix">{choix}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {vue === "metiers" && (
+          <BandeFiltres
+            key="metiers" elements={metiers} actif={metier} choisir={choisirMetier}
+            tous={t("fiche.tous")} aria={t("fiche.filtrerMetier")} voirTout={t("fiche.voirTousMetiers")} plus={n => t("fiche.plusMetiers", { n })}
+          />
+        )}
+        {vue === "villes" && (
+          <BandeFiltres
+            key="villes" elements={villes} actif={ville} choisir={choisirVille}
+            tous={t("fiche.toutes")} aria={t("fiche.filtrerVille")} voirTout={t("fiche.voirToutesVilles")} plus={n => t("fiche.plusVilles", { n })}
+          />
+        )}
 
         <div className="jo-panneau-liste" aria-busy={etat === "charge"}>
           {etat === "charge" && <p className="jo-etat">{t("fiche.chargementOffres", { n: total })}</p>}
@@ -167,8 +226,10 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   );
 }
 
+type Element = { cle: string; libelle: string; n?: number };
+
 /**
- * Rangée de villes qui défile de gauche à droite.
+ * Rangée de pastilles (métiers ou villes) qui défile de gauche à droite.
  *
  * Tout le monde ne devine pas qu'une rangée coupée au bord se fait défiler.
  * Deux indices, sans flèches posées par-dessus :
@@ -178,7 +239,10 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
  * À la souris, la rangée se fait aussi glisser au clic maintenu et suit la
  * molette ; au doigt, elle se balaie.
  */
-function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: string | null; setVille: (v: string | null) => void }) {
+function BandeFiltres({ elements, actif: ville, choisir: setVille, tous, aria, voirTout, plus }: {
+  elements: Element[]; actif: string | null; choisir: (v: string | null) => void;
+  tous: string; aria: string; voirTout: string; plus: (n: number) => string;
+}) {
   const t = useT();
   const [bande, setBande] = useState<HTMLDivElement | null>(null);
   const [bords, setBords] = useState({ gauche: false, droite: false, caches: 0 });
@@ -243,7 +307,7 @@ function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: str
       bande.removeEventListener("click", clic, true);
       obs.disconnect();
     };
-  }, [bande, villes, deplie]);
+  }, [bande, elements, deplie]);
 
   // Choisir une ville referme la liste dépliée : elle ne doit pas rester
   // entre l'utilisateur et les offres. La ville choisie est alors amenée
@@ -255,7 +319,7 @@ function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: str
     if (!actif) return;
     const marge = 48;
     if (actif.offsetLeft < bande.scrollLeft + marge) bande.scrollTo({ left: Math.max(0, actif.offsetLeft - marge), behavior: "smooth" });
-    else if (actif.offsetLeft + actif.offsetWidth > bande.scrollLeft + bande.clientWidth - 160) bande.scrollTo({ left: actif.offsetLeft + actif.offsetWidth - bande.clientWidth + 160, behavior: "smooth" });
+    else if (actif.offsetLeft + actif.offsetWidth > bande.scrollLeft + bande.clientWidth - 210) bande.scrollTo({ left: actif.offsetLeft + actif.offsetWidth - bande.clientWidth + 210, behavior: "smooth" });
   }, [bande, deplie, ville]);
 
   const montrerSuite = bords.caches > 0 && !deplie;
@@ -264,19 +328,21 @@ function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: str
       <div
         ref={setBande}
         className={deplie ? "jo-villes deplie" : `jo-villes${bords.gauche ? " a-gauche" : ""}${montrerSuite ? " a-suite" : bords.droite ? " a-droite" : ""}${glisse ? " glisse" : ""}`}
-        role="group" aria-label={t("fiche.filtrerVille")}
+        role="group" aria-label={aria}
       >
-        <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => choisir(null)}>{t("fiche.toutes")}</button>
-        {villes.map(v => (
-          <button key={v} type="button" data-ville="" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => choisir(ville === v ? null : v)}>{v}</button>
+        <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => choisir(null)}>{tous}</button>
+        {elements.map(({ cle: v, libelle, n }) => (
+          <button key={v} type="button" data-ville="" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => choisir(ville === v ? null : v)}>
+            {libelle}{n !== undefined && <span className="jo-n">{n}</span>}
+          </button>
         ))}
         {deplie && (
           <button type="button" className="jo-villes-plus" onClick={() => setDeplie(false)}>{t("fiche.reduireVilles")}</button>
         )}
       </div>
       {montrerSuite && (
-        <button type="button" className="jo-villes-plus jo-villes-suite" onClick={() => setDeplie(true)} aria-label={t("fiche.voirToutesVilles")}>
-          {t("fiche.plusVilles", { n: bords.caches })}
+        <button type="button" className="jo-villes-plus jo-villes-suite" onClick={() => setDeplie(true)} aria-label={voirTout}>
+          {plus(bords.caches)}
         </button>
       )}
     </div>
@@ -346,6 +412,23 @@ const STYLES = `
     background: var(--surface2); border: 1px solid var(--border2); color: var(--text); cursor: pointer; white-space: nowrap;
   }
   .jo-villes button.actif { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
+  /* Nombre d'offres, discret : il renseigne sans faire une pastille de plus. */
+  .jo-n { margin-left: 7px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  .jo-villes button.actif .jo-n { color: inherit; opacity: .7; }
+  /* Métiers | Villes : un seul interrupteur, une seule rangée visible à la fois. */
+  .jo-onglets {
+    display: flex; gap: 2px; padding: 3px; margin: 0 24px 10px; width: fit-content; max-width: calc(100% - 48px);
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 999px;
+  }
+  .jo-onglets button {
+    display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; padding: 0 14px; border-radius: 999px;
+    border: none; background: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 650;
+    color: var(--text-muted); white-space: nowrap; transition: background .15s, color .15s;
+  }
+  .jo-onglets button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .jo-onglets button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .jo-onglet-choix { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
+  .jo-onglet-choix::before { content: "· "; color: var(--text-muted); }
   /* Le bord se fond là où il reste des villes : l'indice que la rangée continue. */
   @property --fondu-g { syntax: "<length>"; inherits: false; initial-value: 0px; }
   @property --fondu-d { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -390,6 +473,8 @@ const STYLES = `
     .jo-recherche { margin: 0 20px 12px; }
     .jo-recherche input { font-size: 16px; }
     .jo-villes { padding: 0 20px 12px; }
+    .jo-onglets { margin: 0 20px 10px; max-width: calc(100% - 40px); }
+    .jo-onglets button { height: 36px; }
     .jo-panneau-liste { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); }
     .jo-fermer { width: 44px; height: 44px; }
   }
