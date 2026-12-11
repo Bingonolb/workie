@@ -84,7 +84,7 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   const villes = useMemo(() => {
     const n = new Map<string, number>();
     for (const j of jobs) if (j.location) n.set(j.location, (n.get(j.location) ?? 0) + 1);
-    return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([v]) => v);
+    return [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([v]) => v);
   }, [jobs]);
 
   // Recherche dans le titre, mais aussi dans le texte de l'annonce : « data »
@@ -168,24 +168,32 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
 }
 
 /**
- * Rangée de villes qui défile de gauche à droite. Au doigt, rien à ajouter.
- * À la souris, une rangée qui déborde était un cul-de-sac : pas de geste
- * horizontal, barre de défilement masquée. Sans rien ajouter à l'écran, la
- * rangée se fond au bord du côté où il reste des villes, se fait glisser au
- * clic maintenu comme au doigt, et suit la molette.
+ * Rangée de villes qui défile de gauche à droite.
+ *
+ * Tout le monde ne devine pas qu'une rangée coupée au bord se fait défiler.
+ * Deux indices, sans flèches posées par-dessus :
+ *  - le bord se fond du côté où il reste des villes ;
+ *  - au bout, une pastille « +3 villes » déplie toutes les villes sur
+ *    plusieurs lignes : on y accède d'un clic, sans savoir défiler.
+ * À la souris, la rangée se fait aussi glisser au clic maintenu et suit la
+ * molette ; au doigt, elle se balaie.
  */
 function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: string | null; setVille: (v: string | null) => void }) {
   const t = useT();
   const [bande, setBande] = useState<HTMLDivElement | null>(null);
-  const [bords, setBords] = useState({ gauche: false, droite: false });
+  const [bords, setBords] = useState({ gauche: false, droite: false, caches: 0 });
   const [glisse, setGlisse] = useState(false);
+  const [deplie, setDeplie] = useState(false);
 
   useEffect(() => {
-    if (!bande) return;
+    if (!bande || deplie) return;
     const mesurer = () => {
+      const fin = bande.scrollLeft + bande.clientWidth;
       const gauche = bande.scrollLeft > 2;
-      const droite = bande.scrollLeft + bande.clientWidth < bande.scrollWidth - 2;
-      setBords(b => (b.gauche === gauche && b.droite === droite ? b : { gauche, droite }));
+      const droite = fin < bande.scrollWidth - 2;
+      // Villes qui ne sont pas entièrement visibles à droite.
+      const caches = droite ? [...bande.querySelectorAll<HTMLElement>("[data-ville]")].filter(b => b.offsetLeft + b.offsetWidth > fin - 1).length : 0;
+      setBords(b => (b.gauche === gauche && b.droite === droite && b.caches === caches ? b : { gauche, droite, caches }));
     };
     // Molette verticale → défilement horizontal, tant que la rangée peut avancer ;
     // au bout, la molette rend la main à la liste.
@@ -235,18 +243,29 @@ function BandeVilles({ villes, ville, setVille }: { villes: string[]; ville: str
       bande.removeEventListener("click", clic, true);
       obs.disconnect();
     };
-  }, [bande, villes]);
+  }, [bande, villes, deplie]);
 
+  const montrerSuite = bords.caches > 0 && !deplie;
   return (
-    <div
-      ref={setBande}
-      className={`jo-villes${bords.gauche ? " a-gauche" : ""}${bords.droite ? " a-droite" : ""}${glisse ? " glisse" : ""}`}
-      role="group" aria-label={t("fiche.filtrerVille")}
-    >
-      <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => setVille(null)}>{t("fiche.toutes")}</button>
-      {villes.map(v => (
-        <button key={v} type="button" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => setVille(ville === v ? null : v)}>{v}</button>
-      ))}
+    <div className="jo-villes-cadre">
+      <div
+        ref={setBande}
+        className={deplie ? "jo-villes deplie" : `jo-villes${bords.gauche ? " a-gauche" : ""}${montrerSuite ? " a-suite" : bords.droite ? " a-droite" : ""}${glisse ? " glisse" : ""}`}
+        role="group" aria-label={t("fiche.filtrerVille")}
+      >
+        <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => setVille(null)}>{t("fiche.toutes")}</button>
+        {villes.map(v => (
+          <button key={v} type="button" data-ville="" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => setVille(ville === v ? null : v)}>{v}</button>
+        ))}
+        {deplie && (
+          <button type="button" className="jo-villes-plus" onClick={() => setDeplie(false)}>{t("fiche.reduireVilles")}</button>
+        )}
+      </div>
+      {montrerSuite && (
+        <button type="button" className="jo-villes-plus jo-villes-suite" onClick={() => setDeplie(true)} aria-label={t("fiche.voirToutesVilles")}>
+          {t("fiche.plusVilles", { n: bords.caches })}
+        </button>
+      )}
     </div>
   );
 }
@@ -314,20 +333,35 @@ const STYLES = `
     background: var(--surface2); border: 1px solid var(--border2); color: var(--text); cursor: pointer; white-space: nowrap;
   }
   .jo-villes button.actif { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
-  /* Le bord se fond là où il reste des villes : l'indice que la rangée continue,
-     au doigt comme à la souris, sans rien poser par-dessus. */
+  /* Le bord se fond là où il reste des villes : l'indice que la rangée continue. */
   @property --fondu-g { syntax: "<length>"; inherits: false; initial-value: 0px; }
   @property --fondu-d { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  .jo-villes { --fondu-g: 0px; --fondu-d: 0px; transition: --fondu-g .2s, --fondu-d .2s;
+  .jo-villes-cadre { position: relative; }
+  .jo-villes { position: relative; --fondu-g: 0px; --fondu-d: 0px; transition: --fondu-g .2s, --fondu-d .2s;
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent 100%);
     mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent 100%); }
   .jo-villes.a-gauche { --fondu-g: 56px; }
   .jo-villes.a-droite { --fondu-d: 56px; }
+  /* Avec la pastille « +3 villes » posée au bout, le fondu s'arrête juste avant elle. */
+  .jo-villes.a-suite {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - 200px), transparent calc(100% - 140px));
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - 200px), transparent calc(100% - 140px));
+  }
+  .jo-villes.deplie { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .jo-villes button:focus-visible { outline-offset: 2px; border-radius: 999px; }
+  .jo-villes-plus {
+    flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 650; font-family: inherit;
+    white-space: nowrap; cursor: pointer;
+    background: var(--surface); color: var(--text); border: 1px dashed color-mix(in srgb, var(--text) 35%, transparent);
+  }
+  .jo-villes-plus:hover { border-style: solid; background: var(--surface2); }
+  .jo-villes-suite { position: absolute; top: 0; right: 24px; }
   @media (hover: hover) and (pointer: fine) {
-    .jo-villes.a-gauche, .jo-villes.a-droite { cursor: grab; }
+    .jo-villes.a-gauche, .jo-villes.a-droite, .jo-villes.a-suite { cursor: grab; }
     .jo-villes.glisse { cursor: grabbing; user-select: none; }
     .jo-villes.glisse button { cursor: grabbing; pointer-events: none; }
   }
+  @media (max-width: 640px) { .jo-villes-suite { right: 20px; } }
   .jo-panneau-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; border-top: 1px solid var(--border); }
   .jo-panneau-liste .jo-liste { margin-bottom: 0; }
   .jo-etat { font-size: 13.5px; color: var(--text-muted); padding: 12px 0 4px; margin: 0; }
