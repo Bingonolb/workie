@@ -205,10 +205,6 @@
     "rechercherParmi": "In {n} Stellen suchen",
     "rechercherOffre": "Stelle suchen",
     "effacerRecherche": "Suche löschen",
-    "filtrerVille": "Nach Ort filtern",
-    "plusVilles": "+{n} Orte",
-    "reduireVilles": "Weniger",
-    "voirToutesVilles": "Alle Orte anzeigen",
     "toutes": "Alle",
     "chargementOffres": "{n} Stellen werden geladen…",
     "erreurOffres": "Die weiteren Stellen konnten nicht geladen werden. Schliessen und erneut öffnen, um es nochmals zu versuchen.",
@@ -233,14 +229,9 @@
     "metaSurWorkie": "{nom} auf Workie",
     "metaIntrouvable": "Unternehmen nicht gefunden",
     "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe.",
-    "surTotal": "von {n}",
-    "parVille": "Orte",
-    "parMetier": "Berufe",
-    "filtrerMetier": "Nach Beruf filtern",
-    "plusMetiers": "+{n} Berufe",
-    "voirTousMetiers": "Alle Berufe anzeigen",
-    "tous": "Alle",
-    "trierPar": "Stellen sortieren nach"
+    "tousMetiers": "Alle Berufe",
+    "toutesVilles": "Alle Orte",
+    "surTotal": "von {n}"
   },
   "swipe": {
     "voirResume": "Zusammenfassung ansehen",

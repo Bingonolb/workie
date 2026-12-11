@@ -205,10 +205,6 @@
     "rechercherParmi": "Rechercher parmi {n} offres",
     "rechercherOffre": "Rechercher une offre",
     "effacerRecherche": "Effacer la recherche",
-    "filtrerVille": "Filtrer par ville",
-    "plusVilles": "+{n} villes",
-    "reduireVilles": "Réduire",
-    "voirToutesVilles": "Voir toutes les villes",
     "toutes": "Toutes",
     "chargementOffres": "Chargement des {n} offres…",
     "erreurOffres": "Les autres offres n'ont pas pu être chargées. Fermez puis rouvrez pour réessayer.",
@@ -233,14 +229,9 @@
     "metaSurWorkie": "{nom} sur Workie",
     "metaIntrouvable": "Entreprise introuvable",
     "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines.",
-    "surTotal": "sur {n}",
-    "parVille": "Villes",
-    "parMetier": "Métiers",
-    "filtrerMetier": "Filtrer par métier",
-    "plusMetiers": "+{n} métiers",
-    "voirTousMetiers": "Voir tous les métiers",
-    "tous": "Tous",
-    "trierPar": "Trier les offres par"
+    "tousMetiers": "Tous les métiers",
+    "toutesVilles": "Toutes les villes",
+    "surTotal": "sur {n}"
   },
   "swipe": {
     "voirResume": "Voir le résumé",

@@ -4,7 +4,7 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Search, X } from "lucide-react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 
@@ -88,7 +88,7 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   const villes = useMemo(() => {
     const n = new Map<string, number>();
     for (const j of jobs) if (j.location && (!metier || j.metier === metier)) n.set(j.location, (n.get(j.location) ?? 0) + 1);
-    const liste = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([v, nb]) => ({ cle: v, libelle: v, n: nb }));
+    const liste = [...n.entries()].sort((a, b) => b[1] - a[1]).map(([v, nb]) => ({ cle: v, libelle: v, n: nb }));
     if (ville && !liste.some(v => v.cle === ville)) liste.unshift({ cle: ville, libelle: ville, n: n.get(ville) ?? 0 });
     return liste;
   }, [jobs, metier, ville]);
@@ -108,8 +108,6 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
     return [...n.values()].filter(x => x >= 2).length >= 2;
   }, [jobs]);
   const avecVilles = villes.length > 1;
-  const [onglet, setOnglet] = useState<"metiers" | "villes">("metiers");
-  const vue = avecMetiers && (onglet === "metiers" || !avecVilles) ? "metiers" : avecVilles ? "villes" : null;
   // Choisir une ville où le métier choisi n'existe pas (ou l'inverse) ne doit
   // pas mener à une liste vide : le choix devenu impossible est retiré.
   const choisirVille = (v: string | null) => {
@@ -187,31 +185,22 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
           )}
         </label>
 
-        {avecMetiers && avecVilles && (
-          <div className="jo-onglets" role="tablist" aria-label={t("fiche.trierPar")}>
-            {(["metiers", "villes"] as const).map(o => {
-              // L'onglet caché rappelle ce qui y est choisi : « Villes · Bern ».
-              const choix = o === "metiers" ? (metier ? t(`metiers.${metier}` as Parameters<typeof t>[0]) : null) : ville;
-              return (
-                <button key={o} type="button" role="tab" aria-selected={vue === o} onClick={() => setOnglet(o)}>
-                  {t(o === "metiers" ? "fiche.parMetier" : "fiche.parVille")}
-                  {choix && vue !== o && <span className="jo-onglet-choix">{choix}</span>}
-                </button>
-              );
-            })}
+        {/* Deux menus, une ligne : « Tous les métiers », « Toutes les villes ».
+            Le choix s'affiche à la place du libellé ; la liste complète,
+            avec le nombre d'offres, ne s'ouvre que sur demande. */}
+        {(avecMetiers || avecVilles) && (
+          <div className="jo-choix">
+            {avecMetiers && (
+              <MenuFiltre
+                tous={t("fiche.tousMetiers")} elements={metiers} actif={metier} choisir={choisirMetier}
+              />
+            )}
+            {avecVilles && (
+              <MenuFiltre
+                tous={t("fiche.toutesVilles")} elements={villes} actif={ville} choisir={choisirVille} droite={avecMetiers}
+              />
+            )}
           </div>
-        )}
-        {vue === "metiers" && (
-          <BandeFiltres
-            key="metiers" elements={metiers} actif={metier} choisir={choisirMetier}
-            tous={t("fiche.tous")} aria={t("fiche.filtrerMetier")} voirTout={t("fiche.voirTousMetiers")} plus={n => t("fiche.plusMetiers", { n })}
-          />
-        )}
-        {vue === "villes" && (
-          <BandeFiltres
-            key="villes" elements={villes} actif={ville} choisir={choisirVille}
-            tous={t("fiche.toutes")} aria={t("fiche.filtrerVille")} voirTout={t("fiche.voirToutesVilles")} plus={n => t("fiche.plusVilles", { n })}
-          />
         )}
 
         <div className="jo-panneau-liste" aria-busy={etat === "charge"}>
@@ -235,121 +224,49 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
 type Element = { cle: string; libelle: string; n?: number };
 
 /**
- * Rangée de pastilles (métiers ou villes) qui défile de gauche à droite.
- *
- * Tout le monde ne devine pas qu'une rangée coupée au bord se fait défiler.
- * Deux indices, sans flèches posées par-dessus :
- *  - le bord se fond du côté où il reste des villes ;
- *  - au bout, une pastille « +3 villes » déplie toutes les villes sur
- *    plusieurs lignes : on y accède d'un clic, sans savoir défiler.
- * À la souris, la rangée se fait aussi glisser au clic maintenu et suit la
- * molette ; au doigt, elle se balaie.
+ * Un filtre en menu déroulant : un bouton calme qui dit ce qui est choisi
+ * (« Tous les métiers », ou « Vente »), et la liste complète, avec le
+ * nombre d'offres, seulement quand on la demande. Rien qui défile ni ne
+ * clignote en permanence au-dessus des offres.
  */
-function BandeFiltres({ elements, actif: ville, choisir: setVille, tous, aria, voirTout, plus }: {
-  elements: Element[]; actif: string | null; choisir: (v: string | null) => void;
-  tous: string; aria: string; voirTout: string; plus: (n: number) => string;
+function MenuFiltre({ tous, elements, actif, choisir, droite = false }: {
+  tous: string; elements: Element[]; actif: string | null; choisir: (v: string | null) => void; droite?: boolean;
 }) {
-  const t = useT();
-  const [bande, setBande] = useState<HTMLDivElement | null>(null);
-  const [bords, setBords] = useState({ gauche: false, droite: false, caches: 0 });
-  const [glisse, setGlisse] = useState(false);
-  const [deplie, setDeplie] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
+  const [cadre, setCadre] = useState<HTMLDivElement | null>(null);
+  const libelleActif = elements.find(e => e.cle === actif)?.libelle ?? actif;
 
   useEffect(() => {
-    if (!bande || deplie) return;
-    const mesurer = () => {
-      const fin = bande.scrollLeft + bande.clientWidth;
-      const gauche = bande.scrollLeft > 2;
-      const droite = fin < bande.scrollWidth - 2;
-      // Villes qui ne sont pas entièrement visibles à droite.
-      const caches = droite ? [...bande.querySelectorAll<HTMLElement>("[data-ville]")].filter(b => b.offsetLeft + b.offsetWidth > fin - 1).length : 0;
-      setBords(b => (b.gauche === gauche && b.droite === droite && b.caches === caches ? b : { gauche, droite, caches }));
-    };
-    // Molette verticale → défilement horizontal, tant que la rangée peut avancer ;
-    // au bout, la molette rend la main à la liste.
-    const molette = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-      const max = bande.scrollWidth - bande.clientWidth;
-      if (max <= 0 || (e.deltaY < 0 && bande.scrollLeft <= 0) || (e.deltaY > 0 && bande.scrollLeft >= max - 1)) return;
-      e.preventDefault();
-      bande.scrollLeft += e.deltaY;
-    };
-    // Glisser à la souris. Un clic qui a fait glisser la rangée ne choisit pas
-    // de ville : sans cela, lâcher sur une pastille la sélectionnerait.
-    let depart: { x: number; gauche: number } | null = null;
-    let aGlisse = false;
-    const presser = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse" || e.button !== 0 || bande.scrollWidth <= bande.clientWidth) return;
-      depart = { x: e.clientX, gauche: bande.scrollLeft };
-      aGlisse = false;
-    };
-    const bouger = (e: PointerEvent) => {
-      if (!depart) return;
-      const dx = e.clientX - depart.x;
-      if (!aGlisse && Math.abs(dx) < 5) return;
-      if (!aGlisse) { aGlisse = true; setGlisse(true); bande.setPointerCapture(e.pointerId); }
-      bande.scrollLeft = depart.gauche - dx;
-    };
-    const lacher = () => { depart = null; setGlisse(false); };
-    const clic = (e: MouseEvent) => { if (aGlisse) { e.stopPropagation(); e.preventDefault(); aGlisse = false; } };
+    if (!ouvert || !cadre) return;
+    const dehors = (e: PointerEvent) => { if (!cadre.contains(e.target as Node)) setOuvert(false); };
+    // Échap ferme le menu seulement, pas le panneau des offres derrière.
+    const touche = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOuvert(false); } };
+    document.addEventListener("pointerdown", dehors);
+    document.addEventListener("keydown", touche, true);
+    cadre.querySelector<HTMLElement>("[aria-selected=\"true\"]")?.scrollIntoView({ block: "nearest" });
+    return () => { document.removeEventListener("pointerdown", dehors); document.removeEventListener("keydown", touche, true); };
+  }, [ouvert, cadre]);
 
-    mesurer();
-    bande.addEventListener("scroll", mesurer, { passive: true });
-    bande.addEventListener("wheel", molette, { passive: false });
-    bande.addEventListener("pointerdown", presser);
-    bande.addEventListener("pointermove", bouger);
-    bande.addEventListener("pointerup", lacher);
-    bande.addEventListener("pointercancel", lacher);
-    bande.addEventListener("click", clic, true);
-    const obs = new ResizeObserver(mesurer);
-    obs.observe(bande);
-    return () => {
-      bande.removeEventListener("scroll", mesurer);
-      bande.removeEventListener("wheel", molette);
-      bande.removeEventListener("pointerdown", presser);
-      bande.removeEventListener("pointermove", bouger);
-      bande.removeEventListener("pointerup", lacher);
-      bande.removeEventListener("pointercancel", lacher);
-      bande.removeEventListener("click", clic, true);
-      obs.disconnect();
-    };
-  }, [bande, elements, deplie]);
-
-  // Choisir une ville referme la liste dépliée : elle ne doit pas rester
-  // entre l'utilisateur et les offres. La ville choisie est alors amenée
-  // dans la partie visible de la rangée.
-  const choisir = (v: string | null) => { setVille(v); setDeplie(false); };
-  useEffect(() => {
-    if (!bande || deplie) return;
-    const actif = bande.querySelector<HTMLElement>("button.actif");
-    if (!actif) return;
-    const marge = 48;
-    if (actif.offsetLeft < bande.scrollLeft + marge) bande.scrollTo({ left: Math.max(0, actif.offsetLeft - marge), behavior: "smooth" });
-    else if (actif.offsetLeft + actif.offsetWidth > bande.scrollLeft + bande.clientWidth - 210) bande.scrollTo({ left: actif.offsetLeft + actif.offsetWidth - bande.clientWidth + 210, behavior: "smooth" });
-  }, [bande, deplie, ville]);
-
-  const montrerSuite = bords.caches > 0 && !deplie;
+  const prendre = (v: string | null) => { choisir(v); setOuvert(false); };
   return (
-    <div className="jo-villes-cadre">
-      <div
-        ref={setBande}
-        className={deplie ? "jo-villes deplie" : `jo-villes${bords.gauche ? " a-gauche" : ""}${montrerSuite ? " a-suite" : bords.droite ? " a-droite" : ""}${glisse ? " glisse" : ""}`}
-        role="group" aria-label={aria}
+    <div className="jo-menu-cadre" ref={setCadre}>
+      <button
+        type="button" className={`jo-menu-bouton${actif ? " choisi" : ""}`}
+        aria-haspopup="listbox" aria-expanded={ouvert} onClick={() => setOuvert(o => !o)}
       >
-        <button type="button" aria-pressed={!ville} className={!ville ? "actif" : ""} onClick={() => choisir(null)}>{tous}</button>
-        {elements.map(({ cle: v, libelle, n }) => (
-          <button key={v} type="button" data-ville="" aria-pressed={ville === v} className={ville === v ? "actif" : ""} onClick={() => choisir(ville === v ? null : v)}>
-            {libelle}{n !== undefined && <span className="jo-n">{n}</span>}
-          </button>
-        ))}
-        {deplie && (
-          <button type="button" className="jo-villes-plus" onClick={() => setDeplie(false)}>{t("fiche.reduireVilles")}</button>
-        )}
-      </div>
-      {montrerSuite && (
-        <button type="button" className="jo-villes-plus jo-villes-suite" onClick={() => setDeplie(true)} aria-label={voirTout}>
-          {plus(bords.caches)}
-        </button>
+        <span className="jo-menu-libelle">{libelleActif ?? tous}</span>
+        <ChevronDown size={15} aria-hidden="true" className="jo-menu-chevron" />
+      </button>
+      {ouvert && (
+        <div className={`jo-menu${droite ? " a-droite" : ""}`} role="listbox" aria-label={tous}>
+          {[{ cle: null as string | null, libelle: tous, n: undefined as number | undefined }, ...elements].map(e => (
+            <button key={e.cle ?? ""} type="button" role="option" aria-selected={actif === e.cle} onClick={() => prendre(e.cle)}>
+              <span className="jo-menu-coche" aria-hidden="true">{actif === e.cle && <Check size={15} />}</span>
+              <span className="jo-menu-texte">{e.libelle}</span>
+              {e.n !== undefined && <span className="jo-n">{e.n}</span>}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -412,59 +329,40 @@ const STYLES = `
     background: color-mix(in srgb, var(--text) 12%, transparent); color: var(--text);
   }
   .jo-effacer:hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
-  .jo-villes { display: flex; gap: 8px; overflow-x: auto; padding: 0 24px 12px; scrollbar-width: none; }
-  .jo-villes::-webkit-scrollbar { display: none; }
-  .jo-villes button {
-    flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; font-family: inherit;
-    background: var(--surface2); border: 1px solid var(--border2); color: var(--text); cursor: pointer; white-space: nowrap;
+  /* Filtres : deux menus sur une ligne. */
+  .jo-choix { display: flex; gap: 8px; padding: 0 24px 14px; }
+  .jo-menu-cadre { position: relative; min-width: 0; }
+  .jo-menu-bouton {
+    display: flex; align-items: center; gap: 6px; max-width: 100%; height: 38px; padding: 0 12px 0 14px;
+    border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
   }
-  .jo-villes button.actif { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
-  /* Nombre d'offres, discret : il renseigne sans faire une pastille de plus. */
-  .jo-n { margin-left: 7px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted); }
-  .jo-villes button.actif .jo-n { color: inherit; opacity: .7; }
-  /* Métiers | Villes : un seul interrupteur, une seule rangée visible à la fois. */
-  .jo-onglets {
-    display: flex; gap: 2px; padding: 3px; margin: 0 24px 10px; width: fit-content; max-width: calc(100% - 48px);
-    background: var(--surface2); border: 1px solid var(--border2); border-radius: 999px;
+  .jo-menu-bouton:hover { border-color: color-mix(in srgb, var(--text) 30%, transparent); }
+  .jo-menu-bouton[aria-expanded="true"] { border-color: var(--text); }
+  .jo-menu-bouton.choisi { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
+  .jo-menu-bouton:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .jo-menu-libelle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jo-menu-chevron { flex-shrink: 0; opacity: .55; transition: transform .15s; }
+  .jo-menu-bouton[aria-expanded="true"] .jo-menu-chevron { transform: rotate(180deg); }
+  .jo-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: max-content; min-width: 220px; max-width: min(300px, calc(100vw - 40px));
+    max-height: min(340px, 55vh); overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+    background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
+    animation: joMenu .14s ease-out;
   }
-  .jo-onglets button {
-    display: flex; align-items: center; gap: 6px; min-width: 0; height: 32px; padding: 0 14px; border-radius: 999px;
-    border: none; background: none; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 650;
-    color: var(--text-muted); white-space: nowrap; transition: background .15s, color .15s;
+  .jo-menu.a-droite { left: auto; right: 0; }
+  .jo-menu button {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px 0 6px; border: none; border-radius: 9px;
+    background: none; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;
   }
-  .jo-onglets button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-  .jo-onglets button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-  .jo-onglet-choix { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--text); }
-  .jo-onglet-choix::before { content: "· "; color: var(--text-muted); }
-  /* Le bord se fond là où il reste des villes : l'indice que la rangée continue. */
-  @property --fondu-g { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  @property --fondu-d { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  .jo-villes-cadre { position: relative; }
-  .jo-villes { position: relative; --fondu-g: 0px; --fondu-d: 0px; transition: --fondu-g .2s, --fondu-d .2s;
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - var(--fondu-d)), transparent 100%); }
-  .jo-villes.a-gauche { --fondu-g: 56px; }
-  .jo-villes.a-droite { --fondu-d: 56px; }
-  /* Avec la pastille « +3 villes » posée au bout, le fondu s'arrête juste avant elle. */
-  .jo-villes.a-suite {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - 200px), transparent calc(100% - 140px));
-    mask-image: linear-gradient(to right, transparent 0, #000 var(--fondu-g), #000 calc(100% - 200px), transparent calc(100% - 140px));
-  }
-  .jo-villes.deplie { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  .jo-villes button:focus-visible { outline-offset: 2px; border-radius: 999px; }
-  .jo-villes-plus {
-    flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 650; font-family: inherit;
-    white-space: nowrap; cursor: pointer;
-    background: var(--surface); color: var(--text); border: 1px dashed color-mix(in srgb, var(--text) 35%, transparent);
-  }
-  .jo-villes-plus:hover { border-style: solid; background: var(--surface2); }
-  .jo-villes-suite { position: absolute; top: 0; right: 24px; }
-  @media (hover: hover) and (pointer: fine) {
-    .jo-villes.a-gauche, .jo-villes.a-droite, .jo-villes.a-suite { cursor: grab; }
-    .jo-villes.glisse { cursor: grabbing; user-select: none; }
-    .jo-villes.glisse button { cursor: grabbing; pointer-events: none; }
-  }
-  @media (max-width: 640px) { .jo-villes-suite { right: 20px; } }
+  .jo-menu button:hover, .jo-menu button:focus-visible { background: var(--surface2); outline: none; }
+  .jo-menu button[aria-selected="true"] { font-weight: 650; }
+  .jo-menu-coche { width: 18px; flex-shrink: 0; display: flex; justify-content: center; color: var(--text); }
+  .jo-menu-texte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Nombre d'offres, discret. */
+  .jo-n { margin-left: 10px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+  @keyframes joMenu { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+  @media (prefers-reduced-motion: reduce) { .jo-menu { animation: none; } .jo-menu-chevron { transition: none; } }
   .jo-panneau-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; border-top: 1px solid var(--border); }
   .jo-panneau-liste .jo-liste { margin-bottom: 0; }
   .jo-etat { font-size: 13.5px; color: var(--text-muted); padding: 12px 0 4px; margin: 0; }
@@ -479,9 +377,8 @@ const STYLES = `
     .jo-panneau-tete { padding: 18px 20px 12px; }
     .jo-recherche { margin: 0 20px 12px; }
     .jo-recherche input { font-size: 16px; }
-    .jo-villes { padding: 0 20px 12px; }
-    .jo-onglets { margin: 0 20px 10px; max-width: calc(100% - 40px); }
-    .jo-onglets button { height: 36px; }
+    .jo-choix { padding: 0 20px 14px; }
+    .jo-menu button { min-height: 44px; font-size: 15px; }
     .jo-panneau-liste { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); }
     .jo-fermer { width: 44px; height: 44px; }
   }
