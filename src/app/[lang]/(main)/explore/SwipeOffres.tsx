@@ -30,12 +30,12 @@ import { poserSignet, useOffresEnregistrees } from "@/lib/offresEnregistrees";
  * vue dans la session ou déjà gardée n'est pas reproposée.
  */
 
-type Filtres = { sector: string; canton: string; langue: string; contrat: string; q?: string };
+type Filtres = { sector: string; canton: string; langue: string; contrat: string; metier: string; q?: string };
 const CODE_LANGUE: Record<string, string> = { fr: "FR", de: "DE", en: "EN", it: "IT" };
 const BRAND = "124,58,237";
 
 /** Offres vues dans la session, par filtres : un retour au swipe ne les reprend pas. */
-function cleVues(f: Filtres) { return `workie_swipe_offres_vues_${f.sector}_${f.canton}_${f.langue}_${f.contrat}_${(f.q ?? "").trim().toLowerCase()}`; }
+function cleVues(f: Filtres) { return `workie_swipe_offres_vues_${f.sector}_${f.canton}_${f.langue}_${f.contrat}_${f.metier}_${(f.q ?? "").trim().toLowerCase()}`; }
 function lireVues(f: Filtres): Set<string> {
   try { return new Set(JSON.parse(sessionStorage.getItem(cleVues(f)) ?? "[]") as string[]); } catch { return new Set(); }
 }
@@ -80,6 +80,7 @@ export function SwipeOffres({ filtres, onCompris }: { filtres: Filtres; onCompri
       if (filtres.canton) p.set("canton", filtres.canton);
       if (filtres.langue) p.set("langue", filtres.langue);
       if (filtres.contrat) p.set("contrat", filtres.contrat);
+      if (filtres.metier) p.set("metier", filtres.metier);
       if (filtres.q?.trim()) p.set("q", filtres.q.trim());
       if (page.current) p.set("page", String(page.current));
       const r = await fetch(`/api/offres?${p}&site=${langueDocument()}`);

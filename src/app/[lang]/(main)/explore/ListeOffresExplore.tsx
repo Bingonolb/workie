@@ -18,7 +18,7 @@ const GRAS = { b: (c: React.ReactNode) => <strong style={{ color: "var(--text)" 
  * chargement par pages. Les cartes elles-mêmes sont dans CarteOffre.
  */
 
-type Filtres = { sector: string; canton: string; langue: string; contrat: string };
+type Filtres = { sector: string; canton: string; langue: string; contrat: string; metier: string };
 
 /**
  * Dernières listes affichées pendant la visite, par recherche. Revenir d'une
@@ -43,7 +43,7 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtr
   // Même règle que la vue Entreprises : plafond appliqué avant le placement.
   const [pubsVisibles, setPubsVisibles] = useState<PublicAdCampaign[]>([]);
   useEffect(() => { setPubsVisibles(pubsDisponibles(pubs)); }, [pubs]);
-  const cle = `${filtres.sector}|${filtres.canton}|${filtres.langue}|${filtres.contrat}|${q.trim()}`;
+  const cle = `${filtres.sector}|${filtres.canton}|${filtres.langue}|${filtres.contrat}|${filtres.metier}|${q.trim()}`;
   const [depart] = useState(() => typeof window === "undefined" ? null : lireMemoire(`${cle}|${langueDocument()}`));
   const [compris, setCompris] = useState<Compris>(depart?.compris ?? null);
   const [offres, setOffres] = useState<OffreAffichee[]>(depart?.offres ?? []);
@@ -62,6 +62,7 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtr
     if (filtres.canton) p.set("canton", filtres.canton);
     if (filtres.langue) p.set("langue", filtres.langue);
     if (filtres.contrat) p.set("contrat", filtres.contrat);
+    if (filtres.metier) p.set("metier", filtres.metier);
     if (q.trim()) p.set("q", q.trim());
     if (n) p.set("page", String(n));
     try {

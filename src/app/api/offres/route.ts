@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { offresSynchro } from "@/lib/ouverture";
-import { CONTRATS } from "@/lib/offres";
+import { CONTRATS, METIERS } from "@/lib/offres";
 import { unstable_cache } from "next/cache";
 import { analyser, motsDe, pertinence } from "@/lib/rechercheOffres";
 import { COLONNES_OFFRE, versOffreAffichee } from "@/lib/offresAffichage";
@@ -81,6 +81,8 @@ export async function GET(req: Request) {
   const tous = liste(p.get("contrat"));
   const sansContrat = tous.includes(NON_PRECISE);
   const contrats = tous.filter(c => (CONTRATS as readonly string[]).includes(c));
+  // Métier : la famille de postes (colonne `metier`, calculée à la synchro).
+  const metiers = liste(p.get("metier")).filter(m => (METIERS as readonly string[]).includes(m));
 
   const admin = createAdminClient();
   // La langue du site met ses offres devant : fr → FR, DE, EN, IT ; de → DE,
@@ -102,6 +104,7 @@ export async function GET(req: Request) {
     if (!offresSynchro) q = q.is("source", null);
     if (cantons.length) q = q.in("companies.canton", cantons);
     if (langues.length) q = q.in("langue", langues);
+    if (metiers.length) q = q.in("metier" as "langue", metiers);
     if (recherche) {
       for (const g of recherche.groupes) q = q.or(g.map(v => `titre_norm.ilike."*${v}*"`).join(","));
       for (const l of recherche.lieux) q = q.or(l.map(v => `location.ilike."*${v}*"`).join(","));

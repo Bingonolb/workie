@@ -22,6 +22,10 @@ const LANGUES = ["FR", "DE", "IT", "EN"] as const;
 const CONTRATS = ["CDI", "CDD", "Stage", "Apprentissage", "Temporaire", "Non précisé"] as const;
 
 /** « GE,VD » devient ["GE", "VD"]. */
+// Les métiers du filtre, des plus fournis aux plus rares. « Autres » n'y est
+// pas : ce n'est pas un métier qu'on cherche.
+const ORDRE_METIERS = ["vente", "technique", "sante", "finance", "informatique", "logistique", "hotellerie", "administration", "construction", "enseignement", "marketing", "droit", "securite"] as const;
+
 function liste(valeur: string | undefined): string[] {
   return (valeur ?? "").split(",").map(v => v.trim()).filter(Boolean);
 }
@@ -39,7 +43,7 @@ export function ExploreFilters({
 }: {
   sectors: readonly string[];
   cantons: { code: string; name: string }[];
-  current: { sector?: string; canton?: string; langue?: string; view?: string; sort?: string; contrat?: string };
+  current: { sector?: string; canton?: string; langue?: string; view?: string; sort?: string; contrat?: string; metier?: string };
   onFilter?: (key: string, value: string | undefined) => void;
   onClear?: () => void;
   /** Posé avant le bouton Filtres, sur la même ligne (le choix Entreprises | Offres). */
@@ -82,12 +86,13 @@ export function ExploreFilters({
   const cantonsActifs = liste(current.canton);
   const languesActives = liste(current.langue);
   const contratsActifs = liste(current.contrat);
+  const metiersActifs = liste(current.metier);
   const basculer = (cle: string, actuels: string[], valeur: string) => {
     const suite = actuels.includes(valeur) ? actuels.filter(v => v !== valeur) : [...actuels, valeur];
     push(cle, suite.join(",") || undefined);
   };
   const activeCount = secteursActifs.length + cantonsActifs.length + languesActives.length
-    + (offres ? contratsActifs.length : (sort !== "recent" && view !== "swipe" ? 1 : 0));
+    + (offres ? contratsActifs.length + metiersActifs.length : (sort !== "recent" && view !== "swipe" ? 1 : 0));
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -119,6 +124,29 @@ export function ExploreFilters({
   // Les rubriques du panneau, communes au menu (ordinateur) et à la feuille (téléphone).
   const contenu = (
     <>
+            {/* Métier : vue Offres seulement, en premier. On cherche un poste
+                (vendeur, comptable) avant de chercher un secteur. */}
+            {offres && (
+              <>
+                <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.metier")}</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 18 }}>
+                  {ORDRE_METIERS.map(m => {
+                    const active = metiersActifs.includes(m);
+                    return (
+                      <button key={m} onClick={() => basculer("metier", metiersActifs, m)} aria-pressed={active}
+                        style={{
+                          padding: "5px 13px", borderRadius: 50, fontSize: 12, fontWeight: 600, cursor: "pointer",
+                          border: active ? "1.5px solid var(--text)" : "1px solid var(--border2)",
+                          background: active ? "var(--surface2)" : "transparent",
+                          color: active ? "var(--text)" : "var(--text-muted)", transition: "all 0.1s",
+                        }}>
+                        {t(`metiers.${m}` as Parameters<typeof t>[0])}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
             {/* Sectors */}
             <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.secteur")}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 18 }}>

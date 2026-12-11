@@ -195,6 +195,7 @@ export function ExploreClient({
     setVueListe(vueListeUrl);
   }
   const [contrat, setContrat] = useState(() => parametres.get("contrat") ?? "");
+  const [metier, setMetier] = useState(() => parametres.get("metier") ?? "");
   // Recherche libre de la vue Offres (« vendeur 80% anglais »).
   const [rechercheOffres, setRechercheOffres] = useState(() => parametres.get("q") ?? "");
   // Même ajustement que pour la vue : une recherche lancée depuis la loupe
@@ -515,7 +516,7 @@ export function ExploreClient({
   // L'ancienne version réécrivait « /explore » ou « /explore?view=swipe » en
   // dur, ce qui effaçait sector/canton/sort : un lien filtré n'était pas
   // partageable et un rechargement perdait les filtres.
-  const syncUrl = useCallback((s: string, c: string, l: string, so: string, v: string, vl: string, ct: string, rq: string) => {
+  const syncUrl = useCallback((s: string, c: string, l: string, so: string, v: string, vl: string, ct: string, rq: string, mt = "") => {
     const p = new URLSearchParams();
     if (vl === "offres") p.set("vue", "offres");
     if (vl === "offres" && rq.trim()) p.set("q", rq.trim());
@@ -523,6 +524,7 @@ export function ExploreClient({
     if (c) p.set("canton", c);
     if (l) p.set("langue", l);
     if (vl === "offres" && ct) p.set("contrat", ct);
+    if (vl === "offres" && mt) p.set("metier", mt);
     if (so && so !== "recent" && vl !== "offres") p.set("sort", so);
     if (v === "swipe") p.set("view", "swipe");
     const qs = p.toString();
@@ -537,8 +539,8 @@ export function ExploreClient({
   const didMountRef = useRef(false);
   useEffect(() => {
     if (!didMountRef.current) { didMountRef.current = true; return; }
-    syncUrl(sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres);
-  }, [sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, syncUrl]);
+    syncUrl(sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier);
+  }, [sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, syncUrl]);
 
   // La vue swipe occupe exactement l'écran et ne défile pas.
   //
@@ -637,6 +639,7 @@ export function ExploreClient({
     // d'elle-même ; inutile de recharger les entreprises qu'on ne voit pas.
     if (vueListe === "offres") {
       if (key === "contrat") setContrat(value ?? "");
+      else if (key === "metier") setMetier(value ?? "");
       else if (key === "sector") setSector(value ?? "");
       else if (key === "canton") setCanton(value ?? "");
       else if (key === "langue") setLangue(value ?? "");
@@ -651,6 +654,7 @@ export function ExploreClient({
 
   const handleClear = useCallback(() => {
     setContrat("");
+    setMetier("");
     if (vueListe === "offres") {
       setRechercheOffres(""); setSector(""); setCanton(""); setLangue(""); return; }
     applyFilters("", "", "", "recent");
@@ -892,7 +896,7 @@ export function ExploreClient({
           <ExploreFilters
             sectors={secteurs}
             cantons={CANTONS}
-            current={{ ...current, contrat: contrat || undefined }}
+            current={{ ...current, contrat: contrat || undefined, metier: metier || undefined }}
             onFilter={handleFilter}
             onClear={handleClear}
             avant={selecteur}
@@ -902,7 +906,7 @@ export function ExploreClient({
           {/* Même recherche que la liste des offres ; le paquet repart de zéro quand elle change. */}
           <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} />
           </div>
-          <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, q: rechercheOffres }} onCompris={setComprisSwipe} />
+          <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${metier}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, metier, q: rechercheOffres }} onCompris={setComprisSwipe} />
         </div>
       );
     }
@@ -941,14 +945,14 @@ export function ExploreClient({
         <ExploreFilters
           sectors={secteurs}
           cantons={CANTONS}
-          current={{ ...current, contrat: contrat || undefined }}
+          current={{ ...current, contrat: contrat || undefined, metier: metier || undefined }}
           onFilter={handleFilter}
           onClear={handleClear}
           avant={selecteur}
           offres
           apres={<ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisListe} />}
         />
-        <ListeOffresExplore filtres={{ sector, canton, langue, contrat }} q={rechercheOffres} pubs={squareAdsState} onCompris={setComprisListe} />
+        <ListeOffresExplore filtres={{ sector, canton, langue, contrat, metier }} q={rechercheOffres} pubs={squareAdsState} onCompris={setComprisListe} />
       </>
     );
   }
