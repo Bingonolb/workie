@@ -427,3 +427,15 @@ describe("contratTexte", () => {
     expect(contratTexte(html)).toBe(attendu);
   });
 });
+
+// Lieux rencontrés dans la catégorie Logistique (2026-12-11).
+describe("lieuPropre, logistique", () => {
+  it.each([
+    ["CHBSL19 - Basel Bonafide Logistic AG", "Bâle"], // code de site Rhenus
+    ["Losanna", "Lausanne"], // annonce de La Poste en italien
+    ["San Gallo", "Saint-Gall"],
+    ["Coira", "Coire"],
+  ])("%s → %s", (brut, attendu) => {
+    expect(lieuPropre(brut, "Zurich")).toBe(attendu);
+  });
+});

@@ -421,6 +421,8 @@ function lieuBrut(lieu, villeEntreprise) {
   // « Hauptsitz Chur », « Region Arosa », « Grossraum Zürich », « Rüfenacht b. Bern ».
   l = l.replace(/^(hauptsitz|siège( de)?|headquarters|region|région|grossraum|raum|kanton|canton|bezirk)\s+/i, "")
     .replace(/\s+(b\.|bei|près de|près)\s+.+$/i, "");
+  // Code de site devant la ville (« CHBSL19 - Basel Bonafide Logistic AG », Rhenus).
+  l = l.replace(/^[A-Z]{2,}\d+\s+[-–]\s+/, "");
   l = l.replace(/^CHE?-([^-]+)-.*$/i, "$1")
     .split(/\s*(?:,|\s*\/\s+|\s[-–]\s|\(|\s(?:oder|und|sowie|ou|et|or|and|o)\s)\s*/)[0]
     .replace(/^\d{4}\s+/, "")
@@ -500,6 +502,9 @@ const VILLES_FR = {
   luzern: "Lucerne", lucerna: "Lucerne", "st. gallen": "Saint-Gall", "st.gallen": "Saint-Gall", "sankt gallen": "Saint-Gall", "st gallen": "Saint-Gall", "bern-bümpliz": "Berne-Bümpliz",
   freiburg: "Fribourg", "neuenburg": "Neuchâtel", "biel": "Bienne", "biel/bienne": "Bienne", "solothurn": "Soleure",
   "schaffhausen": "Schaffhouse", "chur": "Coire", "sitten": "Sion",
+  // Noms italiens (annonces de La Poste écrites pour le Tessin).
+  losanna: "Lausanne", "san gallo": "Saint-Gall", coira: "Coire", friburgo: "Fribourg", soletta: "Soleure",
+  sciaffusa: "Schaffhouse", bienna: "Bienne",
   geneve: "Genève", neuchatel: "Neuchâtel", "la chaux-de-fonds": "La Chaux-de-Fonds", "villars sur glane": "Villars-sur-Glâne", "villars-sur-glane": "Villars-sur-Glâne",
   staefa: "Stäfa", "st-gall": "Saint-Gall", "biel-bienne": "Bienne", "baden-daettwil": "Baden-Dättwil", thun: "Thoune", "dübendorf-stettbach": "Dübendorf",
   remote: "Télétravail", westschweiz: "Suisse romande", romandie: "Suisse romande", zentralschweiz: "Suisse centrale", ostschweiz: "Suisse orientale", nordwestschweiz: "Suisse du Nord-Ouest", deutschschweiz: "Suisse alémanique", tessin: "Tessin", "home office": "Télétravail", "homeoffice": "Télétravail",

@@ -114,6 +114,27 @@ const DETAILS_WORKDAY = new Map();
 const SUISSE_WORKDAY ="187134fccb084a0ea9b4b95f23890dbe";
 const TITRE_POSTE = /(\d{2,3}\s*[-–à]?\s*\d{0,3}\s*%|\((m|w|f|h|d|x|a)(\s*[\/|,]\s*(m|w|f|h|d|x|a))+\)|\b(h\/f|f\/h|m\/w|w\/m|m\/f)\b|\(a\)|\(all genders\)|\b(EFZ|CFC|AFP|EBA)\b)/i;
 const SUISSE_PAYS = /^(ch|che|switzerland|schweiz|suisse|svizzera)$/i;
+// Lieu écrit librement (« 1302 Vufflens-la-Ville », « Jumbo Oron et Jumbo
+// Vevey », « Fahrzeugstandort: Winznau oder Raum Olten ») : le premier lieu
+// cité, sans NPA, enseigne ni type d'établissement (« Jumbo », « Altersheim »).
+function villeLibre(texteLieu) {
+  const premier = (texteLieu ?? "").replace(/^[^:]{2,30}:\s*/, "").split(/\s+(?:oder|et|und|ou|e|&)\s+|[,/;–]|\s-\s/)[0]?.trim() ?? "";
+  // Mots qui précèdent la ville : NPA, enseigne, type d'établissement.
+  const mots = premier.split(/\s+/).filter(Boolean);
+  while (mots.length && /^(\d{4}|jumbo|obi|bauhaus|coop|migros|altersheim|industriebetrieb|industrie|spital|klinik|springer|für|die|regionen?|raum|fahrzeugstandort)$/i.test(mots[0])) mots.shift();
+  if (!mots.length || !/^\p{Lu}/u.test(mots[0]) || /^(Absprache|Suisse|Schweiz|Romandie)$/i.test(mots[0])) return null;
+  // « Zürich Letzipark » : la ville, sans le centre commercial.
+  if (mots.length > 1 && SUISSE.test(mots[0]) && !SUISSE.test(mots.join(" ").replace(mots[0], "").trim())) return mots[0];
+  const ville = mots.join(" ");
+  return ville.length <= 40 ? ville : null;
+}
+// Succursale → ville : « CAMION TRANSPORT Rümlang Getränkelogistik » → Rümlang ;
+// les noms qui ne sont pas des villes passent par la table (« Léman »).
+function villeSuccursale(societe, table, prefixe) {
+  const nom = (societe ?? "").replace(new RegExp(`^${prefixe ?? ""}\\s*`, "i"), "").trim();
+  for (const [cle, ville] of Object.entries(table)) if (nom.toLowerCase().startsWith(cle.toLowerCase())) return ville || undefined;
+  return villeLibre(nom.split(/\s+/)[0]) ?? undefined;
+}
 const LECTEURS = {
   // Phenom : la recherche publique que la page carrière interroge elle-même
   // (/widgets, « refineSearch »), filtrée sur la Suisse quand le site a un
@@ -329,7 +350,21 @@ const LECTEURS = {
           const texteMarque = filtreMarque || filtreExclu ? entites(champ(b, "description")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") : "";
           if (lieuEnSuisse(lieu, { cantons }) && (!filtreMarque || filtreMarque.test(texteMarque)) && !(filtreExclu && filtreExclu.test(texteMarque))) {
             const ref = champ(b, "g:id") || champ(b, "guid");
-            offres.set(ref, { lieu, ref, titre: champ(b, "title").replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, ""), html: entites(champ(b, "description")), url: champ(b, "link") });
+            const url = champ(b, "link");
+            offres.set(ref, {
+              lieu, ref, titre: champ(b, "title").replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, ""), html: entites(champ(b, "description")), url,
+              // Flux qui ne donne que le pays (« CH », La Poste) : la page de
+              // l'offre liste ses sites « Berne|Berne|BE|Suisse|CHE | … » ;
+              // on prend le premier qui n'est pas le télétravail.
+              ...(/^(CH|CHE|Schweiz|Suisse|Svizzera|Switzerland)$/i.test(lieu.trim()) && url ? {
+                detail: async () => {
+                  const page = entites(await (await lireUrl(url)).text());
+                  const ville = [...page.matchAll(/([\p{L}][\p{L} .'/-]{1,40})\|[^|<>]{0,40}\|[A-Z]{2}\|[^|<>]{0,30}\|CHE/gu)]
+                    .map(m => m[1].trim()).find(v => !/home.?office|télétravail|telelavoro/i.test(v));
+                  return ville ? { lieu: ville } : {};
+                },
+              } : {}),
+            });
           }
         }
         reste = reste.slice(fin + 7);
@@ -694,7 +729,11 @@ const LECTEURS = {
   // une page par offre, au même numéro (« …-1119 », « /1001-… ») : on y mène
   // directement, et l'aperçu est lu sur cette page. Sans page à ce numéro,
   // l'offre n'est pas publiée (un lien doit ouvrir l'offre elle-même).
-  async umantis({ base, cantons, garder, siteClient }) {
+  // `succursales` : compte dont la liste ne donne que la succursale
+  // (« CAMION TRANSPORT Léman ») ; la ville se lit dans « Einsatzort », sinon
+  // dans le nom de la succursale (table de correspondance pour les noms qui
+  // ne sont pas des villes), sinon dans le texte de l'offre.
+  async umantis({ base, cantons, garder, siteClient, succursales }) {
     const propre = s => entites((s ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
     const pagesClient = new Map();
     if (siteClient) {
@@ -759,13 +798,15 @@ const LECTEURS = {
       }
       // Compte partagé : seulement les offres de la société (ou de la station) voulue.
       if (garder && !garder.some(g => [societe ?? "", ...Object.values(champs)].some(v => v.toLowerCase().includes(g.toLowerCase())))) continue;
-      const lieuListe = valeur(/^(arbeits)?ort$|^ort|lieu|location|standort|arbeitsort|luogo/);
+      let lieuListe = valeur(/^(arbeits)?ort$|^ort|lieu|location|standort|arbeitsort|luogo/);
+      if (succursales && !lieuListe) lieuListe = villeLibre(valeur(/einsatzort|lieu de travail/))
+        ?? villeSuccursale(societe, succursales.table ?? {}, succursales.prefixe);
       const listeSuisse = Boolean(lieuListe && (lieuEnSuisse(lieuListe) || SUISSE.test(lieuListe)));
       const pensum = valeur(/pensum|taux|beschäftigung|arbeitspensum|grado/);
       const n = [...(pensum ?? "").matchAll(/\d{2,3}/g)].map(x => Number(x[0])).filter(x => x >= 10 && x <= 100);
       offres.push({
         ref: lien[2], titre: entites(lien[3].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim(),
-        lieu: lieuListe,
+        lieu: lieuListe, societe,
         contrat: valeur(/^art$|anstellung|contrat|vertrag|type|befrist/),
         taux: n.length ? [Math.min(...n), Math.max(...n)] : undefined,
         url: siteClient ? pagesClient.get(lien[2]) : `${base}${lien[1]}`,
@@ -794,7 +835,10 @@ const LECTEURS = {
           const debut = corps.search(/<h1[\s>]/i);
           const contenu = debut >= 0 ? corps.slice(debut) : corps;
           // Lieu écrit sur la page : « Arbeitsort: Bern », « Lieu de travail : Genève ».
-          const lieu = texte(contenu).map(l => l.match(/^(?:arbeitsort|standort|einsatzort|lieu de travail|lieu|workplace|location|place of work|luogo di lavoro)\s*:\s*(.{2,60})$/i)?.[1]).find(Boolean);
+          let lieu = texte(contenu).map(l => l.match(/^(?:arbeitsort|standort|einsatzort|lieu de travail|lieu|workplace|location|place of work|luogo di lavoro)\s*:\s*(.{2,60})$/i)?.[1]).find(Boolean);
+          // Succursales : le lieu de la liste prime ; sinon « …, Lieu de travail:
+          // Jumbo Bulle et … », écrit en cours de ligne dans l'annonce.
+          if (succursales) lieu = lieuListe ?? villeLibre(texte(contenu).join(" ").match(/(?:einsatzort|lieu de travail|arbeitsort)\s*:\s*([^|]{2,80})/i)?.[1]) ?? undefined;
           // Entreprise internationale sans lieu dans la liste : c'est la page
           // qui tranche ; sans lieu suisse reconnu, l'offre est écartée.
           const suisse = cantons || listeSuisse ? undefined : Boolean(lieu && (lieuEnSuisse(lieu) || SUISSE.test(lieu)));
