@@ -918,6 +918,8 @@ const LECTEURS = {
   async jsonld({ liste, motif, pageSimple, sauf, horsSite, parOffset, exiger, filtreTitre, motifRequete }) {
     const re = new RegExp(motif ?? "job|stelle|offre|emploi|vacanc|position|poste|annonce|ausschreibung|lavoro", "i");
     const offres = new Map();
+    // Type d'engagement donné par la liste JSON (« employment_type » → « Festanstellung »).
+    const contratsListe = new Map();
     // Les pages suivantes de la liste (« ?page=2 », « &page=3 »…) sont lues
     // aussi : jobs.migros.ch n'en montre que 32 par page, et Denner en a 249.
     // Sans elles, on ne voyait qu'un échantillon qui changeait d'une nuit à
@@ -950,6 +952,31 @@ const LECTEURS = {
         // (conditions d'engagement, processus) sont ignorées.
         if (filtreTitre && !TITRE_POSTE.test(titre)) continue;
         if (!offres.has(url) || titre.length > offres.get(url).length) offres.set(url, titre);
+      }
+      // Liste au format JSON (Amstein + Walthert : « …/offene-stellen/json/ ») :
+      // chaque objet porteur d'un « title » et d'un « url » est une offre.
+      if (/^\s*[[{]/.test(html)) {
+        const parcourir = v => {
+          if (Array.isArray(v)) return v.forEach(parcourir);
+          if (!v || typeof v !== "object") return;
+          if (typeof v.title === "string" && typeof v.url === "string") {
+            let url; try { url = new URL(v.url, adresse).href; } catch { return; }
+            if (re.test(new URL(url).pathname)) offres.set(url, propreHtml(v.title));
+          }
+          Object.values(v).forEach(parcourir);
+        };
+        let racine = null; try { racine = JSON.parse(html); } catch { /* pas du JSON */ }
+        if (racine) {
+          // Filtres de la liste : [["permanent", "Festanstellung"]], et chaque
+          // offre renvoie à sa ligne par un numéro (1 = la première).
+          const types = racine.filters?.employment_type;
+          const avant = new Set(offres.keys());
+          parcourir(racine);
+          if (Array.isArray(types)) for (const o of [].concat(...Object.values(racine).filter(Array.isArray))) {
+            const t = types[Number(o?.employment_type) - 1];
+            if (t && o.url) { const url = new URL(o.url, adresse).href; if (!avant.has(url)) contratsListe.set(url, t.join(" ")); }
+          }
+        }
       }
       // Liste au format RSS (Avature…) : chaque <item> donne son titre et son lien.
       for (const [, item] of html.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
@@ -990,7 +1017,7 @@ const LECTEURS = {
           // Accor) ; l'offre doit nommer le bon (« Montreux »), sinon écartée.
           if (exiger && !new RegExp(exiger, "i").test(`${jp.title ?? ""} ${a.addressLocality ?? ""} ${jp.hiringOrganization?.name ?? ""} ${JSON.stringify(jp.jobLocation ?? "")}`)) return { suisse: false };
           return {
-            titre: jp.title, date: jp.datePosted, contrat: [].concat(jp.employmentType ?? []).join(" "),
+            titre: jp.title, date: jp.datePosted, contrat: [].concat(jp.employmentType ?? [], contratsListe.get(url) ?? []).join(" "),
             html: [jp.responsibilities, jp.description].filter(Boolean).join("<p></p>"),
             // Avec `exiger`, le « lieu » du portail est souvent le nom de l'établissement :
             // la ville de la fiche le remplace.
@@ -1024,6 +1051,91 @@ const LECTEURS = {
         return { suisse: false };
       },
     }));
+  },
+
+  // Helbling : la liste publique (helbling.ch/de/karriere/jobs) range chaque
+  // offre dans un <li data-tags="{location, employmentRange, type}">. Le lieu
+  // et le contrat viennent de ces étiquettes ; le texte, de la page de l'offre.
+  async helbling({ liste }) {
+    const html = await (await lireUrl(liste)).text();
+    const CONTRATS = { PermanentPosition: "permanent", Internship: "internship", Apprenticeship: "apprenti" };
+    const offres = [];
+    for (const [, tags, corps] of html.matchAll(/<li data-tags="([^"]*)"[^>]*>([\s\S]*?)<\/li>/g)) {
+      let t; try { t = JSON.parse(entites(tags)); } catch { continue; }
+      const lien = (corps.match(/href="([^"]+)"/) ?? [])[1];
+      if (!lien || typeof t.location !== "string") continue;
+      const url = new URL(entites(lien), liste).href;
+      const lieu = t.location === "Zurich" ? "Zürich" : t.location;
+      // Düsseldorf, Cambridge : sites à l'étranger, écartés.
+      if (!SUISSE.test(lieu)) continue;
+      const [min, max] = String(t.employmentRange ?? "").split("-").map(Number);
+      offres.push({
+        ref: new URL(url).pathname.replace(/\/$/, "").slice(-120),
+        titre: propreHtml((corps.match(/<h2[^>]*>([\s\S]*?)<\/h2>/) ?? [])[1] ?? ""), url, lieu,
+        contrat: CONTRATS[t.type] ?? "", ...(min ? { taux: [min, max || min] } : {}),
+        detail: async () => {
+          const page = await (await lireUrl(url)).text();
+          const debut = page.search(/<h1[\s>]/i);
+          const fin = page.search(/<footer[\s>]/i);
+          const bloc = debut < 0 ? "" : page.slice(debut, fin > debut ? fin : undefined)
+            .replace(/<(script|style|nav|form|noscript|svg)[\s\S]*?<\/\1>/gi, "").replace(/<h1[\s\S]*?<\/h1>/i, "");
+          return { html: bloc };
+        },
+      });
+    }
+    return offres;
+  },
+
+  // Gruner : la page « offene Stellen » charge ses cartes depuis
+  // /admin/modules/grjobs/cfc/Jobs.cfc (lieux, taux, lien /jobs/…). Le portail
+  // Umantis du groupe donne la durée du contrat (« Unbefristet »), retrouvée
+  // par le titre. Offres à l'étranger (Paris, Novi Sad, Manille…) écartées.
+  async gruner({ liste, umantis }) {
+    const html = await (await lireUrl(liste)).text();
+    const CANTONS = /\((AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)\)/;
+    const durees = new Map();
+    if (umantis) {
+      // 25 offres par page ; « &tc<id>=p1 » est la première, puis p2, p3…
+      let suite = null;
+      for (let p = 1; p <= 12; p++) {
+        const u = await (await lireUrl(p > 1 && suite ? `${umantis}&${suite}=p${p}` : umantis)).text();
+        suite ??= (u.match(/(tc\d+)=p\d+/) ?? [])[1];
+        const avant = durees.size;
+        for (const ligne of u.split("table-as-list__contentrow").slice(1)) {
+          const titre = propreHtml((ligne.match(/HSTableLinkSubTitle[^>]*>([^<]*)/) ?? [])[1] ?? "");
+          const duree = (ligne.match(/title="Befristung"[\s\S]*?class="column-value"[^>]*>([^<]*)/) ?? [])[1];
+          if (titre && duree) durees.set(titre.toLowerCase().replace(/\s+/g, " ").trim(), duree.trim());
+        }
+        if (!suite || durees.size === avant) break;
+        await pause(300);
+      }
+    }
+    const offres = [];
+    for (const carte of html.split(/class="boxed boxed-white/).slice(1)) {
+      const lien = (carte.match(/href="([^"]+)"/) ?? [])[1];
+      const titre = propreHtml((carte.match(/<strong>([\s\S]*?)<\/strong>/) ?? [])[1] ?? "");
+      const [lieux = "", pensum = ""] = [...carte.matchAll(/<span>([^<]*)<\/span>/g)].map(m => entites(m[1]));
+      const suisse = lieux.split(",").map(l => l.trim()).find(l => CANTONS.test(l) || SUISSE.test(l));
+      if (!lien || !titre || !suisse) continue;
+      const url = new URL(entites(lien), liste).href;
+      const n = [...pensum.matchAll(/\d{2,3}/g)].map(m => Number(m[0])).filter(x => x >= 10 && x <= 100);
+      offres.push({
+        ref: new URL(url).pathname.slice(-120), titre, url,
+        lieu: suisse.replace(CANTONS, "").trim(),
+        contrat: durees.get(titre.toLowerCase().replace(/\s+/g, " ").trim()) ?? "",
+        ...(n.length ? { taux: [Math.min(...n), Math.max(...n)] } : {}),
+        detail: async () => {
+          const page = await (await lireUrl(url)).text();
+          const bloc = (page.match(/<main[\s\S]*?<\/main>/i) ?? [""])[0]
+            .replace(/<(script|style|nav|form|noscript|svg)[\s\S]*?<\/\1>/gi, "");
+          // Le texte commence au premier intertitre (« Tätigkeiten… ») : ce qui
+          // précède répète le titre, les lieux, le taux et la date.
+          const debut = bloc.search(/<h[2-4][^>]*>/i);
+          return { html: debut > 0 ? bloc.slice(debut) : bloc };
+        },
+      });
+    }
+    return offres;
   },
 
   // Teamtailor : flux RSS public <site>/jobs.rss, avec lieux et pays.

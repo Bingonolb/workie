@@ -357,6 +357,18 @@ function taux(titre) {
   const n = [...titre.matchAll(/(\d{2,3})\s*(?=%|\s*[-–]\s*\d{2,3}\s*%)/g)].map(m => Number(m[1])).filter(x => x >= 10 && x <= 100);
   return n.length ? [Math.min(...n), Math.max(...n)] : [null, null];
 }
+/**
+ * Durée du contrat dite dans le texte de l'annonce. Seules les formules
+ * explicites comptent : « Festanstellung », « contrat à durée indéterminée »,
+ * « befristet auf 12 Monate ». « Vollzeit » ou « temps plein » ne disent rien
+ * de la durée : pas de CDI deviné.
+ */
+function contratTexte(html) {
+  const t = texte(html).join(" ").toLowerCase();
+  if (/(?<!un)befristet(?:e[nrs]?)?\s+(?:auf|bis|für)\b|(?<!un)befristete\s+(?:stelle|anstellung|position)|\bcdd\b|durée déterminée|fixed[- ]term|tempo determinato/.test(t)) return "CDD";
+  if (/unbefristet|festanstellung|feste anstellung|\bcdi\b|durée indéterminée|permanent (?:position|contract|role|employment)|tempo indeterminato/.test(t)) return "CDI";
+  return null;
+}
 function contrat(titre, indice) {
   const t = `${titre} ${indice ?? ""}`.toLowerCase();
   // Apprentissage : dit explicitement (titre ou outil de recrutement). Un
@@ -519,7 +531,9 @@ const offre = (o, entreprise, villeEntreprise, communes = null) => {
     title: titre,
     location: lieuPropre(o.lieu, villeEntreprise),
     // Le contrat se lit sur le titre complet, avant nettoyage.
-    contract_type: contrat(entites(o.titre), o.contrat),
+    // Rien dans le titre ni dans les champs de l'outil : le texte de l'annonce,
+    // quand il dit la durée en toutes lettres (« unbefristet », « CDI »).
+    contract_type: contrat(entites(o.titre), o.contrat) ?? (o.html ? contratTexte(o.html) : null),
     taux_min: tmin, taux_max: tmax,
     description: o.html !== undefined ? (resume(o.html, entreprise, titre, communes) || repli(o.html)) : undefined,
     apply_url: o.url,
@@ -563,4 +577,4 @@ function langueOffre(titre, texte) {
   return meilleure;
 }
 
-export { langueOffre, phrasesCommunes, clePhrase, lieuEnSuisse, CANTONS, lieuPropre, ADMINISTRATIF, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, offre };
+export { langueOffre, phrasesCommunes, clePhrase, lieuEnSuisse, CANTONS, lieuPropre, ADMINISTRATIF, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, contratTexte, offre };

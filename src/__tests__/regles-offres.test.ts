@@ -1,7 +1,7 @@
 // Règles des offres synchronisées, sur des cas réels rencontrés.
 // Modèle validé par Luc : Kellerhals Carrard (2026-11-21).
 import { describe, it, expect } from "vitest";
-import { titrePropre, resume, taux, contrat, lieuPropre, lieuEnSuisse, entites, phrasesCommunes, CANDIDATURE_SPONTANEE, SUISSE, presenteEntreprise } from "../lib/synchroOffres/regles.mjs";
+import { titrePropre, resume, taux, contrat, contratTexte, lieuPropre, lieuEnSuisse, entites, phrasesCommunes, CANDIDATURE_SPONTANEE, SUISSE, presenteEntreprise } from "../lib/synchroOffres/regles.mjs";
 
 describe("titrePropre", () => {
   it.each([
@@ -411,5 +411,19 @@ describe("lieux nettoyés (2026-12-04)", () => {
     expect(lieuPropre("Dwl T", "Zurich")).toBe("Zurich");
     expect(lieuPropre("Lager Produktion Malters", "Wolhusen")).toBe("Malters");
     expect(lieuPropre("Switzerland (Mex)", null)).toBe("Mex");
+  });
+});
+
+// Durée lue dans le texte de l'annonce quand ni le titre ni l'outil ne la disent
+// (cas réels : Gruner, WSP Suisse, 2026-12-11). « Vollzeit » ne dit rien.
+describe("contratTexte", () => {
+  it.each([
+    ["<p>Wir bieten eine unbefristete Festanstellung in Basel.</p>", "CDI"],
+    ["<p>Poste en contrat à durée indéterminée (CDI), à Lausanne.</p>", "CDI"],
+    ["<p>Die Stelle ist befristet auf 12 Monate.</p>", "CDD"],
+    ["<p>Contrat à durée déterminée de 6 mois.</p>", "CDD"],
+    ["<p>Vollzeit, Arbeitsort Zürich.</p>", null],
+  ])("%s → %s", (html, attendu) => {
+    expect(contratTexte(html)).toBe(attendu);
   });
 });
