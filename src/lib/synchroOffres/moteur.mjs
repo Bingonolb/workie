@@ -962,7 +962,9 @@ const LECTEURS = {
       .map(({ o, a }) => ({
         ref: o.identifier?.value ?? o.url, titre: o.title, lieu: a.addressLocality,
         contrat: [].concat(o.employmentType ?? []).join(" "), date: o.datePosted,
-        html: o.description ?? "", url: o.url,
+        // Softgarden a retiré `url` de son flux (décembre 2026) : la page de
+        // l'offre n'est plus donnée que par `@id`, suivie de « #jobposting ».
+        html: o.description ?? "", url: o.url ?? (o["@id"] ? String(o["@id"]).replace(/#.*$/, "") : undefined),
       }));
   },
 
@@ -1389,7 +1391,9 @@ async function synchroniser(src, essai) {
   // (plus de mille offres) dépassait seule ce temps et n'aboutissait jamais.
   // Passé le plafond, une offre nouvelle attend la nuit suivante (sans être
   // publiée à moitié) et une offre connue garde ce qu'elle avait.
-  const finLecture = Math.min(Date.now() + 150_000, finPasse - 25_000);
+  // SYNCHRO_LECTURE_MS : plafond relevé pour un rattrapage lancé à la main
+  // (des offres restées sans texte nuit après nuit, faute de temps).
+  const finLecture = Math.min(Date.now() + (Number(process.env.SYNCHRO_LECTURE_MS) || 150_000), finPasse - 25_000);
   for (const b of brutes) {
     const ex = parRef.get(String(b.ref));
     b._detailLu = !b.detail;
