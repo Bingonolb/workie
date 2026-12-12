@@ -113,6 +113,21 @@ const json = async (url, init) => (await lireUrl(url, { ...init, headers: { "Con
 // détail coûte une requête par offre : on ne le lit alors que pour les
 // nouvelles offres (voir `detail`).
 const DETAILS_WORKDAY = new Map();
+// Pages lues une seule fois par passage quand plusieurs fiches partagent un
+// portail (Swatch Group : Omega, Longines, Tissot… lisent les mêmes 153
+// offres et ne gardent que les leurs). Sans ce partage, chaque fiche relisait
+// tout le portail : huit fois plus de requêtes chaque nuit. Durée courte :
+// une passe suivante relit la version du jour.
+const PAGES_PARTAGEES = new Map();
+async function lirePagePartagee(url) {
+  const ici = PAGES_PARTAGEES.get(url);
+  if (ici && Date.now() - ici.t < 20 * 60_000) return ici.p;
+  if (PAGES_PARTAGEES.size > 3000) PAGES_PARTAGEES.clear();
+  const p = lireUrl(url).then(r => r.text());
+  PAGES_PARTAGEES.set(url, { t: Date.now(), p });
+  p.catch(() => PAGES_PARTAGEES.delete(url));
+  return p;
+}
 const SUISSE_WORKDAY ="187134fccb084a0ea9b4b95f23890dbe";
 const TITRE_POSTE = /(\d{2,3}\s*[-–à]?\s*\d{0,3}\s*%|\((m|w|f|h|d|x|a)(\s*[\/|,]\s*(m|w|f|h|d|x|a))+\)|\b(h\/f|f\/h|m\/w|w\/m|m\/f)\b|\(a\)|\(all genders\)|\b(EFZ|CFC|AFP|EBA)\b)/i;
 const SUISSE_PAYS = /^(ch|che|switzerland|schweiz|suisse|svizzera)$/i;
@@ -987,7 +1002,7 @@ const LECTEURS = {
     for (let i = 0; i < aLire.length && i < 40; i++) {
       const adresse = aLire[i];
       const tailleAvant = offres.size;
-      const html = await (await lireUrl(adresse)).text();
+      const html = await lirePagePartagee(adresse);
       const origine = new URL(adresse).origin;
       const chemin = new URL(adresse).pathname;
       for (const m of html.matchAll(/href="([^"#]+)"/g)) {
@@ -1063,7 +1078,7 @@ const LECTEURS = {
       // par « ?id= » (BearingPoint : même chemin pour toutes les offres).
       ref: (new URL(url).pathname.replace(/\/$/, "") + (["id", "jobId", "job_vacancy_id", "p_web_page_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean) ? `?${["id", "jobId", "job_vacancy_id", "p_web_page_id"].map(k => new URL(url).searchParams.get(k)).find(Boolean)}` : "")).slice(-120), titre: titre || "offre", url,
       detail: async () => {
-        const page = await (await lireUrl(url)).text();
+        const page = await lirePagePartagee(url);
         for (const m of page.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
           // Retours à la ligne bruts dans les textes (swatchgroup.com) : JSON
           // invalide à la lettre, mais lisible une fois ces caractères remplacés
