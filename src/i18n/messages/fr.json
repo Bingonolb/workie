@@ -230,7 +230,7 @@
     "metaIntrouvable": "Entreprise introuvable",
     "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines.",
     "tousMetiers": "Tous les métiers",
-    "toutesVilles": "Toutes les villes",
+    "tousCantons": "Tous les cantons",
     "surTotal": "sur {n}"
   },
   "swipe": {

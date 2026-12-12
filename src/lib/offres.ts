@@ -21,4 +21,5 @@ export { nomLangue } from "@/lib/langues";
 export { langueOffre } from "./synchroOffres/regles.mjs";
 /** Métier d'une offre (famille de postes), même règle que la synchronisation. */
 export { metierOffre, METIERS } from "./synchroOffres/metiers.mjs";
+export { cantonOffre } from "./synchroOffres/cantons.mjs";
 export const ORDRE_LANGUES = ["fr", "de", "en", "it"] as const;

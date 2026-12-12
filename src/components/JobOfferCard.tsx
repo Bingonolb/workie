@@ -21,6 +21,7 @@ type Job = {
   id: string;
   /** Famille de postes (logistique, vente…), pour le tri par métier. */
   metier?: string | null;
+  canton?: string | null;
   title: string;
   location: string | null;
   contract_type: string | null;

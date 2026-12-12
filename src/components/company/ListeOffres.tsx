@@ -7,12 +7,16 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
+import { nomCanton } from "@/i18n/cantons";
+import { CANTONS_SAISIE, CANTON_LIECHTENSTEIN } from "@/lib/types";
+
+const NOMS_CANTONS = new Map([...CANTONS_SAISIE, CANTON_LIECHTENSTEIN].map(c => [c.code, c.nom]));
 
 type Offre = Parameters<typeof JobOfferCard>[0]["job"];
 
 // Jusqu'à SEUIL offres : les cartes, comme avant. Au-delà (Rolex en a plus de
 // deux cents), une liste compacte des premières, et toutes les autres dans un
-// panneau avec recherche et filtre par ville, comme sur les sites d'emploi.
+// panneau avec recherche et filtres par métier et par canton.
 const SEUIL = 6;
 const APERCU = 4;
 const PAR_TRANCHE = 60;
@@ -51,8 +55,9 @@ const memoire = new Map<string, Offre[]>();
 
 function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { apercu: Offre[]; total: number; companyName: string; companyId: string; fermer: () => void }) {
   const t = useT();
+  const langue = useLangue();
   const [recherche, setRecherche] = useState("");
-  const [ville, setVille] = useState<string | null>(null);
+  const [canton, setCanton] = useState<string | null>(null);
   const [metier, setMetier] = useState<string | null>(null);
   const [jobs, setJobs] = useState<Offre[]>(() => memoire.get(companyId) ?? apercu);
   const [etat, setEtat] = useState<"charge" | "pret" | "erreur">(() => memoire.has(companyId) ? "pret" : "charge");
@@ -81,25 +86,29 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
     return () => document.removeEventListener("keydown", onKey);
   }, [fermer]);
 
-  // Deux façons de trier, comme sur les grands sites d'emploi : par métier
-  // (ce que fera la personne) et par ville. Elles se combinent, et chaque
-  // rangée ne propose que ce qui existe avec le choix de l'autre : à Berne,
-  // pas de pastille « Droit » s'il n'y a aucune offre de juriste à Berne.
-  const villes = useMemo(() => {
+  // Deux façons de trier : par métier (ce que fera la personne) et par
+  // canton. Elles se combinent, et chaque menu ne propose que ce qui existe
+  // avec le choix de l'autre : en Valais, pas de « Droit » s'il n'y a aucune
+  // offre de juriste en Valais. Les deux listes sont dans l'ordre
+  // alphabétique, comme un index : on y trouve son canton sans chercher.
+  const alpha = (a: Element, b: Element) => a.libelle.localeCompare(b.libelle, langue);
+  const cantons = useMemo(() => {
     const n = new Map<string, number>();
-    for (const j of jobs) if (j.location && (!metier || j.metier === metier)) n.set(j.location, (n.get(j.location) ?? 0) + 1);
-    const liste = [...n.entries()].sort((a, b) => b[1] - a[1]).map(([v, nb]) => ({ cle: v, libelle: v, n: nb }));
-    if (ville && !liste.some(v => v.cle === ville)) liste.unshift({ cle: ville, libelle: ville, n: n.get(ville) ?? 0 });
-    return liste;
-  }, [jobs, metier, ville]);
+    for (const j of jobs) if (j.canton && (!metier || j.metier === metier)) n.set(j.canton, (n.get(j.canton) ?? 0) + 1);
+    if (canton && !n.has(canton)) n.set(canton, 0);
+    return [...n.entries()]
+      .map(([c, nb]) => ({ cle: c, libelle: nomCanton(c, langue, NOMS_CANTONS.get(c) ?? c), n: nb }))
+      .sort(alpha);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, metier, canton, langue]);
   const metiers = useMemo(() => {
     const n = new Map<string, number>();
-    for (const j of jobs) if (j.metier && (!ville || j.location === ville)) n.set(j.metier, (n.get(j.metier) ?? 0) + 1);
-    // Les plus fournis d'abord ; « Autres métiers » toujours au bout.
-    return [...n.entries()]
-      .sort((a, b) => (a[0] === "autres" ? 1 : 0) - (b[0] === "autres" ? 1 : 0) || b[1] - a[1])
-      .map(([m, nb]) => ({ cle: m, libelle: t(`metiers.${m}` as Parameters<typeof t>[0]), n: nb }));
-  }, [jobs, ville, t]);
+    for (const j of jobs) if (j.metier && (!canton || j.canton === canton)) n.set(j.metier, (n.get(j.metier) ?? 0) + 1);
+    // « Autres métiers » toujours au bout.
+    const liste = [...n.entries()].map(([m, nb]) => ({ cle: m, libelle: t(`metiers.${m}` as Parameters<typeof t>[0]), n: nb }));
+    return [...liste.filter(e => e.cle !== "autres").sort(alpha), ...liste.filter(e => e.cle === "autres")];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, canton, t, langue]);
   // Le tri par métier n'a de sens que si l'entreprise recrute dans plusieurs
   // métiers : une boulangerie qui ne cherche que des boulangers n'en a pas besoin.
   const avecMetiers = useMemo(() => {
@@ -107,16 +116,17 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
     for (const j of jobs) if (j.metier && j.metier !== "autres") n.set(j.metier, (n.get(j.metier) ?? 0) + 1);
     return [...n.values()].filter(x => x >= 2).length >= 2;
   }, [jobs]);
-  const avecVilles = villes.length > 1;
-  // Choisir une ville où le métier choisi n'existe pas (ou l'inverse) ne doit
+  // Un seul canton (Genève et Meyrin sont tous deux à Genève) : le menu ne trierait rien.
+  const avecCantons = cantons.length > 1;
+  // Choisir un canton où le métier choisi n'existe pas (ou l'inverse) ne doit
   // pas mener à une liste vide : le choix devenu impossible est retiré.
-  const choisirVille = (v: string | null) => {
-    setVille(v);
-    if (v && metier && !jobs.some(j => j.location === v && j.metier === metier)) setMetier(null);
+  const choisirCanton = (c: string | null) => {
+    setCanton(c);
+    if (c && metier && !jobs.some(j => j.canton === c && j.metier === metier)) setMetier(null);
   };
   const choisirMetier = (m: string | null) => {
     setMetier(m);
-    if (m && ville && !jobs.some(j => j.location === ville && j.metier === m)) setVille(null);
+    if (m && canton && !jobs.some(j => j.canton === canton && j.metier === m)) setCanton(null);
   };
 
   // Recherche dans le titre, mais aussi dans le texte de l'annonce : « data »
@@ -129,24 +139,24 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
   }])), [jobs]);
   const visibles = useMemo(() => {
     const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
-    const dansVille = jobs.filter(j => (!ville || j.location === ville) && (!metier || j.metier === metier));
-    if (!mots.length) return dansVille;
+    const dansTri = jobs.filter(j => (!canton || j.canton === canton) && (!metier || j.metier === metier));
+    if (!mots.length) return dansTri;
     const parTitre: Offre[] = [], parTexte: Offre[] = [];
-    for (const j of dansVille) {
+    for (const j of dansTri) {
       const tx = textes.get(j.id)!;
       if (mots.every(m => tx.titre.includes(m))) parTitre.push(j);
       else if (mots.every(m => tx.titre.includes(m) || tx.corps.includes(m))) parTexte.push(j);
     }
     return [...parTitre, ...parTexte];
-  }, [jobs, textes, recherche, ville, metier]);
+  }, [jobs, textes, recherche, canton, metier]);
 
   // Affichage progressif : 60 lignes, puis 60 de plus à l'approche du bas.
   // Deux mille lignes d'un coup ralentissaient le téléphone.
   const [montrees, setMontrees] = useState(PAR_TRANCHE);
   const [repere, setRepere] = useState<HTMLDivElement | null>(null);
-  // Nouvelle recherche ou nouvelle ville : on repart du haut de la liste.
-  const cle = `${recherche}|${ville}|${metier}`;
-  const filtre = Boolean(recherche.trim() || ville || metier);
+  // Nouvelle recherche ou nouveau tri : on repart du haut de la liste.
+  const cle = `${recherche}|${canton}|${metier}`;
+  const filtre = Boolean(recherche.trim() || canton || metier);
   const [cleVue, setCleVue] = useState(cle);
   if (cle !== cleVue) { setCleVue(cle); setMontrees(PAR_TRANCHE); }
   useEffect(() => {
@@ -185,19 +195,19 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
           )}
         </label>
 
-        {/* Deux menus, une ligne : « Tous les métiers », « Toutes les villes ».
+        {/* Deux menus, une ligne : « Tous les métiers », « Tous les cantons ».
             Le choix s'affiche à la place du libellé ; la liste complète,
             avec le nombre d'offres, ne s'ouvre que sur demande. */}
-        {(avecMetiers || avecVilles) && (
+        {(avecMetiers || avecCantons) && (
           <div className="jo-choix">
             {avecMetiers && (
               <MenuFiltre
                 tous={t("fiche.tousMetiers")} elements={metiers} actif={metier} choisir={choisirMetier}
               />
             )}
-            {avecVilles && (
+            {avecCantons && (
               <MenuFiltre
-                tous={t("fiche.toutesVilles")} elements={villes} actif={ville} choisir={choisirVille} droite={avecMetiers}
+                tous={t("fiche.tousCantons")} elements={cantons} actif={canton} choisir={choisirCanton} droite={avecMetiers}
               />
             )}
           </div>

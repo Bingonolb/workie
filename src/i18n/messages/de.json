@@ -230,7 +230,7 @@
     "metaIntrouvable": "Unternehmen nicht gefunden",
     "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe.",
     "tousMetiers": "Alle Berufe",
-    "toutesVilles": "Alle Orte",
+    "tousCantons": "Alle Kantone",
     "surTotal": "von {n}"
   },
   "swipe": {

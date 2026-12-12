@@ -10,7 +10,7 @@ import type { Company } from "@/lib/types";
 import { CANTON_NAMES } from "@/lib/types";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { offresSynchro } from "@/lib/ouverture";
-import { langueOffre, metierOffre, ORDRE_LANGUES } from "@/lib/offres";
+import { cantonOffre, langueOffre, metierOffre, ORDRE_LANGUES } from "@/lib/offres";
 
 function stripAccents(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -294,6 +294,7 @@ type OffrePublique = {
   avantages: string | null; taux_min: number | null; taux_max: number | null;
   entree: string | null; langues: string[] | null; created_at: string | null; source: string | null;
   metier: string | null;
+  canton?: string | null;
 };
 
 export const getCachedJobOffers = unstable_cache(
@@ -302,6 +303,9 @@ export const getCachedJobOffers = unstable_cache(
     // Lecture par pages : la base rend au plus 1000 lignes à la fois, et Coop
     // a près de deux mille offres (la fiche affichait « 1000 offres »).
     const data: unknown[] = [];
+    // Le canton de l'entreprise départage les localités homonymes (Buchs, Reinach).
+    const { data: fiche } = await admin.from("companies").select("canton").eq("id", companyId).maybeSingle();
+    const cantonFiche = fiche?.canton ?? null;
     for (let de = 0; de < 10000; de += 1000) {
       let q = admin
         .from("job_offers")
@@ -328,6 +332,8 @@ export const getCachedJobOffers = unstable_cache(
       // Une offre saisie à la main depuis le tableau de bord n'a pas encore
       // de métier : on le calcule avec la même règle que la synchronisation.
       .map(o => (o.metier ? o : { ...o, metier: metierOffre(o.title, o.description ?? o.missions) }))
+      // Le canton du lieu, pour le menu « Tous les cantons » du panneau des offres.
+      .map(o => ({ ...o, canton: cantonOffre(o.location, cantonFiche) }))
       .sort((a, b) => rang(a) - rang(b));
   },
   ["job-offers"],
