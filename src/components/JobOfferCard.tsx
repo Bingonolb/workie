@@ -52,8 +52,7 @@ const PUCE = /^\s*[-•*·–]\s+/;
 function Section({ titre, texte }: { titre: string; texte: string | null | undefined }) {
   const blocs = (texte ?? "").replace(/\r/g, "").split(/\n\s*\n/).map(b => b.split("\n").filter(l => l.trim())).filter(b => b.length);
   if (blocs.length === 0) return null;
-  // Texte en encre, pas en gris : lu en entier, il doit se lire sans effort.
-  const txt: React.CSSProperties = { fontSize: 16, color: "var(--text)", lineHeight: 1.65 };
+    const txt: React.CSSProperties = { fontSize: 15, color: "var(--text-muted)", lineHeight: 1.65 };
   return (
     <section style={{ marginBottom: 26 }}>
       <h3 className="jo-h3" style={{ fontSize: 16, fontWeight: 800, color: "var(--text)", marginBottom: 10 }}>{titre}</h3>
@@ -136,6 +135,14 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
   // Un vrai lien vers la page de l'offre : les moteurs le suivent, un clic
   // molette l'ouvre dans un onglet ; un clic simple garde l'aperçu sur place.
   const lienOffre = urlOffre(job, companyName);
+  // Sur téléphone, l'aperçu prend tout l'écran : sous une offre courte reste
+  // un grand blanc vide. Le toucher ferme l'aperçu, comme la croix. Seul ce
+  // blanc compte (sous le bouton), jamais le texte ni ses marges.
+  const fermerSousLeBouton = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    const cta = e.currentTarget.querySelector(".job-cta");
+    if (cta && e.clientY > cta.getBoundingClientRect().bottom) setOpen(false);
+  };
   const ouvrir = (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault(); setOpen(true);
@@ -202,7 +209,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
             animation: "fadeIn 0.18s ease",
           }}
         >
-          <div className="job-modal" role="dialog" aria-modal="true" aria-label="Offre d'emploi" style={{
+          <div className="job-modal" role="dialog" aria-modal="true" aria-label="Offre d'emploi" onClick={fermerSousLeBouton} style={{
             background: "var(--surface)", borderRadius: 20,
             border: "1px solid var(--border2)",
             width: "100%", maxWidth: 520, maxHeight: "85vh",
@@ -252,7 +259,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
 
             {/* Description */}
             {job.description && (
-              <p className="jo-texte" style={{ fontSize: 16, color: "var(--text)", lineHeight: 1.7, marginBottom: 22 }}>{lignesRiches(job.description)}</p>
+              <p className="jo-texte" style={{ fontSize: 15, color: "var(--text)", lineHeight: 1.7, marginBottom: 22 }}>{lignesRiches(job.description)}</p>
             )}
             <Section titre={t("fiche.missions")} texte={job.missions} />
             <Section titre={t("fiche.profil")} texte={job.requirements} />
@@ -328,22 +335,18 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
           .jo-badge { font-size: 12.5px !important; padding: 4px 11px !important; }
           .jo-lieu { font-size: 13px !important; gap: 4px !important; }
           .jo-lien { font-size: 13.5px !important; margin-top: 10px !important; }
-          .jo-texte { font-size: 17.5px !important; line-height: 1.65 !important; }
+          .jo-texte { font-size: 15.5px !important; }
           .jo-h3 { font-size: 17px !important; }
           .jo-date { font-size: 13px !important; }
           .jo-entreprise { font-size: 12.5px !important; }
-          .job-modal li, .job-modal dl { font-size: 17.5px !important; }
+          .job-modal li, .job-modal dl { font-size: 15.5px !important; }
           .job-cta a { font-size: 16px !important; }
         }
-        /* Sur téléphone, l'offre descend du haut de l'écran et s'arrête où
-           s'arrête son texte : sous une offre courte, la page reste visible,
-           assombrie, et un toucher dessus ferme l'aperçu (la croix n'est plus
-           le seul moyen). Une offre longue occupe tout l'écran, comme avant. */
+        /* Sur téléphone, l'offre prend tout l'écran, en blanc. Toucher le blanc
+           vide sous le bouton ferme l'aperçu (voir fermerSousLeBouton). */
         @media (max-width: 640px) {
-          .job-modal-overlay { padding: 0 !important; align-items: flex-start !important; }
-          .job-modal { max-width: none !important; max-height: 100% !important; max-height: 100dvh !important; height: auto !important; border-radius: 0 0 24px 24px !important; border: none !important; padding: calc(20px + env(safe-area-inset-top)) 20px 28px !important; animation: jobDescend 0.24s cubic-bezier(0.2,0.8,0.2,1) !important; }
-          @keyframes jobDescend { from { transform: translateY(-16px); opacity: 0 } to { transform: none; opacity: 1 } }
-          @media (prefers-reduced-motion: reduce) { .job-modal { animation: fadeIn 0.18s ease !important; } }
+          .job-modal-overlay { padding: 0 !important; align-items: stretch !important; }
+          .job-modal { max-width: none !important; max-height: none !important; height: 100% !important; height: 100dvh !important; border-radius: 0 !important; border: none !important; padding: calc(20px + env(safe-area-inset-top)) 20px 28px !important; animation: fadeIn 0.18s ease !important; }
           .job-cta { margin: 0 -20px -28px !important; padding-left: 20px !important; padding-right: 20px !important; }
           .job-modal button[aria-label={t("fiche.fermer")}], .job-modal .jo-signet { width: 44px !important; height: 44px !important; }
         }

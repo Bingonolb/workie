@@ -912,7 +912,7 @@ main, .page-main, .page-main-sm, .page-main-md {
     max-width: 100% !important;
   }
   .job-modal h2 { font-size: 20px !important; }
-  /* Taille du texte de l'offre : réglée dans JobOfferCard (.jo-texte, 17,5 px).
+  /* Taille du texte de l'offre : réglée dans JobOfferCard (.jo-texte, 15,5 px).
      Une règle « .job-modal p » à 14 px la plafonnait ici, plus spécifique. */
 }
 

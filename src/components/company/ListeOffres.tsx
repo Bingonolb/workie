@@ -198,7 +198,15 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
         {/* Deux menus, une ligne : « Tous les métiers », « Tous les cantons ».
             Le choix s'affiche à la place du libellé ; la liste complète,
             avec le nombre d'offres, ne s'ouvre que sur demande. */}
-        {(avecMetiers || avecCantons) && (
+        {/* Pendant le chargement, la rangée est déjà là, ses deux boutons
+            au repos : rien ne surgit ni ne pousse la liste quand les offres
+            arrivent. Elle ne disparaît que si aucun tri n'a de sens. */}
+        {etat === "charge" ? (
+          <div className="jo-choix" aria-hidden="true">
+            <span className="jo-menu-bouton attente">{t("fiche.tousMetiers")}<ChevronDown size={15} className="jo-menu-chevron" /></span>
+            <span className="jo-menu-bouton attente">{t("fiche.tousCantons")}<ChevronDown size={15} className="jo-menu-chevron" /></span>
+          </div>
+        ) : (avecMetiers || avecCantons) && (
           <div className="jo-choix">
             {avecMetiers && (
               <MenuFiltre
@@ -355,7 +363,8 @@ const STYLES = `
   }
   .jo-effacer:hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
   /* Filtres : deux menus sur une ligne. */
-  .jo-choix { display: flex; gap: 8px; padding: 0 24px 14px; }
+  .jo-choix { display: flex; gap: 8px; padding: 0 24px 14px; min-height: 52px; box-sizing: border-box; }
+  .jo-menu-bouton.attente { opacity: .45; cursor: default; pointer-events: none; }
   .jo-menu-cadre { position: relative; min-width: 0; }
   .jo-menu-bouton {
     display: flex; align-items: center; gap: 6px; max-width: 100%; height: 38px; padding: 0 12px 0 14px;
@@ -374,9 +383,9 @@ const STYLES = `
     position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: max-content; min-width: 220px; max-width: min(300px, calc(100vw - 40px));
     max-height: min(340px, 55vh); overflow-y: auto; overscroll-behavior: contain; padding: 6px;
     background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
-    animation: joMenu .14s ease-out;
+    transform-origin: top left; animation: joMenu .16s cubic-bezier(.2,.8,.2,1);
   }
-  .jo-menu.a-droite { left: auto; right: 0; }
+  .jo-menu.a-droite { left: auto; right: 0; transform-origin: top right; }
   .jo-menu button {
     display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px 0 6px; border: none; border-radius: 9px;
     background: none; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;
@@ -393,7 +402,7 @@ const STYLES = `
   .jo-menu-texte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Nombre d'offres, discret. */
   .jo-n { margin-left: 10px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted); }
-  @keyframes joMenu { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
+  @keyframes joMenu { from { opacity: 0; transform: translateY(-2px) scale(.97) } to { opacity: 1; transform: none } }
   @media (prefers-reduced-motion: reduce) { .jo-menu { animation: none; } .jo-menu-chevron { transition: none; } }
   .jo-panneau-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; border-top: 1px solid var(--border); }
   .jo-panneau-liste .jo-liste { margin-bottom: 0; }
