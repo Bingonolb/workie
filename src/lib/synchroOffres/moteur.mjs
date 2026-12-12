@@ -19,6 +19,7 @@ import http from "node:http";
 import https from "node:https";
 import zlib from "node:zlib";
 import { metierOffre } from "./metiers.mjs";
+import { cantonOffre } from "./cantons.mjs";
 import { langueOffre, phrasesCommunes, lieuEnSuisse, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, offre } from "./regles.mjs";
 
 // Base et options de la passe en cours (une passe à la fois par processus).
@@ -1064,7 +1065,10 @@ const LECTEURS = {
       detail: async () => {
         const page = await (await lireUrl(url)).text();
         for (const m of page.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
-          let o; try { o = JSON.parse(m[1].trim()); } catch { continue; }
+          // Retours à la ligne bruts dans les textes (swatchgroup.com) : JSON
+          // invalide à la lettre, mais lisible une fois ces caractères remplacés
+          // par des espaces (hors des textes, ce sont de simples blancs).
+          let o; try { o = JSON.parse(m[1].trim()); } catch { try { o = JSON.parse(m[1].trim().replace(/[\u0000-\u001f]+/g, " ")); } catch { continue; } }
           const jp = [].concat(o, o?.["@graph"] ?? []).flat().find(x => x && [].concat(x["@type"]).includes("JobPosting"));
           if (!jp) continue;
           const lieux = [].concat(jp.jobLocation ?? []).map(l => l?.address ?? {});
@@ -1073,12 +1077,25 @@ const LECTEURS = {
           // `exiger` : liste partagée par plusieurs établissements (portail
           // Accor) ; l'offre doit nommer le bon (« Montreux »), sinon écartée.
           if (exiger && !new RegExp(exiger, "i").test(`${jp.title ?? ""} ${a.addressLocality ?? ""} ${jp.hiringOrganization?.name ?? ""} ${JSON.stringify(jp.jobLocation ?? "")}`)) return { suisse: false };
+          // Texte encodé deux fois (swatchgroup.com : « &lt;div&gt; ») : décodé
+          // une fois ici, pour que les balises soient retirées comme ailleurs.
+          const decode = s => (typeof s === "string" && /&lt;[a-z]/i.test(s) ? entites(s) : s);
+          // Portail qui ne publie que l'adresse du siège (Omega à Bienne) : une
+          // offre de boutique nomme sa ville dans le titre (« Omega boutique
+          // zürich ») ; elle est prise si c'est une localité suisse reconnue.
+          const villeBoutique = (String(jp.title ?? "").normalize("NFC").match(/\bboutique\s+([\p{L}' -]{2,30}?)\s*(?:\([^)]*\))?\s*$/iu) ?? [])[1]?.trim();
+          // Lieu de travail en « NPA ville » (swatchgroup.com : « 2613 Villeret »
+          // dans la région, l'adresse du siège dans la rue « …10CH-2400 Le Locle »).
+          const npaVille = v => (String(v ?? "").normalize("NFC").match(/(?:^|CH-?\s?)\d{4}\s+([\p{L}' .\/-]{2,40}?)\s*$/u) ?? [])[1]?.trim();
+          const villeAdresse = a.addressLocality ? undefined : npaVille(a.addressRegion) ?? npaVille(a.streetAddress);
+          const lieuBoutique = villeBoutique && cantonOffre(villeBoutique) ? villeBoutique.replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase()) : undefined;
           return {
             titre: jp.title, date: jp.datePosted, contrat: [].concat(jp.employmentType ?? [], contratsListe.get(url) ?? []).join(" "),
-            html: [jp.responsibilities, jp.description].filter(Boolean).join("<p></p>"),
+            html: [jp.responsibilities, jp.description].filter(Boolean).map(decode).join("<p></p>"),
             // Avec `exiger`, le « lieu » du portail est souvent le nom de l'établissement :
             // la ville de la fiche le remplace.
-            lieu: exiger ? undefined : a.addressLocality, suisse: !pays(a) || /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(pays(a)),
+            // Sans localité, l'adresse postale peut la donner (« CH-2400 Le Locle »).
+            lieu: lieuBoutique ?? (exiger ? villeAdresse : a.addressLocality ?? villeAdresse), suisse: !pays(a) || /^(CH|CHE|switzerland|schweiz|suisse|svizzera)$/i.test(pays(a)),
           };
         }
         // Site sans bloc JobPosting mais dont chaque page d'offre est sûre
