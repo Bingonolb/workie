@@ -2,7 +2,7 @@
 
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
@@ -258,6 +258,20 @@ function MenuFiltre({ tous, elements, actif, choisir, droite = false }: {
   }, [ouvert, cadre]);
 
   const prendre = (v: string | null) => { choisir(v); setOuvert(false); };
+  // Sur téléphone, un doigt qui fait défiler la liste ne choisit rien : seul
+  // un vrai toucher, sans glisser, compte. Le navigateur laisse parfois
+  // passer un clic après un léger glissé ; on l'écarte ici.
+  const depart = useRef<{ x: number; y: number; haut: number } | null>(null);
+  const noter = (e: React.PointerEvent) => {
+    depart.current = { x: e.clientX, y: e.clientY, haut: e.currentTarget.parentElement?.scrollTop ?? 0 };
+  };
+  const toucherFranc = (e: React.MouseEvent) => {
+    const d = depart.current;
+    if (!d) return true;
+    const glisse = Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8;
+    const defile = Math.abs((e.currentTarget.parentElement?.scrollTop ?? 0) - d.haut) > 2;
+    return !glisse && !defile;
+  };
   return (
     <div className="jo-menu-cadre" ref={setCadre}>
       <button
@@ -270,7 +284,8 @@ function MenuFiltre({ tous, elements, actif, choisir, droite = false }: {
       {ouvert && (
         <div className={`jo-menu${droite ? " a-droite" : ""}`} role="listbox" aria-label={tous}>
           {[{ cle: null as string | null, libelle: tous, n: undefined as number | undefined }, ...elements].map(e => (
-            <button key={e.cle ?? ""} type="button" role="option" aria-selected={actif === e.cle} onClick={() => prendre(e.cle)}>
+            <button key={e.cle ?? ""} type="button" role="option" aria-selected={actif === e.cle}
+              onPointerDown={noter} onClick={ev => { if (toucherFranc(ev)) prendre(e.cle); }}>
               <span className="jo-menu-coche" aria-hidden="true">{actif === e.cle && <Check size={15} />}</span>
               <span className="jo-menu-texte">{e.libelle}</span>
               {e.n !== undefined && <span className="jo-n">{e.n}</span>}
@@ -347,6 +362,7 @@ const STYLES = `
     border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--text);
     font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
   }
+  .jo-menu-bouton { -webkit-tap-highlight-color: transparent; }
   .jo-menu-bouton:hover { border-color: color-mix(in srgb, var(--text) 30%, transparent); }
   .jo-menu-bouton[aria-expanded="true"] { border-color: var(--text); }
   .jo-menu-bouton.choisi { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
@@ -365,7 +381,13 @@ const STYLES = `
     display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px 0 6px; border: none; border-radius: 9px;
     background: none; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer;
   }
-  .jo-menu button:hover, .jo-menu button:focus-visible { background: var(--surface2); outline: none; }
+  /* Pas de surbrillance au toucher : sur téléphone, un doigt qui frôle une
+     ligne en faisant défiler la teintait, comme si elle était choisie. Le
+     survol ne s'affiche qu'avec une souris, le focus qu'au clavier. */
+  .jo-menu button { -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+  .jo-menu button:focus { outline: none; }
+  .jo-menu button:focus-visible { background: var(--surface2); }
+  @media (hover: hover) and (pointer: fine) { .jo-menu button:hover { background: var(--surface2); } }
   .jo-menu button[aria-selected="true"] { font-weight: 650; }
   .jo-menu-coche { width: 18px; flex-shrink: 0; display: flex; justify-content: center; color: var(--text); }
   .jo-menu-texte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

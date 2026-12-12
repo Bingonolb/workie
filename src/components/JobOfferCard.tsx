@@ -52,7 +52,8 @@ const PUCE = /^\s*[-•*·–]\s+/;
 function Section({ titre, texte }: { titre: string; texte: string | null | undefined }) {
   const blocs = (texte ?? "").replace(/\r/g, "").split(/\n\s*\n/).map(b => b.split("\n").filter(l => l.trim())).filter(b => b.length);
   if (blocs.length === 0) return null;
-  const txt: React.CSSProperties = { fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.65 };
+  // Texte en encre, pas en gris : lu en entier, il doit se lire sans effort.
+  const txt: React.CSSProperties = { fontSize: 16, color: "var(--text)", lineHeight: 1.65 };
   return (
     <section style={{ marginBottom: 26 }}>
       <h3 className="jo-h3" style={{ fontSize: 16, fontWeight: 800, color: "var(--text)", marginBottom: 10 }}>{titre}</h3>
@@ -71,7 +72,7 @@ function Section({ titre, texte }: { titre: string; texte: string | null | undef
               {m.lignes.map((l, k) => <li key={k} style={txt}>{texteRiche(l)}</li>)}
             </ul>
           ) : (
-            <p key={`${i}-${j}`} style={{ ...txt, margin: 0 }}>{lignesRiches(m.lignes.join("\n"))}</p>
+            <p key={`${i}-${j}`} className="jo-texte" style={{ ...txt, margin: 0 }}>{lignesRiches(m.lignes.join("\n"))}</p>
           ));
         })}
       </div>
@@ -251,7 +252,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
 
             {/* Description */}
             {job.description && (
-              <p className="jo-texte" style={{ fontSize: 14.5, color: "var(--text)", lineHeight: 1.7, marginBottom: 22 }}>{lignesRiches(job.description)}</p>
+              <p className="jo-texte" style={{ fontSize: 16, color: "var(--text)", lineHeight: 1.7, marginBottom: 22 }}>{lignesRiches(job.description)}</p>
             )}
             <Section titre={t("fiche.missions")} texte={job.missions} />
             <Section titre={t("fiche.profil")} texte={job.requirements} />
@@ -327,17 +328,22 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
           .jo-badge { font-size: 12.5px !important; padding: 4px 11px !important; }
           .jo-lieu { font-size: 13px !important; gap: 4px !important; }
           .jo-lien { font-size: 13.5px !important; margin-top: 10px !important; }
-          .jo-texte { font-size: 16px !important; }
+          .jo-texte { font-size: 17.5px !important; line-height: 1.65 !important; }
           .jo-h3 { font-size: 17px !important; }
           .jo-date { font-size: 13px !important; }
           .jo-entreprise { font-size: 12.5px !important; }
-          .job-modal li, .job-modal dl { font-size: 16px !important; }
+          .job-modal li, .job-modal dl { font-size: 17.5px !important; }
           .job-cta a { font-size: 16px !important; }
         }
-        /* Sur téléphone, l'offre prend tout l'écran : rien d'autre à voir ni à toucher. */
+        /* Sur téléphone, l'offre descend du haut de l'écran et s'arrête où
+           s'arrête son texte : sous une offre courte, la page reste visible,
+           assombrie, et un toucher dessus ferme l'aperçu (la croix n'est plus
+           le seul moyen). Une offre longue occupe tout l'écran, comme avant. */
         @media (max-width: 640px) {
-          .job-modal-overlay { padding: 0 !important; align-items: stretch !important; }
-          .job-modal { max-width: none !important; max-height: none !important; height: 100% !important; height: 100dvh !important; border-radius: 0 !important; border: none !important; padding: calc(20px + env(safe-area-inset-top)) 20px 28px !important; animation: fadeIn 0.18s ease !important; }
+          .job-modal-overlay { padding: 0 !important; align-items: flex-start !important; }
+          .job-modal { max-width: none !important; max-height: 100% !important; max-height: 100dvh !important; height: auto !important; border-radius: 0 0 24px 24px !important; border: none !important; padding: calc(20px + env(safe-area-inset-top)) 20px 28px !important; animation: jobDescend 0.24s cubic-bezier(0.2,0.8,0.2,1) !important; }
+          @keyframes jobDescend { from { transform: translateY(-16px); opacity: 0 } to { transform: none; opacity: 1 } }
+          @media (prefers-reduced-motion: reduce) { .job-modal { animation: fadeIn 0.18s ease !important; } }
           .job-cta { margin: 0 -20px -28px !important; padding-left: 20px !important; padding-right: 20px !important; }
           .job-modal button[aria-label={t("fiche.fermer")}], .job-modal .jo-signet { width: 44px !important; height: 44px !important; }
         }

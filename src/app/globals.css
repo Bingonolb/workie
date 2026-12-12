@@ -911,9 +911,9 @@ main, .page-main, .page-main-sm, .page-main-md {
     width: 100% !important;
     max-width: 100% !important;
   }
-  /* Bigger text in modal on mobile */
   .job-modal h2 { font-size: 20px !important; }
-  .job-modal p { font-size: 14px !important; }
+  /* Taille du texte de l'offre : réglée dans JobOfferCard (.jo-texte, 17,5 px).
+     Une règle « .job-modal p » à 14 px la plafonnait ici, plus spécifique. */
 }
 
 /* ─── Business dashboard — job card responsive layout ─────────── */
