@@ -7,10 +7,10 @@ import { Check, ShieldCheck, BarChart3, PenLine, BadgeCheck } from "lucide-react
 import {
   demarrerRevendication, verifierCodeRevendication, lancerAbonnement, type EtatRevendication,
 } from "@/lib/actions/revendication";
-import { useT, useLangue } from "@/i18n/FournisseurLangue";
+import { useT } from "@/i18n/FournisseurLangue";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
 import { riche } from "@/i18n/riche";
-import { ABONNEMENT, type Formule } from "@/lib/tarifs";
+import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
 
 const carte: React.CSSProperties = {
   marginTop: 16, background: "var(--surface)", border: "1px solid var(--border)",
@@ -41,7 +41,6 @@ function Progression({ actuelle }: { actuelle: number }) {
 export function ParcoursRevendication({ companyId, slug, domaine, connecte, etatInitial }: { companyId: string; slug: string; domaine: string | null; connecte: boolean; etatInitial: EtatRevendication }) {
   const router = useRouter();
   const t = useT();
-  const langue = useLangue();
   const [compteExistant, setCompteExistant] = useState(false);
   const lienConnexion = `/login?next=${encodeURIComponent(`/revendiquer/${slug}`)}`;
   const [etat, setEtat] = useState<EtatRevendication>(etatInitial);
@@ -256,13 +255,8 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, etat
                 }}>
                 <span>
                   <span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>{f === "annuel" ? t("revend.annuel") : t("revend.mensuel")}</span>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: ABONNEMENT[f].chf.toLocaleString(langue === "de" ? "de-CH" : "fr-CH") })}</span>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: prixChf(ABONNEMENT[f].chf) })}</span>
                 </span>
-                {f === "annuel" && (
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#10b981", background: "rgba(16,185,129,0.12)", padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap" }}>
-                    {t("revend.deuxMois")}
-                  </span>
-                )}
               </button>
             );
           })}

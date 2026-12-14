@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, ShieldCheck } from "lucide-react";
 import { demarrerCreation } from "@/lib/actions/creationEntreprise";
 import { verifierCodeRevendication, lancerAbonnement, type EtatRevendication } from "@/lib/actions/revendication";
-import { ABONNEMENT, type Formule } from "@/lib/tarifs";
+import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
 import { EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
@@ -50,8 +50,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
   const router = useRouter();
   const t = useT();
   const langue = useLangue();
-  const loc = langue === "de" ? "de-CH" : "fr-CH";
-  const libelle = (f: Formule) => t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: ABONNEMENT[f].chf.toLocaleString(loc) });
+  const libelle = (f: Formule) => t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: prixChf(ABONNEMENT[f].chf) });
   const [etat, setEtat] = useState<EtatRevendication>(etatInitial);
   const [erreur, setErreur] = useState<string | null>(null);
   const [compteExistant, setCompteExistant] = useState(false);
@@ -197,7 +196,6 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
                     <span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>{f === "annuel" ? t("revend.annuel") : t("revend.mensuel")}</span>
                     <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{libelle(f)}</span>
                   </span>
-                  {f === "annuel" && <span style={{ fontSize: 12, fontWeight: 700, color: "#10b981", background: "rgba(16,185,129,0.12)", padding: "3px 9px", borderRadius: 999, whiteSpace: "nowrap" }}>{t("revend.deuxMois")}</span>}
                 </button>
               );
             })}

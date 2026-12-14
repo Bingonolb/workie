@@ -2003,3 +2003,11 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .ligne-filtres { flex-wrap: nowrap; }
   .ligne-filtres > .recherche-offres { flex: 1 1 0; }
 }
+
+/* Le lien « Entreprises » de la barre d'accueil : sur un petit écran, il
+   reste, mais plus serré, pour tenir à côté du thème et de l'inscription. */
+@media (max-width: 400px) {
+  .landing-nav .nav-droite { gap: 6px !important; }
+  .landing-nav .nav-entreprises { padding: 9px 4px !important; font-size: 13.5px !important; }
+  .landing-nav .nav-inscrire { padding: 9px 13px !important; }
+}

@@ -7,6 +7,7 @@ import { PiedAccueil } from "@/components/PiedAccueil";
 import { LandingFaq } from "@/components/LandingFaq";
 import { revendicationOuverte, creationOuverte } from "@/lib/ouverture";
 import { RechercheRevendication } from "./RechercheRevendication";
+import { Formules } from "./Formules";
 import { meta } from "@/i18n/meta";
 import { tServeur } from "@/i18n/page";
 import type { Traduire } from "@/i18n/traduire";
@@ -146,23 +147,18 @@ export default async function PourLesEntreprises() {
         </div>
       </section>
 
-      {/* ── Le prix ── */}
-      <section className="landing-section landing-accent" style={{ padding: "88px 24px" }}>
-        <div style={{ maxWidth: 560, margin: "0 auto", textAlign: "center" }}>
+      {/* ── Les formules : Gratuit, Pro, Pro Max ── */}
+      <section id="formules" className="landing-section landing-accent" style={{ padding: "88px 24px" }}>
+        <div style={{ maxWidth: 1120, margin: "0 auto", textAlign: "center" }}>
           <p className="landing-eyebrow">{t("pro.prixEyebrow")}</p>
-          <p style={{ fontSize: "clamp(40px, 6vw, 56px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>
-            129 CHF <span style={{ fontSize: 18, fontWeight: 500, color: "var(--text-muted)", letterSpacing: 0 }}>{t("pro.parMois")}</span>
-          </p>
-          <p style={{ fontSize: 15.5, color: "var(--text-muted)", marginTop: 10 }}>{t("pro.ouAn")}</p>
-          <ul style={{ listStyle: "none", padding: 0, margin: "28px auto", display: "grid", gap: 10, textAlign: "left", maxWidth: 360 }}>
-            {[t("pro.f1"), t("pro.f2"), t("pro.f3"), t("pro.f4")].map(f => (
-              <li key={f} style={{ display: "flex", gap: 10, fontSize: 15 }}><Check size={18} color="var(--brand)" aria-hidden="true" style={{ flexShrink: 0 }} /> {f}</li>
-            ))}
-          </ul>
-          {/* Plutôt qu'un bouton qui renvoie en haut de page : la recherche ici même. */}
-          <p style={{ fontSize: 15, fontWeight: 700, marginBottom: 10 }}>{t("pro.commencez")}</p>
-          <div style={{ display: "flex", justifyContent: "center", textAlign: "left" }}><RechercheRevendication id="trouver-prix" creation={creationOuverte} /></div>
-          <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 12 }}>{t("pro.stripe")}</p>
+          <h2 className="landing-h2" style={{ marginBottom: 26 }}>{t("pro.formulesTitre")}</h2>
+          <Formules />
+          {/* Les boutons des cartes mènent ici : retrouver sa fiche est la première étape. */}
+          <div id="trouver-prix-cadre" style={{ marginTop: 64, scrollMarginTop: 90 }}>
+            <p style={{ fontSize: 17, fontWeight: 750, marginBottom: 12 }}>{t("pro.commencez")}</p>
+            <div style={{ display: "flex", justifyContent: "center", textAlign: "left" }}><RechercheRevendication id="trouver-prix" creation={creationOuverte} /></div>
+            <p style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 12 }}>{t("pro.stripe")}</p>
+          </div>
         </div>
       </section>
 
