@@ -41,7 +41,7 @@ import type { Review } from "@/lib/types";
 import { CompanyHeroLogo } from "@/components/LogoImg";
 import { logoAffichable } from "@/lib/logo";
 import { LigneSuggestion } from "@/components/company/LigneSuggestion";
-import { fondDensite, lireCadrage, styleCadrageFond, sourcesBandeau } from "@/lib/coverUrl";
+import { fondDensite, styleCadrageFond, sourcesBandeau } from "@/lib/coverUrl";
 import { revendicationOuverte } from "@/lib/ouverture";
 import { langueDeLaPage } from "@/i18n/page";
 import { localiserEntreprise, localiserEntreprises } from "@/lib/traductionsEntreprises";
@@ -94,13 +94,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ? company.description.slice(0, 155) + (company.description.length > 155 ? "…" : "")
     : t("fiche.metaDescription", { nom: company.name, secteur: nomSecteur(company.sector, langue), ville: nomVille(company.city ?? "", langue) });
   const url = `${BASE_URL}${urlFiche(company)}`;
-  // Sans photo de couverture, l'aperçu est dessiné à la demande, avec le nom
-  // de l'entreprise, sa ville et son secteur.
-  const apercuDessine = `${BASE_URL}/api/og?title=${encodeURIComponent(company.name)}`
-    + `&sub=${encodeURIComponent([company.city, company.sector].filter(Boolean).join(" · "))}`;
-  const ogImage = company.cover_url
-    ? [{ url: lireCadrage(company.cover_url).src, width: 1200, height: 630, alt: company.name }]
-    : [{ url: apercuDessine, width: 1200, height: 630, alt: company.name }];
+  // Carte d'aperçu dessinée pour le partage (WhatsApp, iMessage…) : photo,
+  // marque, nom, ville, secteur et nombre d'offres, en JPEG 1200 × 630.
+  // La version dans l'adresse change avec la fiche : les messageries gardent
+  // un aperçu en mémoire par adresse, et une carte périmée resterait affichée.
+  let h = 5381;
+  for (const c of `${company.cover_url ?? ""}|${company.name}|${company.city ?? ""}|${company.subsector ?? ""}`) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  const version = h.toString(36);
+  const ogImage = [{ url: `${BASE_URL}/api/og/fiche/${company.id}?l=${langue}&v=${version}`, width: 1200, height: 630, alt: company.name, type: "image/jpeg" }];
   return {
     title: titreFiche(company, t, langue),
     description: desc,

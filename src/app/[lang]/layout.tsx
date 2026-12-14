@@ -48,10 +48,10 @@ const inter = Inter({
 });
 
 
-// L'image de secours du site entier. Les pages qui ne déclarent pas de bloc
-// `openGraph` reçoivent de toute façon `src/app/opengraph-image.png`, câblé par
-// Next ; cette adresse sert aux autres.
-const OG_URL = "https://www.workie.ch/opengraph-image.png";
+// La carte du site entier (voir /api/og/site), dans la langue de la page. Les
+// fiches et les offres déclarent la leur. L'ancienne image fixe annonçait
+// « 1000 entreprises suisses », un chiffre devenu faux : elle est retirée.
+const ogUrl = (langue: string) => `https://www.workie.ch/api/og/site?l=${langue}`;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: brute } = await params;
@@ -74,12 +74,12 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     locale: langue === "de" ? "de_CH" : "fr_CH",
     type: "website",
     url: "https://www.workie.ch",
-    images: [{ url: OG_URL, width: 1200, height: 630, alt: t("meta.siteTitre") }],
+    images: [{ url: ogUrl(langue), width: 1200, height: 630, alt: t("meta.siteTitre"), type: "image/jpeg" }],
   },
   twitter: {
     card: "summary_large_image",
     site: "@workiech",
-    images: [OG_URL],
+    images: [ogUrl(langue)],
   },
   robots: {
     index: true,

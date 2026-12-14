@@ -13,7 +13,8 @@ import type { CleMessage } from "./traduire";
  */
 export const BASE_URL = "https://www.workie.ch";
 const LOCALE_OG: Record<Langue, string> = { fr: "fr_CH", de: "de_CH", en: "en_CH", it: "it_CH" };
-const OG_IMAGE = `${BASE_URL}/opengraph-image.png`;
+// Carte du site, dessinée dans la langue de la page (voir /api/og/site).
+const ogImage = (langue: string) => `${BASE_URL}/api/og/site?l=${langue}`;
 
 /** L'adresse publique d'un chemin dans une langue (« /explore » → « /de/explore »). */
 export function adresse(chemin: string, langue: Langue): string {
@@ -45,9 +46,9 @@ export async function meta({ titre, description, chemin, absolu = false, indexer
       openGraph: {
         title: titreComplet, ...(desc ? { description: desc } : {}), url: adresse(chemin, langue),
         siteName: "Workie", type: "website", locale: LOCALE_OG[langue],
-        images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: titreComplet }],
+        images: [{ url: ogImage(langue), width: 1200, height: 630, alt: titreComplet, type: "image/jpeg" }],
       },
-      twitter: { card: "summary_large_image", title: titreComplet, ...(desc ? { description: desc } : {}), images: [OG_IMAGE] },
+      twitter: { card: "summary_large_image", title: titreComplet, ...(desc ? { description: desc } : {}), images: [ogImage(langue)] },
     } : {}),
   };
 }
