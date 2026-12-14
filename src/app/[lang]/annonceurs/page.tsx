@@ -21,11 +21,13 @@ export const revalidate = 300;
 // l'ecart sur son tableau de bord.
 const compterEmployeurs = unstable_cache(
   async () => {
-    const { count } = await createAdminClient()
+    const { count, error } = await createAdminClient()
       .from("companies")
       .select("*", { count: "exact", head: true }).eq("masquee" as never, false as never)
       .in("sector", await getSecteursEnLigne());
-    return count ?? 0;
+    // Échec de lecture : erreur levée, jamais un « 0 » mis en cache.
+    if (error || count == null) throw new Error(`nombre d'employeurs illisible : ${error?.message ?? "compte vide"}`);
+    return count;
   },
   ["annonceurs-employeurs-v2"],
   { revalidate: 300, tags: ["landing-counts"] }

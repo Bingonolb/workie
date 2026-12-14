@@ -232,11 +232,13 @@ const _fetchGridPageCached = unstable_cache(
           .order("name",          { ascending: true });
     }
 
-    const { data, count } = await q.range(
+    const { data, count, error } = await q.range(
       page * GRID_PAGE_SIZE,
       (page + 1) * GRID_PAGE_SIZE - 1
     );
 
+    // Échec de lecture : erreur levée, jamais une grille vide mise en cache.
+    if (error) throw new Error(`grille illisible : ${error.message}`);
     return { companies: (data ?? []) as Company[], total: count ?? 0 };
   },
   ["grid-page-v3"],
