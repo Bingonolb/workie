@@ -25,7 +25,7 @@ const getLandingCounts = unstable_cache(
   async () => {
     const admin = createAdminClient();
     const enLigne = await getSecteursEnLigne();
-    const [{ count: companyCount }, { count: reviewCount }, { count: offresCount }] = await Promise.all([
+    const [{ count: companyCount, error: e1 }, { count: reviewCount, error: e2 }, { count: offresCount, error: e3 }] = await Promise.all([
       admin.from("companies").select("*", { count: "exact", head: true }).eq("masquee" as never, false as never).in("sector", enLigne),
       admin.from("reviews").select("*", { count: "exact", head: true }),
       // Exactement les offres qu'Explorer montre : même vue (actives, non
@@ -38,6 +38,11 @@ const getLandingCounts = unstable_cache(
         return q;
       })(),
     ]);
+    // Une requête qui échoue (base froide, délai dépassé) renvoie un compte
+    // vide : retenu tel quel, il affichait « 0 offres » jusqu'au prochain
+    // calcul. On lève l'erreur : rien n'est mis en cache, et la page garde
+    // ses derniers bons chiffres.
+    if (e1 || e2 || e3 || offresCount == null || companyCount == null) throw new Error(`chiffres de l'accueil illisibles : ${(e1 ?? e2 ?? e3)?.message ?? "compte vide"}`);
     // Cantons réellement couverts : « CH » (présence nationale) ne compte pas.
     const cantons = new Set<string>();
     for (let de = 0; ; de += 1000) {
