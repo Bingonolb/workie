@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { VERSION_CARTE } from "@/lib/versionCarte";
 import type { Metadata } from "next";
 import { HautDePage } from "@/components/HautDePage";
 import Link from "next/link";
@@ -101,7 +102,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   let h = 5381;
   for (const c of `${company.cover_url ?? ""}|${company.name}|${company.city ?? ""}|${company.subsector ?? ""}`) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
   const version = h.toString(36);
-  const ogImage = [{ url: `${BASE_URL}/api/og/fiche/${company.id}?l=${langue}&v=${version}`, width: 1200, height: 630, alt: company.name, type: "image/jpeg" }];
+  const ogImage = [{ url: `${BASE_URL}/api/og/fiche/${company.id}?l=${langue}&v=${version}${VERSION_CARTE}`, width: 1200, height: 630, alt: company.name, type: "image/jpeg" }];
   return {
     title: titreFiche(company, t, langue),
     description: desc,

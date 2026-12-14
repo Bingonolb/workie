@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { VERSION_CARTE } from "@/lib/versionCarte";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
@@ -84,7 +85,7 @@ export async function generateMetadata({ params }: { params: Promise<{ cle: stri
   const description = t("pageOffre.metaDescription", { titre: o.title, nom, lieu });
   const url = adresse(urlOffre(o, nom), langue);
   // Carte d'aperçu pour le partage : intitulé, employeur, lieu, contrat.
-  const image = { url: `${SITE_URL}/api/og/offre/${o.id}?l=${langue}`, width: 1200, height: 630, alt: titre, type: "image/jpeg" };
+  const image = { url: `${SITE_URL}/api/og/offre/${o.id}?l=${langue}&v=${VERSION_CARTE}`, width: 1200, height: 630, alt: titre, type: "image/jpeg" };
   return {
     title: titre,
     description,

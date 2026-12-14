@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { VERSION_CARTE } from "@/lib/versionCarte";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -51,7 +52,7 @@ const inter = Inter({
 // La carte du site entier (voir /api/og/site), dans la langue de la page. Les
 // fiches et les offres déclarent la leur. L'ancienne image fixe annonçait
 // « 1000 entreprises suisses », un chiffre devenu faux : elle est retirée.
-const ogUrl = (langue: string) => `https://www.workie.ch/api/og/site?l=${langue}`;
+const ogUrl = (langue: string) => `https://www.workie.ch/api/og/site?l=${langue}&v=${VERSION_CARTE}`;
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: brute } = await params;

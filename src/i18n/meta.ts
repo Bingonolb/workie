@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { VERSION_CARTE } from "@/lib/versionCarte";
 import { OUVERTES, type Langue } from "./config";
 import { langueDeLaPage, tServeur } from "./page";
 import type { CleMessage } from "./traduire";
@@ -14,7 +15,7 @@ import type { CleMessage } from "./traduire";
 export const BASE_URL = "https://www.workie.ch";
 const LOCALE_OG: Record<Langue, string> = { fr: "fr_CH", de: "de_CH", en: "en_CH", it: "it_CH" };
 // Carte du site, dessinée dans la langue de la page (voir /api/og/site).
-const ogImage = (langue: string) => `${BASE_URL}/api/og/site?l=${langue}`;
+const ogImage = (langue: string) => `${BASE_URL}/api/og/site?l=${langue}&v=${VERSION_CARTE}`;
 
 /** L'adresse publique d'un chemin dans une langue (« /explore » → « /de/explore »). */
 export function adresse(chemin: string, langue: Langue): string {
