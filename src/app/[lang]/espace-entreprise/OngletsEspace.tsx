@@ -15,7 +15,7 @@ const ONGLETS = [
   { href: "/espace-entreprise/publicites", label: "espace.ongletPub" },
 ] as const;
 
-export function OngletsEspace({ slug }: { slug: string }) {
+export function OngletsEspace({ slug, candidatures = false }: { slug: string; candidatures?: boolean }) {
   const chemin = cheminSansLangue(usePathname());
   const t = useT();
   const barre = useRef<HTMLElement>(null);
@@ -28,7 +28,9 @@ export function OngletsEspace({ slug }: { slug: string }) {
   }, [chemin]);
   return (
     <nav ref={barre} aria-label={t("espace.titre")} className="espace-onglets" style={{ display: "flex", gap: 2, padding: "0 18px", overflowX: "auto", scrollbarWidth: "none" }}>
-      {ONGLETS.map(o => {
+      {(candidatures
+        ? [...ONGLETS.slice(0, 3), { href: "/espace-entreprise/candidatures", label: "espace.ongletCand" } as const, ...ONGLETS.slice(3)]
+        : ONGLETS).map(o => {
         const actif = chemin === o.href || (o.href === "/espace-entreprise/publicites" && (chemin ?? "").startsWith(o.href + "/"));
         return (
           <Link key={o.href} href={o.href} aria-current={actif ? "page" : undefined} style={{

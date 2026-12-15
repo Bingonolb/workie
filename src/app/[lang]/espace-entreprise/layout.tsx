@@ -3,6 +3,7 @@ import { getUser } from "@/lib/supabase/server";
 import { ficheGeree } from "@/lib/actions/espaceEntreprise";
 import { NavbarClient } from "@/components/NavbarClient";
 import { OngletsEspace } from "./OngletsEspace";
+import { entrepriseRecoit } from "@/lib/candidatures";
 import { SansEntreprise } from "./SansEntreprise";
 import { BandeauVueAdmin } from "./BandeauVueAdmin";
 import { meta } from "@/i18n/meta";
@@ -16,6 +17,7 @@ export default async function LayoutEspace({ children }: { children: React.React
   const user = await getUser();
   if (!user) redirect("/login?next=/espace-entreprise");
   const [c, t, langue] = await Promise.all([ficheGeree(), tServeur(), langueDeLaPage()]);
+  const recoit = c ? await entrepriseRecoit(c.id) : false;
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
@@ -48,7 +50,7 @@ export default async function LayoutEspace({ children }: { children: React.React
                   <span>{t(c.subscription_cancel_at_period_end ? "espace.etatFin" : "espace.renouv", { date: new Date(c.subscription_ends_at).toLocaleDateString(langue === "de" ? "de-CH" : "fr-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }) })}</span>
                 )}
               </div>
-              <OngletsEspace slug={c.slug} />
+              <OngletsEspace slug={c.slug} candidatures={recoit} />
             </header>
             <style>{`
               .espace-entete { border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); margin-bottom: 16px; }

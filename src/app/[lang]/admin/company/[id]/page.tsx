@@ -1,3 +1,4 @@
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Admin · Modifier une entreprise", robots: { index: false, follow: false } };
@@ -6,6 +7,8 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getUser, createClient } from "@/lib/supabase/server";
 import { AdminTitre } from "../../AdminTitre";
+import { ReceptionCandidatures } from "../ReceptionCandidatures";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { AdminCompanyForm } from "./AdminCompanyForm";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { SECTOR_COLORS } from "@/lib/types";
@@ -48,6 +51,10 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
   const dbSectors = sectorRows?.map(r => r.sector as string).filter(Boolean) ?? [];
   const allSectors = [...new Set([...Object.keys(SECTOR_COLORS), ...dbSectors])].sort();
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: ligne } = candidaturesOuvertes ? await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("company_id").eq("company_id", company.id).maybeSingle() : { data: null };
+  const pilote = !!ligne;
+
   return (
     <main className="admin-page admin-fiche" style={{ maxWidth: 1080 }}>
       <Link href="/admin" className="admin-retour"><ArrowLeft size={14} aria-hidden="true" /> Toutes les entreprises</Link>
@@ -60,6 +67,7 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
           </a>
         }
       />
+      {candidaturesOuvertes && <ReceptionCandidatures companyId={company.id} ouverte={pilote} />}
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18 }} className="admin-fiche-carte">
         <AdminCompanyForm key={company.id} company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
       </div>

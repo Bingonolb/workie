@@ -14,6 +14,7 @@ import { adresse } from "@/i18n/meta";
 import { SITE_URL } from "@/lib/siteUrl";
 import { BoutonPartagerOffre } from "@/components/offres/BoutonPartagerOffre";
 import { libelleContrat, libelleValeurOffre } from "@/i18n/contrat";
+import { entrepriseRecoit } from "@/lib/candidatures";
 
 /**
  * Une offre, une page : ce que Google montre quand on cherche « comptable
@@ -108,6 +109,8 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
   const lieu = o.location || o.entreprise.city;
   const pastilles = [taux(o.taux_min, o.taux_max), libelleContrat(t, o.contract_type), libelleValeurOffre(t, o.work_mode), libelleValeurOffre(t, o.experience_level)].filter(Boolean) as string[];
   const lien = o.apply_url && /^https?:\/\//.test(o.apply_url) ? o.apply_url : null;
+  // Entreprise pilote Pro Max : on postule ici, sans quitter Workie.
+  const surWorkie = await entrepriseRecoit(o.entreprise.id);
   const texteComplet = [o.description, o.missions && `${t("fiche.missions")}\n${o.missions}`, o.requirements && `${t("fiche.profil")}\n${o.requirements}`, o.avantages && `${t("fiche.offrons")}\n${o.avantages}`].filter(Boolean).join("\n\n");
 
   const jsonLd = {
@@ -155,7 +158,16 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
         </p>
       )}
 
-      {lien && (
+      {surWorkie && (
+        <div style={{ marginTop: 24 }}>
+          <Link href={`/postuler/${o.id}`} className="btn-marque btn-lg btn-bloc" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {t("postuler.bouton")}
+          </Link>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center", margin: "8px 0 0" }}>{t("postuler.boutonTexte", { nom })}</p>
+        </div>
+      )}
+
+      {lien && !surWorkie && (
         <a href={lien} target="_blank" rel="noopener nofollow" className="btn-encre btn-lg btn-bloc" style={{ marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
           {t("pageOffre.postuler", { nom })} <ExternalLink size={16} aria-hidden="true" />
         </a>

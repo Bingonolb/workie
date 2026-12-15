@@ -364,3 +364,68 @@ export async function sendAdminFlagAlert(
 ): Promise<void> {
   return;
 }
+
+// ── Candidatures (Pro Max) ────────────────────────────────────────────────
+
+/** Au candidat : sa candidature est bien partie. */
+export async function sendCandidatureRecue(email: string, prenom: string, poste: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM, to: email,
+      subject: t("mail.candRecueSujet", { poste, entreprise }),
+      html: gabarit({
+        langue, t, titre: t("mail.candRecueTitre"),
+        accroche: t("mail.bonjour", { prenom: escapeHtml(prenom) }),
+        paragraphes: [
+          t("mail.candRecueP1", { poste: gras(poste), entreprise: gras(entreprise) }),
+          t("mail.candRecueP2"),
+        ],
+        cta: { libelle: t("mail.candRecueCta"), href: lien("/mes-candidatures", langue) },
+      }),
+    });
+  } catch { /* la page « Mes candidatures » dit la même chose */ }
+}
+
+/** À l'entreprise : une candidature vient d'arriver. Pas de CV en pièce jointe : il reste chez nous. */
+export async function sendCandidatureAlerte(email: string, poste: string, candidat: string, langueRecue?: unknown): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM, to: email,
+      subject: t("mail.candAlerteSujet", { poste }),
+      html: gabarit({
+        langue, t, titre: t("mail.candAlerteTitre"),
+        accroche: t("mail.candAlerteTitre"),
+        paragraphes: [t("mail.candAlerteP1", { candidat: gras(candidat), poste: gras(poste) })],
+        cta: { libelle: t("mail.candAlerteCta"), href: lien("/espace-entreprise/candidatures", langue) },
+      }),
+    });
+  } catch { /* l'onglet Candidatures les montre de toute façon */ }
+}
+
+/** Au candidat : une réponse, même négative, plutôt qu'un silence. */
+export async function sendCandidatureNonRetenue(email: string, prenom: string, poste: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM, to: email,
+      subject: t("mail.candNonSujet", { poste, entreprise }),
+      html: gabarit({
+        langue, t, titre: t("mail.candNonTitre"),
+        accroche: t("mail.bonjour", { prenom: escapeHtml(prenom) }),
+        paragraphes: [
+          t("mail.candNonP1", { poste: gras(poste), entreprise: gras(entreprise) }),
+          t("mail.candNonP2"),
+        ],
+        cta: { libelle: t("mail.candNonCta"), href: lien("/explore", langue) },
+      }),
+    });
+  } catch { /* l'étape reste visible dans « Mes candidatures » */ }
+}

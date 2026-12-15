@@ -21,68 +21,82 @@ l'employeur. Pro Max garde le candidat sur Workie, jusqu'au bout :
 5. **Plusieurs recruteurs.** Un même compte entreprise, plusieurs personnes,
    chacune avec son accès.
 
-## Peut-on le proposer dès maintenant ?
+## Où on en est (16 décembre 2026)
 
-**Pas tout de suite, mais rien ne bloque vraiment.** La base existe : les
-comptes entreprise, l'abonnement Stripe, la publication d'offres par
-l'entreprise (déjà dans Pro), le stockage de fichiers et les règles d'accès par
-ligne. Il manque le cœur : le dépôt de CV et la boîte de réception.
+**La première version est construite**, sur l'adresse d'essai seulement,
+derrière l'interrupteur `NEXT_PUBLIC_CANDIDATURES_OUVERTES` (éteint sur
+workie.ch). Même allumé, rien ne change pour une entreprise tant que
+l'administration ne l'a pas ouverte comme pilote, fiche par fiche.
 
-Estimation honnête : **2 à 3 semaines de travail** pour une première version
-propre, dont une bonne partie sur la protection des données, qui ne se bâcle
-pas.
+Ce qui existe :
 
-Ma recommandation : ouvrir Pro Max d'abord à **3 à 5 entreprises pilotes**,
-choisies parmi celles qui publient leurs offres elles-mêmes sur Workie, à un
-prix fixé avec elles. Les vrais usages diront ce qui manque avant d'ouvrir à
-tous.
+- **Ouverture par fiche.** Dans l'admin, sur la page d'une entreprise : « Candidatures sur Workie (pilote Pro Max) ».
+- **Côté candidat.** Sur une offre d'entreprise pilote, le bouton « Postuler sur Workie » remplace le lien externe. Le formulaire demande prénom, nom, e-mail, téléphone (facultatif), un message (facultatif), le CV en PDF (5 Mo au plus) et l'accord explicite. Une page « Mes candidatures », reliée depuis le profil, montre l'étape de chaque candidature, rouvre le CV et permet de la retirer (le CV est effacé avec).
+- **Côté entreprise.** Un onglet « Candidatures » dans l'espace entreprise : la liste, un filtre par offre, le CV par lien signé valable cinq minutes, le contact et le message, et les étapes Reçue, En examen, Entretien, Retenue, Non retenue. Ouvrir le CV passe automatiquement la candidature de « Reçue » à « En examen ».
+- **E-mails.** Accusé de réception au candidat, alerte aux personnes qui gèrent la fiche, et un refus poli envoyé une seule fois quand la candidature passe à « Non retenue ».
+- **Effacement automatique.** Une tâche de nuit (`/api/cron/purge-candidatures`, 2 h 15) efface les candidatures et leurs CV six mois après leur dernière mise à jour, ainsi que les CV restés seuls (offre, fiche ou compte supprimés).
+- **Protections.** Tables et stockage fermés à tous les comptes : seul le serveur lit et écrit, après avoir vérifié qui demande. Contrôle du vrai contenu PDF (pas seulement le nom du fichier), une seule candidature par offre et par compte, limites d'envoi par compte et par adresse IP.
 
-## Le point le plus important : les CV sont des données sensibles
+Testé en local en 375 px, de bout en bout, avec des comptes d'essai supprimés ensuite : dépôt, refus d'un faux PDF, CV illisible par un visiteur ou par un autre compte, lecture par le candidat et par l'entreprise, changement d'étape, refus envoyé une seule fois, retrait.
 
-Un CV contient un nom, une adresse, une date de naissance, parfois une photo,
-un permis de séjour, un état de santé. La loi suisse sur la protection des
-données (nLPD, en vigueur depuis 2023) s'applique pleinement.
+Ce qui manque encore :
 
-Ce que ça impose, concrètement :
+- **La formule payante.** Rien n'est vendu : l'ouverture se fait à la main pour les pilotes, et le prix se fixe avec eux.
+- **Les textes juridiques**, ci-dessous, à faire relire.
+- Plusieurs recruteurs par fiche, des notes internes, des modèles de réponse : à décider avec les pilotes.
 
-- **Workie devient sous-traitant de l'entreprise.** Il faut un contrat de
-  traitement des données (une annexe aux CGU entreprise) qui dit ce que Workie
-  fait des CV, et rien d'autre.
-- **Stockage privé.** Les CV vont dans un espace de stockage fermé, jamais
-  public, lisible seulement par le candidat et l'entreprise visée. Les liens de
-  lecture expirent après quelques minutes.
-- **Durée de conservation.** Un CV non retenu est effacé après 6 mois, sauf
-  accord du candidat. C'est automatique, pas laissé à l'entreprise.
-- **Le candidat garde la main.** Il voit à qui il a envoyé quoi, retire une
-  candidature, efface son CV.
-- **Aucune lecture par Workie.** Pas d'analyse automatique des CV, pas de tri
-  par intelligence artificielle tant que le cadre juridique n'est pas vérifié
-  par un juriste.
-- **Hébergement.** La base est en Irlande (Union européenne), ce que la nLPD
-  admet. À mentionner dans la politique de confidentialité.
+## Protection des données : ce que dit la loi
 
-**Avant d'ouvrir au public : faire relire le contrat de traitement et la
-politique de confidentialité par un juriste suisse.** C'est le seul point que
-je ne peux pas régler seul.
+**Correction par rapport à la première version de ce document : un CV n'est
+pas en soi une donnée « sensible ».** C'est une donnée personnelle ordinaire
+(nom, coordonnées, parcours, diplômes). La loi suisse sur la protection des
+données (nLPD) réserve le mot « sensible » à certaines informations (santé,
+religion, opinions, origine, condamnations…). Elles peuvent figurer dans un
+CV, par exemple un candidat qui mentionne un handicap : ce n'est pas interdit,
+cela demande seulement plus de soin. Recevoir et transmettre des CV est
+parfaitement permis : c'est ce que font tous les sites d'emploi.
 
-## Comment je le construirais
+Ce que Workie fait déjà, dans le code :
 
-1. **Tables.** `candidatures` (offre, candidat, entreprise, étape, dates) et
-   `cv` (fichier, propriétaire). Règles d'accès par ligne : le candidat voit les
-   siennes, l'entreprise voit celles de ses offres, personne d'autre. Testées
-   aussi en visiteur non connecté.
-2. **Stockage.** Un espace privé `cv/{candidat}/{fichier}.pdf`, PDF seulement,
-   5 Mo au plus. Lecture uniquement par lien signé de courte durée.
-3. **Côté candidat.** Le bouton « Postuler » sur les offres des entreprises
-   Pro Max, et une page « Mes candidatures » dans le profil.
-4. **Côté entreprise.** Un onglet « Candidatures » dans l'espace entreprise :
-   liste par offre, CV dans la page, étapes, réponses.
-5. **E-mails.** Accusé de réception au candidat, alerte à l'entreprise, réponse
-   « non retenue ».
-6. **Effacement automatique.** Une tâche de nuit qui supprime les CV arrivés à
-   échéance.
-7. **Paiement.** Une troisième formule dans `tarifs.ts`, avec le même parcours
-   Stripe que Pro.
+- **Stockage privé**, lisible seulement par le candidat et l'entreprise visée, par liens qui expirent.
+- **Effacement automatique** après 6 mois, qui ne dépend pas de l'entreprise.
+- **Le candidat garde la main** : il voit ses candidatures et peut les retirer.
+- **Aucune lecture par Workie** : pas d'analyse automatique ni de tri par intelligence artificielle.
+- **Hébergement** en Irlande (Union européenne), ce que la nLPD admet.
+
+## Textes à faire relire avant d'ouvrir au public
+
+Recommandation, pas obligation légale : une relecture d'une heure par un
+juriste suisse avant l'ouverture générale. Pour les pilotes, on peut démarrer
+avec ces textes. **Rien n'a été modifié sur les pages légales en ligne.**
+
+**Ajout proposé à la politique de confidentialité :**
+
+> **Candidatures envoyées sur Workie.** Quand vous postulez à une offre par
+> Workie, nous transmettons à l'entreprise concernée les informations que vous
+> saisissez (nom, e-mail, téléphone, message) et votre CV. Seule cette
+> entreprise y a accès ; Workie ne les lit pas, ne les analyse pas et ne les
+> transmet à personne d'autre. Votre CV est conservé dans un espace privé
+> hébergé dans l'Union européenne. La candidature et le CV sont effacés
+> automatiquement six mois après leur dernière mise à jour. Vous pouvez à tout
+> moment retirer une candidature depuis « Mes candidatures » : elle est alors
+> effacée, CV compris. L'entreprise reste responsable de l'usage qu'elle fait
+> des informations qu'elle a consultées.
+
+**Ajout proposé aux conditions d'utilisation pour les entreprises
+(traitement des données) :**
+
+> **Réception des candidatures.** Pour les candidatures reçues par Workie,
+> l'entreprise est responsable du traitement et Workie agit pour son compte
+> comme sous-traitant, au sens de la loi fédérale sur la protection des
+> données. Workie héberge les candidatures, les met à disposition des
+> personnes qui gèrent la fiche et les efface au terme de la durée de
+> conservation. Workie ne les utilise à aucune autre fin. L'entreprise
+> s'engage à ne traiter les candidatures que pour le recrutement concerné, à
+> en limiter l'accès aux personnes qui en ont besoin et à répondre aux
+> demandes des candidats qui la concernent. Workie informe l'entreprise sans
+> délai de toute violation de la sécurité des données touchant ses
+> candidatures.
 
 ## Le prix
 
