@@ -32,7 +32,7 @@ function EditionFiche({ d, fermer }: { d: DemandeAdmin & { fiche: Fiche }; ferme
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <input value={f.name} onChange={maj("name")} aria-label="Nom" style={champ} />
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 2fr 1fr", gap: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8 }}>
         <select value={f.sector} onChange={maj("sector")} aria-label="Catégorie" style={champ}>{SECTORS.map(s => <option key={s} value={s}>{s}</option>)}</select>
         <input value={f.city} onChange={maj("city")} aria-label="Ville" style={champ} />
         <select value={f.canton} onChange={maj("canton")} aria-label="Canton" style={champ}>

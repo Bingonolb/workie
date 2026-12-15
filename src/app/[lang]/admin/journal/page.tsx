@@ -1,7 +1,9 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { AdminTitre } from "../AdminTitre";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Journal", robots: { index: false, follow: false } };
 
 type Ligne = { id: number; quand: string; action: string; cible: string | null; details: Record<string, unknown> | null; origine: string | null };
 
@@ -16,6 +18,9 @@ const LIBELLES: Record<string, string> = {
   "ad_campaigns.update": "Statut d'une campagne modifié",
   "utilisateurs.bloquer": "Compte bloqué",
   "utilisateurs.debloquer": "Compte débloqué",
+  "revendications.insert": "Demande d'entreprise reçue",
+  "revendications.update": "Demande d'entreprise traitée",
+  "revendications.delete": "Demande d'entreprise supprimée",
 };
 
 const ORIGINES: Record<string, string> = {
@@ -44,36 +49,30 @@ export default async function Journal() {
   const lignes = (data ?? []) as Ligne[];
 
   return (
-    <main style={{ maxWidth: 960, margin: "0 auto", padding: "32px 16px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 20, gap: 12, flexWrap: "wrap" }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800 }}>Journal des actions</h1>
-        <Link href="/admin" style={{ fontSize: 13, color: "var(--text-muted)" }}>Retour à l&apos;admin</Link>
-      </div>
-      <p style={{ fontSize: 13.5, color: "var(--text-muted)", marginBottom: 20 }}>
-        Les 300 dernières modifications de fiches, de catégories, de droits de comptes et de campagnes.
-      </p>
+    <main className="admin-page" style={{ maxWidth: 1100 }}>
+      <AdminTitre titre="Journal des actions" texte={<>Les 300 dernières modifications de fiches, de catégories, de droits de comptes et de campagnes.</>} />
       {lignes.length === 0 ? (
         <p style={{ color: "var(--text-muted)" }}>Aucune action enregistrée pour l&apos;instant.</p>
       ) : (
         <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+          <table className="admin-tableau">
             <thead>
               <tr style={{ textAlign: "left", color: "var(--text-muted)" }}>
                 {["Quand", "Action", "Concerne", "Champs", "Par"].map(t => (
-                  <th key={t} style={{ padding: "10px 14px", fontWeight: 600, borderBottom: "1px solid var(--border)" }}>{t}</th>
+                  <th key={t}>{t}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {lignes.map(l => (
-                <tr key={l.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                  <td style={{ padding: "10px 14px", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                <tr key={l.id}>
+                  <td style={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums", color: "var(--text-muted)" }}>
                     {new Date(l.quand).toLocaleString("fr-CH", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" })}
                   </td>
-                  <td style={{ padding: "10px 14px", whiteSpace: "nowrap" }}>{LIBELLES[l.action] ?? l.action}</td>
-                  <td style={{ padding: "10px 14px" }}>{l.cible}</td>
-                  <td style={{ padding: "10px 14px", color: "var(--text-muted)" }}>{resume(l)}</td>
-                  <td style={{ padding: "10px 14px", whiteSpace: "nowrap", color: "var(--text-muted)" }}>{ORIGINES[l.origine ?? ""] ?? l.origine}</td>
+                  <td style={{ whiteSpace: "nowrap", fontWeight: 600 }}>{LIBELLES[l.action] ?? l.action}</td>
+                  <td data-libelle="Concerne">{l.cible}</td>
+                  <td data-libelle="Champs" style={{ color: "var(--text-muted)" }}>{resume(l)}</td>
+                  <td data-libelle="Par" style={{ whiteSpace: "nowrap", color: "var(--text-muted)" }}>{ORIGINES[l.origine ?? ""] ?? l.origine}</td>
                 </tr>
               ))}
             </tbody>

@@ -4,7 +4,6 @@ export const metadata: Metadata = { title: "Admin · Publicités", robots: { ind
 
 import { redirect } from "next/navigation";
 import { getIsAdmin } from "@/lib/supabase/server";
-import { Navbar } from "@/components/Navbar";
 import { AdminAdsClient } from "./AdminAdsClient";
 
 export default async function AdminAdsPage() {
@@ -12,9 +11,8 @@ export default async function AdminAdsPage() {
   if (!isAdmin) redirect("/");
 
   return (
-    <div className="page-root">
-      <Navbar />
+    <main className="admin-page" style={{ maxWidth: 1100 }}>
       <AdminAdsClient />
-    </div>
+    </main>
   );
 }

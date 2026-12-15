@@ -104,42 +104,30 @@ export function AdminCompanyForm({ company, sectors, precedente, suivante }: {
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 12, paddingTop: 4 }}>
-        <button type="submit" disabled={pending} style={{
-          flex: 1, padding: "13px 0", borderRadius: 10, border: "none", cursor: pending ? "not-allowed" : "pointer",
-          background: "var(--brand)",
-          color: "#fff", fontWeight: 700, fontSize: 14, opacity: pending ? 0.7 : 1,
-        }}>
+      {/* Une seule action principale. La suppression, rare et sans retour,
+          n'est pas un bouton : un lien discret, puis une confirmation. */}
+      <div style={{ display: "grid", gap: 10, paddingTop: 4 }}>
+        <button type="submit" disabled={pending} className="btn btn-encre btn-bloc" style={{ opacity: pending ? 0.7 : 1 }}>
           {pending ? "Enregistrement…" : enregistre ? "Enregistré" : "Enregistrer les modifications"}
         </button>
-
         {!confirmDelete ? (
           <button type="button" onClick={() => setConfirmDelete(true)} style={{
-            padding: "13px 16px", borderRadius: 10,
-            border: "1px solid rgba(239,68,68,0.3)",
-            background: "rgba(239,68,68,0.08)", color: "#ef4444",
-            cursor: "pointer", display: "flex", alignItems: "center", gap: 6,
-            fontWeight: 600, fontSize: 13,
+            justifySelf: "center", background: "none", border: "none", padding: "8px 10px", cursor: "pointer",
+            color: "var(--text-muted)", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6,
           }}>
-            <Trash2 size={15} aria-hidden="true" /> Supprimer
+            <Trash2 size={14} aria-hidden="true" /> Supprimer cette fiche
           </button>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 10, padding: "12px 14px", borderRadius: 12, background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.25)" }}>
+            <span style={{ fontSize: 13, color: "var(--text)" }}>Supprimer définitivement {company.name} ?</span>
             <button type="button" onClick={handleDelete} disabled={pending} style={{
-              padding: "10px 16px", borderRadius: 10, border: "none",
-              background: "#ef4444", color: "#fff", cursor: "pointer",
-              fontWeight: 700, fontSize: 13, whiteSpace: "nowrap",
-              display: "flex", alignItems: "center", gap: 6,
+              padding: "8px 14px", borderRadius: 9, border: "none", background: "#ef4444", color: "#fff",
+              cursor: "pointer", fontWeight: 700, fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6,
             }}>
               <Check size={14} strokeWidth={2.6} aria-hidden="true" />
-              {pending ? "Suppression…" : "Confirmer la suppression"}
+              {pending ? "Suppression…" : "Supprimer"}
             </button>
-            <button type="button" onClick={() => setConfirmDelete(false)} style={{
-              padding: "6px", background: "none", border: "none",
-              color: "var(--text-muted)", cursor: "pointer", fontSize: 12,
-            }}>
-              Annuler
-            </button>
+            <button type="button" className="btn btn-fantome btn-sm" onClick={() => setConfirmDelete(false)}>Annuler</button>
           </div>
         )}
       </div>

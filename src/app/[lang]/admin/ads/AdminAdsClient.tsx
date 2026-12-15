@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Eye, MousePointer, CheckCircle, XCircle, PauseCircle, ArrowLeft, ExternalLink, Calendar } from "lucide-react";
-import Link from "next/link";
+import { Eye, MousePointer, CheckCircle, XCircle, PauseCircle, ExternalLink, Calendar } from "lucide-react";
+import { AdminTitre } from "../AdminTitre";
 import { getAdminCampaigns, adminSetCampaignStatus, adminProlongerCampagne } from "@/lib/actions/ads";
 import type { AdCampaign } from "@/lib/actions/ads";
 
@@ -60,12 +60,8 @@ export function AdminAdsClient() {
   campaigns.forEach(c => { counts[c.status] = (counts[c.status] ?? 0) + 1; });
 
   return (
-    <div className="biz-page" style={{ maxWidth: 1000 }}>
-      <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", marginBottom: 16 }}>
-        <ArrowLeft size={14} aria-hidden="true" /> Admin
-      </Link>
-      <h1 style={{ fontSize: 28, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.03em", marginBottom: 6 }}>Modération des publicités</h1>
-      <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 28 }}>Validez, pausez ou rejetez les campagnes soumises par les entreprises.</p>
+    <div>
+      <AdminTitre titre="Publicités" texte="Validez, mettez en pause ou rejetez les campagnes soumises par les entreprises." />
 
       {error && <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 12, padding: "12px 16px", color: "#ef4444", fontSize: 14, marginBottom: 20 }}>{error}</div>}
       {actionError && <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 12, padding: "12px 16px", color: "#ef4444", fontSize: 14, marginBottom: 20 }}>⚠ {actionError}</div>}

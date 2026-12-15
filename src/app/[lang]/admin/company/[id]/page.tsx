@@ -5,9 +5,9 @@ export const metadata: Metadata = { title: "Admin · Modifier une entreprise", r
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { getUser, createClient } from "@/lib/supabase/server";
-import { Navbar } from "@/components/Navbar";
+import { AdminTitre } from "../../AdminTitre";
 import { AdminCompanyForm } from "./AdminCompanyForm";
-import { ArrowLeft, ExternalLink, Shield } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { SECTOR_COLORS } from "@/lib/types";
 import type { Company } from "@/lib/types";
 import { urlFiche } from "@/lib/urlFiche";
@@ -49,40 +49,20 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
   const allSectors = [...new Set([...Object.keys(SECTOR_COLORS), ...dbSectors])].sort();
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
-      <Navbar />
-      <main className="admin-page admin-fiche" style={{ maxWidth: 1080 }}>
-
-        <Link href="/admin" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", marginBottom: 24 }}>
-          <ArrowLeft size={14} aria-hidden="true" /> Retour au panel
-        </Link>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 32 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 8, background: "rgba(139,92,246,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Shield size={16} color="#8b5cf6" />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h1 style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.03em" }}>
-              {company.name}
-            </h1>
-            <p style={{ fontSize: 12, color: "var(--text-muted)" }}>Modifier les informations</p>
-          </div>
-          <a
-            href={urlFiche(company)}
-            target="_blank"
-            rel="noopener"
-            className="btn-clair btn-sm"
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, textDecoration: "none" }}
-          >
+    <main className="admin-page admin-fiche" style={{ maxWidth: 1080 }}>
+      <Link href="/admin" className="admin-retour"><ArrowLeft size={14} aria-hidden="true" /> Toutes les entreprises</Link>
+      <AdminTitre
+        titre={company.name}
+        texte="Modifier les informations de la fiche"
+        action={
+          <a href={urlFiche(company)} target="_blank" rel="noopener" className="btn btn-clair btn-sm" style={{ display: "inline-flex", alignItems: "center", gap: 6, textDecoration: "none" }}>
             Voir la fiche <ExternalLink size={14} aria-hidden="true" />
           </a>
-        </div>
-
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18 }} className="admin-fiche-carte">
-          <AdminCompanyForm key={company.id} company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
-        </div>
-
-      </main>
-    </div>
+        }
+      />
+      <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18 }} className="admin-fiche-carte">
+        <AdminCompanyForm key={company.id} company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
+      </div>
+    </main>
   );
 }

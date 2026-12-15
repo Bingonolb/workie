@@ -2029,3 +2029,57 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .landing-nav .nav-entreprises { padding: 8px 14px; border: 1.5px solid var(--brand); font-weight: 700; color: var(--brand); }
   .landing-nav .nav-entreprises:hover { background: transparent; }
 }
+
+
+/* ─── Administration : en-tête commun, titres, tableaux ─────────────────
+   Une barre et des onglets pour toutes les pages /admin, sans les menus de
+   candidat ni la barre du bas. */
+.admin-coque { min-height: 100dvh; background: var(--bg); }
+.admin-barre { position: sticky; top: 0; z-index: 100; background: var(--bg); border-bottom: 1px solid var(--border); }
+.admin-barre-haut { max-width: 1100px; margin: 0 auto; padding: 14px 28px 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-marque { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.admin-etiquette { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); background: rgba(110,86,207,.12); padding: 4px 8px; border-radius: 6px; }
+.admin-voir-site { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-muted); text-decoration: none; padding: 8px 10px; border-radius: 8px; }
+.admin-voir-site:hover { background: var(--surface2); color: var(--text); }
+.admin-onglets { max-width: 1100px; margin: 0 auto; padding: 0 20px; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.admin-onglets::-webkit-scrollbar { display: none; }
+.admin-onglet { flex-shrink: 0; padding: 10px 10px 12px; font-size: 14px; font-weight: 600; color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.admin-onglet:hover { color: var(--text); }
+.admin-onglet.actif { color: var(--text); border-bottom-color: var(--brand); }
+.admin-onglet:focus-visible, .admin-voir-site:focus-visible, .admin-marque:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.admin-titre { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.admin-titre h1 { font-size: 24px; font-weight: 850; letter-spacing: -0.03em; color: var(--text); overflow-wrap: anywhere; }
+.admin-titre p { font-size: 13.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; max-width: 62ch; }
+.admin-titre-action { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Les tableaux (utilisateurs, journal) deviennent des fiches empilées sur
+   téléphone : une colonne coupée qu'il faut faire défiler de côté ne se lit pas. */
+.admin-tableau { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-tableau th { text-align: left; color: var(--text-muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.admin-tableau td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.admin-tableau tr:last-child td { border-bottom: none; }
+
+@media (max-width: 768px) {
+  .admin-barre-haut { padding: 12px 16px 4px; }
+  .admin-onglets { padding: 0 8px; }
+  .admin-titre h1 { font-size: 21px; }
+  .admin-titre-action { width: 100%; }
+  .admin-tableau thead { display: none; }
+  .admin-tableau, .admin-tableau tbody, .admin-tableau tr, .admin-tableau td { display: block; width: 100%; }
+  .admin-tableau tr { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .admin-tableau tr:last-child { border-bottom: none; }
+  .admin-tableau td { padding: 2px 0; border: none; white-space: normal !important; text-align: left !important; }
+  .admin-tableau td[data-libelle]:not(:empty)::before { content: attr(data-libelle) " : "; color: var(--text-muted); }
+}
+
+.admin-retour { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); text-decoration: none; margin-bottom: 14px; }
+.admin-retour:hover { color: var(--text); }
+.admin-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+.admin-chiffre { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; text-decoration: none; transition: border-color .15s; }
+.admin-chiffre:hover { border-color: var(--border2); }
+@media (max-width: 768px) {
+  .admin-chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .admin-chiffre { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .admin-chiffre > span:first-child { display: none !important; }
+}

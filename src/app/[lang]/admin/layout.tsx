@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getUser, getEstAdminSansMfa, getNiveauAal } from "@/lib/supabase/server";
+import { AdminBarre } from "./AdminBarre";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user) redirect("/api/auth/signout?next=/login");
   if (!estAdmin) redirect("/explore");
   if (niveau !== "aal2") redirect("/securite/code");
-  return <>{children}</>;
+  return (
+    <div className="admin-coque">
+      <AdminBarre />
+      {children}
+    </div>
+  );
 }

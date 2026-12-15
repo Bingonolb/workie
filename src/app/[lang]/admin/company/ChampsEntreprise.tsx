@@ -253,9 +253,9 @@ export function ChampsEntreprise({
             placeholder="https://images.unsplash.com/..."
             style={inp}
           />
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
-              {infoImage ?? "ou uploader un fichier : n'importe quelle taille, réduite automatiquement à 2560 px"}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px 12px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, color: "var(--text-muted)", flexBasis: "100%" }}>
+              {infoImage ?? "Ou choisissez un fichier : toute taille, réduite automatiquement à 2560 px."}
             </span>
             <label style={{
               display: "inline-flex", alignItems: "center", gap: 6,
@@ -270,7 +270,7 @@ export function ChampsEntreprise({
               <button type="button" onClick={() => { revokeBlobPreview(); setCoverPreview(null); setCoverUrlValue(""); setCadrage(CADRAGE_NEUTRE); if (fileRef.current) fileRef.current.value = ""; }} style={{
                 fontSize: 12, color: "#ef4444", background: "none", border: "none", cursor: "pointer", fontWeight: 600,
               }}>
-                ✕ Supprimer la bannière
+                Retirer la bannière
               </button>
             )}
           </div>

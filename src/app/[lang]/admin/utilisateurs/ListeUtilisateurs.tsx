@@ -31,7 +31,6 @@ export function ListeUtilisateurs({ utilisateurs }: { utilisateurs: Utilisateur[
     });
   };
 
-  const cellule: React.CSSProperties = { padding: "10px 14px", borderBottom: "1px solid var(--border)", verticalAlign: "middle" };
 
   return (
     <>
@@ -41,32 +40,32 @@ export function ListeUtilisateurs({ utilisateurs }: { utilisateurs: Utilisateur[
         style={{ width: "100%", maxWidth: 360, padding: "10px 14px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", marginBottom: 14 }}
       />
       <div style={{ overflowX: "auto", border: "1px solid var(--border)", borderRadius: 14, background: "var(--surface)" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+        <table className="admin-tableau">
           <thead>
             <tr style={{ textAlign: "left", color: "var(--text-muted)" }}>
               {["Compte", "Type", "Inscrit le", "Dernière connexion", "Statut", ""].map(t => (
-                <th key={t} style={{ ...cellule, fontWeight: 600 }}>{t}</th>
+                <th key={t}>{t}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {visibles.map(u => (
               <tr key={u.id}>
-                <td style={cellule}>
+                <td>
                   <div style={{ fontWeight: 600 }}>{u.nom || "Sans nom"}</div>
                   <div style={{ color: "var(--text-muted)" }}>{u.email}{!u.confirme && " · e-mail non confirmé"}</div>
                 </td>
-                <td style={cellule}>{u.type}</td>
-                <td style={{ ...cellule, fontVariantNumeric: "tabular-nums" }}>{date(u.inscrit)}</td>
-                <td style={{ ...cellule, fontVariantNumeric: "tabular-nums" }}>{date(u.derniereConnexion)}</td>
-                <td style={cellule}>
+                <td data-libelle="Type">{u.type}</td>
+                <td data-libelle="Inscrit le" style={{ fontVariantNumeric: "tabular-nums" }}>{date(u.inscrit)}</td>
+                <td data-libelle="Dernière connexion" style={{ fontVariantNumeric: "tabular-nums" }}>{date(u.derniereConnexion)}</td>
+                <td style={{ paddingTop: 6 }}>
                   <span style={{
                     fontSize: 12, fontWeight: 600, padding: "3px 9px", borderRadius: 999,
                     background: u.bloque ? "rgba(239,68,68,0.12)" : "rgba(16,185,129,0.12)",
                     color: u.bloque ? "#ef4444" : "#10b981",
                   }}>{u.bloque ? "Bloqué" : "Actif"}</span>
                 </td>
-                <td style={{ ...cellule, textAlign: "right" }}>
+                <td style={{ textAlign: "right" }}>
                   {u.type !== "Admin" && (
                     <button type="button" onClick={() => { setCible(u); setMotif(""); setErreur(null); }}
                       style={{ background: "none", border: "none", cursor: "pointer", fontSize: 12.5, color: "var(--text-muted)", textDecoration: "underline" }}>
