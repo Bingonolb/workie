@@ -2018,6 +2018,14 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
 .barre-haut .nav-ancre:hover { background: var(--surface2); }
 .barre-haut .nav-ancre:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* Barre de l'accueil sur téléphone : le bouton clair / sombre passe dans le pied de page. */
-.landing-nav .nav-theme { display: inline-flex; }
-@media (max-width: 760px) { .landing-nav .nav-theme { display: none; } }
+/* « Entreprises » dans la barre de l'accueil. Sur ordinateur : un lien
+   discret à côté de Connexion et S'inscrire, à la même hauteur (bordure
+   transparente), pour que les trois s'alignent. Sur téléphone, où Connexion
+   disparaît : un bouton à contour violet, bien visible. */
+.landing-nav .nav-entreprises { padding: 9px 14px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; font-size: 14px; color: var(--text); text-decoration: none; white-space: nowrap; transition: background .15s; }
+.landing-nav .nav-entreprises:hover { background: var(--surface2); }
+.landing-nav .nav-entreprises:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .landing-nav .nav-entreprises { padding: 8px 14px; border: 1.5px solid var(--brand); font-weight: 700; color: var(--brand); }
+  .landing-nav .nav-entreprises:hover { background: transparent; }
+}

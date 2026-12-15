@@ -98,7 +98,7 @@ export async function PiedAccueil() {
         .pied-bas { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between;
           flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
         .pied-mobile { display: none; }
-        .pied-theme { display: none; }
+        .pied-theme { display: inline-flex; }
 
         @media (max-width: 760px) {
           .pied { padding: 28px 16px calc(20px + env(safe-area-inset-bottom)); }
@@ -117,7 +117,7 @@ export async function PiedAccueil() {
           .pied-acc .pied-cantons { margin: 0 0 12px; }
           .pied-acc .pied-cantons summary { min-height: 40px; font-size: 14px; }
           .pied-acc .pied-cantons-grille a { font-size: 13.5px; padding: 6px 0; }
-          .pied-theme { display: inline-flex; margin-top: 6px; }
+          .pied-theme { margin-top: 6px; }
           .pied-bas { margin-top: 18px; border-top: none; padding-top: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
         }
         @media (prefers-reduced-motion: reduce) { .pied-chevron { transition: none; } }
