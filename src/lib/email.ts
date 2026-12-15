@@ -322,7 +322,7 @@ export async function sendAbonnementActif(email: string, prenom: string, entrepr
             t("mail.aboP1", { entreprise: gras(entreprise) }),
             t("mail.aboP2"),
           ],
-        cta: { libelle: t("mail.ouvrirEspace"), href: lien("/espace-entreprise?bienvenue=1", langue) },
+        cta: { libelle: t("mail.ouvrirEspace"), href: lien("/espace-entreprise?accueil=1", langue) },
         apres: t("mail.question"),
       }),
     });
