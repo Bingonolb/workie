@@ -21,11 +21,13 @@ export function NavLanding() {
             « Entreprises » chez Slack ou « Employeurs » chez les sites d'emploi.
             Ouverte seulement là où l'espace entreprise l'est (adresse d'essai). */}
         {revendicationOuverte && (
-          <Link href="/pour-les-entreprises" className="nav-entreprises" style={{ padding: "9px 10px", fontWeight: 650, fontSize: 14, color: "var(--text)", textDecoration: "none", whiteSpace: "nowrap" }}>
+          <Link href="/pour-les-entreprises" className="nav-entreprises" style={{ padding: "8px 14px", borderRadius: 8, border: "1.5px solid var(--brand)", fontWeight: 700, fontSize: 14, color: "var(--brand)", textDecoration: "none", whiteSpace: "nowrap" }}>
             {t("menu.pourEntreprises")}
           </Link>
         )}
-        <ThemeToggle />
+        {/* Sur téléphone, la barre manque de place : le choix clair / sombre
+            passe dans le pied de page. */}
+        <span className="nav-theme"><ThemeToggle /></span>
         <Link href="/login" className="nav-login-link" style={{ padding: "9px 16px", borderRadius: 8, border: "1px solid var(--border2)", fontWeight: 600, fontSize: 14, color: "var(--text-muted)", textDecoration: "none" }}>
           {t("menu.connexion")}
         </Link>

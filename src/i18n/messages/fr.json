@@ -57,7 +57,8 @@
     "recrutez": "Vous recrutez ?",
     "recrutezTexte": "Présentez votre entreprise et suivez qui s'y intéresse.",
     "gererFiche": "Gérer votre fiche",
-    "publicite": "Faire de la publicité"
+    "publicite": "Faire de la publicité",
+    "ajouterEntreprise": "Ajouter votre entreprise"
   },
   "faq": {
     "titre": "Questions fréquentes",
@@ -86,7 +87,7 @@
   },
   "pied": {
     "explorer": "Explorer",
-    "entreprises": "Entreprises",
+    "entreprises": "Employeurs",
     "classement": "Classement",
     "emploiSecteur": "Emploi par secteur",
     "pourEntreprises": "Entreprises",
@@ -357,7 +358,13 @@
     "errFaible": "Ce mot de passe est trop faible ou trop courant. Choisissez-en un autre.",
     "errEmailInvalide": "Adresse e-mail invalide.",
     "errFermees": "Les inscriptions sont momentanément fermées.",
-    "errInconnue": "Une erreur est survenue. Réessayez dans un instant."
+    "errInconnue": "Une erreur est survenue. Réessayez dans un instant.",
+    "connexionEntreprise": "Connexion à l'espace entreprise",
+    "entrepriseCreation": "Connectez-vous avec le compte de votre demande pour continuer la création de la fiche.",
+    "entrepriseRevendication": "Connectez-vous avec le compte de votre demande pour continuer.",
+    "entrepriseEspace": "Connectez-vous pour gérer la fiche de votre entreprise.",
+    "entreprisePasDeCompte": "Pas encore de compte ? Il est créé avec votre demande.",
+    "entrepriseCommencer": "Commencer"
   },
   "profil": {
     "visiteur": "Visiteur",
@@ -648,13 +655,23 @@
     "voirFiche": "Voir la fiche",
     "pasDansListe": "Pas dans la liste ?",
     "titreOuvert": "Votre entreprise sur Workie, entre vos mains.",
-    "introOuvert": "Des candidats ouvrent votre fiche avant de postuler chez vous. Retrouvez-la, ou créez-la si votre entreprise n'y est pas encore : racontez qui vous êtes, envoyez-les vers vos offres et voyez qui s'intéresse à vous.",
+    "introOuvert": "Les candidats lisent votre fiche avant de postuler. Prenez-la en main, ou créez-la.",
     "e1dOuvert": "Tapez le nom de votre entreprise. Elle n'y est pas encore ? Créez sa fiche en quelques minutes.",
     "pasSurWorkie": "Votre entreprise n'est pas encore sur Workie ?",
     "creerLien": "Créer sa fiche",
     "q6": "Mon entreprise n'est pas sur Workie : comment l'ajouter ?",
     "r6": "Créez sa fiche depuis cette page : nom, catégorie, ville, site, numéro IDE et une courte description. Vous confirmez votre adresse e-mail par un code, notre équipe vérifie l'entreprise au registre du commerce sous un jour ouvré, puis vous activez l'abonnement Pro : la fiche est publiée aussitôt.",
-    "tarifs": "Tarifs"
+    "tarifs": "Tarifs",
+    "portesEyebrow": "Pour commencer",
+    "portesTitre": "Votre entreprise est-elle déjà sur Workie ?",
+    "porte1Sur": "Déjà sur Workie",
+    "porte1Titre": "Revendiquez votre fiche",
+    "porte1Texte": "Votre entreprise a déjà sa fiche. Retrouvez-la, prouvez que vous la représentez, et prenez la main dessus.",
+    "porte1Action": "Trouver ma fiche",
+    "porte2Sur": "Pas encore sur Workie",
+    "porte2Titre": "Créez la fiche de votre entreprise",
+    "porte2Texte": "Présentez-la en quelques minutes. Nous vérifions l'entreprise au registre du commerce, puis elle est publiée avec la formule Pro.",
+    "porte2Action": "Créer ma fiche"
   },
   "annonceurs": {
     "metaTitre": "Annoncer sur Workie",
@@ -758,7 +775,14 @@
     "aboP1Creation": "La fiche de {entreprise} est en ligne sur Workie, avec le badge Entreprise vérifiée.",
     "aboEtapes": "Pour qu'elle donne envie, trois choses à faire dans votre espace : une bannière, votre logo, et vos offres d'emploi.",
     "voirFiche": "Voir la fiche en ligne",
-    "recueCategorie": "La catégorie {secteur} ouvre bientôt sur Workie : une fois la fiche acceptée, l'abonnement s'activera à son ouverture, nous vous écrirons."
+    "recueCategorie": "La catégorie {secteur} ouvre bientôt sur Workie : une fois la fiche acceptée, l'abonnement s'activera à son ouverture, nous vous écrirons.",
+    "codeSujetCreation": "{code} : votre code pour créer la fiche de {entreprise} sur Workie",
+    "codeP1Creation": "Voici votre code pour confirmer votre adresse et créer la fiche de {entreprise} :",
+    "accepteeSujetCreation": "La fiche de {entreprise} est validée",
+    "accepteeTitreCreation": "Fiche validée",
+    "refuseeSujetCreation": "La fiche de {entreprise} n'a pas pu être validée",
+    "refuseeTitreCreation": "Fiche non validée",
+    "aboTitreCreation": "Fiche en ligne"
   },
   "notifs": {
     "titre": "Notifications",
@@ -1494,7 +1518,13 @@
     "attenteTitre": "Fiche acceptée, publication à venir",
     "attenteTexte": "La catégorie {secteur} ouvre bientôt sur Workie. Nous vous écrirons dès qu'elle est en ligne : vous pourrez alors activer l'abonnement, et la fiche sera publiée aussitôt. Rien n'est facturé d'ici là.",
     "delai": "Nous relisons chaque demande sous un jour ouvré.",
-    "creerFiche": "Créer la fiche de mon entreprise"
+    "creerFiche": "Créer la fiche de mon entreprise",
+    "comment1": "Vous présentez l'entreprise : nom, catégorie, ville, site et numéro IDE.",
+    "comment2": "Nous vérifions votre adresse par un code, puis l'entreprise au registre du commerce, sous un jour ouvré.",
+    "comment3": "Vous activez Pro, {mois} CHF par mois ou {an} CHF par an : la fiche est publiée aussitôt.",
+    "commentTitre": "Comment ça se passe",
+    "dejaSurWorkie": "Votre entreprise est déjà sur Workie ?",
+    "revendiquerPlutot": "Revendiquez sa fiche"
   },
   "mdpChamp": {
     "confirmer": "Confirmez le mot de passe",

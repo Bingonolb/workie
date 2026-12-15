@@ -57,7 +57,8 @@
     "recrutez": "Sie rekrutieren?",
     "recrutezTexte": "Stellen Sie Ihr Unternehmen vor und sehen Sie, wer sich dafür interessiert.",
     "gererFiche": "Ihr Profil verwalten",
-    "publicite": "Werbung schalten"
+    "publicite": "Werbung schalten",
+    "ajouterEntreprise": "Ihr Unternehmen hinzufügen"
   },
   "faq": {
     "titre": "Häufige Fragen",
@@ -86,7 +87,7 @@
   },
   "pied": {
     "explorer": "Entdecken",
-    "entreprises": "Unternehmen",
+    "entreprises": "Arbeitgeber",
     "classement": "Rangliste",
     "emploiSecteur": "Stellen nach Branche",
     "pourEntreprises": "Für Unternehmen",
@@ -357,7 +358,13 @@
     "errFaible": "Dieses Passwort ist zu schwach oder zu verbreitet. Wählen Sie ein anderes.",
     "errEmailInvalide": "Ungültige E-Mail-Adresse.",
     "errFermees": "Registrierungen sind vorübergehend geschlossen.",
-    "errInconnue": "Ein Fehler ist aufgetreten. Versuchen Sie es gleich nochmals."
+    "errInconnue": "Ein Fehler ist aufgetreten. Versuchen Sie es gleich nochmals.",
+    "connexionEntreprise": "Anmeldung im Unternehmensbereich",
+    "entrepriseCreation": "Melden Sie sich mit dem Konto Ihrer Anfrage an, um das Profil weiter zu erstellen.",
+    "entrepriseRevendication": "Melden Sie sich mit dem Konto Ihrer Anfrage an, um fortzufahren.",
+    "entrepriseEspace": "Melden Sie sich an, um das Profil Ihres Unternehmens zu verwalten.",
+    "entreprisePasDeCompte": "Noch kein Konto? Es wird mit Ihrer Anfrage erstellt.",
+    "entrepriseCommencer": "Beginnen"
   },
   "profil": {
     "visiteur": "Gast",
@@ -648,13 +655,23 @@
     "voirFiche": "Profil ansehen",
     "pasDansListe": "Nicht in der Liste?",
     "titreOuvert": "Ihr Unternehmen auf Workie, in Ihren Händen.",
-    "introOuvert": "Bewerbende öffnen Ihr Profil, bevor sie sich bei Ihnen bewerben. Finden Sie es, oder erstellen Sie es, falls Ihr Unternehmen noch nicht da ist: Erzählen Sie, wer Sie sind, führen Sie sie zu Ihren Stellen und sehen Sie, wer sich für Sie interessiert.",
+    "introOuvert": "Bewerbende lesen Ihr Profil, bevor sie sich bewerben. Übernehmen Sie es, oder erstellen Sie es.",
     "e1dOuvert": "Geben Sie den Namen Ihres Unternehmens ein. Noch nicht da? Erstellen Sie das Profil in wenigen Minuten.",
     "pasSurWorkie": "Ihr Unternehmen ist noch nicht auf Workie?",
     "creerLien": "Profil erstellen",
     "q6": "Mein Unternehmen ist nicht auf Workie: Wie füge ich es hinzu?",
     "r6": "Erstellen Sie das Profil auf dieser Seite: Name, Branche, Ort, Website, UID-Nummer und eine kurze Beschreibung. Sie bestätigen Ihre E-Mail-Adresse mit einem Code, unser Team prüft das Unternehmen innerhalb eines Arbeitstages im Handelsregister, dann aktivieren Sie das Pro-Abo: Das Profil wird sofort veröffentlicht.",
-    "tarifs": "Preise"
+    "tarifs": "Preise",
+    "portesEyebrow": "Erste Schritte",
+    "portesTitre": "Ist Ihr Unternehmen schon auf Workie?",
+    "porte1Sur": "Schon auf Workie",
+    "porte1Titre": "Übernehmen Sie Ihr Profil",
+    "porte1Texte": "Ihr Unternehmen hat bereits ein Profil. Finden Sie es, belegen Sie, dass Sie es vertreten, und übernehmen Sie es.",
+    "porte1Action": "Mein Profil finden",
+    "porte2Sur": "Noch nicht auf Workie",
+    "porte2Titre": "Erstellen Sie das Profil Ihres Unternehmens",
+    "porte2Texte": "Stellen Sie es in wenigen Minuten vor. Wir prüfen das Unternehmen im Handelsregister, dann wird es mit dem Pro-Abo veröffentlicht.",
+    "porte2Action": "Mein Profil erstellen"
   },
   "annonceurs": {
     "metaTitre": "Werben auf Workie",
@@ -758,7 +775,14 @@
     "aboP1Creation": "Das Profil von {entreprise} ist online auf Workie, mit dem Abzeichen für verifizierte Unternehmen.",
     "aboEtapes": "Damit es überzeugt, drei Dinge in Ihrem Bereich: ein Titelbild, Ihr Logo und Ihre Stellenangebote.",
     "voirFiche": "Profil online ansehen",
-    "recueCategorie": "Die Branche {secteur} wird bald auf Workie eröffnet: Ist das Profil angenommen, wird das Abo bei der Eröffnung aktiviert, wir schreiben Ihnen."
+    "recueCategorie": "Die Branche {secteur} wird bald auf Workie eröffnet: Ist das Profil angenommen, wird das Abo bei der Eröffnung aktiviert, wir schreiben Ihnen.",
+    "codeSujetCreation": "{code}: Ihr Code, um das Profil von {entreprise} auf Workie zu erstellen",
+    "codeP1Creation": "Hier ist Ihr Code, um Ihre Adresse zu bestätigen und das Profil von {entreprise} zu erstellen:",
+    "accepteeSujetCreation": "Das Profil von {entreprise} ist bestätigt",
+    "accepteeTitreCreation": "Profil bestätigt",
+    "refuseeSujetCreation": "Das Profil von {entreprise} konnte nicht bestätigt werden",
+    "refuseeTitreCreation": "Profil nicht bestätigt",
+    "aboTitreCreation": "Profil online"
   },
   "notifs": {
     "titre": "Benachrichtigungen",
@@ -1494,7 +1518,13 @@
     "attenteTitre": "Profil angenommen, Veröffentlichung folgt",
     "attenteTexte": "Die Branche {secteur} wird bald auf Workie eröffnet. Wir schreiben Ihnen, sobald sie online ist: Dann können Sie das Abonnement aktivieren, und das Profil wird sofort veröffentlicht. Bis dahin wird nichts verrechnet.",
     "delai": "Wir prüfen jede Anfrage innerhalb eines Arbeitstages.",
-    "creerFiche": "Profil meines Unternehmens erstellen"
+    "creerFiche": "Profil meines Unternehmens erstellen",
+    "comment1": "Sie stellen das Unternehmen vor: Name, Branche, Ort, Website und UID-Nummer.",
+    "comment2": "Wir bestätigen Ihre Adresse mit einem Code und prüfen das Unternehmen innerhalb eines Arbeitstages im Handelsregister.",
+    "comment3": "Sie aktivieren Pro, {mois} CHF pro Monat oder {an} CHF pro Jahr: Das Profil wird sofort veröffentlicht.",
+    "commentTitre": "So läuft es ab",
+    "dejaSurWorkie": "Ihr Unternehmen ist schon auf Workie?",
+    "revendiquerPlutot": "Profil übernehmen"
   },
   "mdpChamp": {
     "confirmer": "Passwort bestätigen",

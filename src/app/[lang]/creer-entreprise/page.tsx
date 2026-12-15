@@ -26,7 +26,7 @@ export default async function PageCreerEntreprise({ searchParams }: { searchPara
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
-      <NavbarClient />
+      <NavbarClient entreprise />
       <main style={{ maxWidth: 600, margin: "0 auto", padding: "28px 16px 64px" }}>
         <Link href="/pour-les-entreprises" style={{ fontSize: 13, color: "var(--text-muted)", textDecoration: "none" }}>
           {t("creation.retour")}

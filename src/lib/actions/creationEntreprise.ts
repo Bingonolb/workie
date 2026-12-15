@@ -233,7 +233,7 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
     await table().update({
       code_hash: hacher(code, rev.id), code_expire: new Date(Date.now() + DUREE_CODE_MIN * 60_000).toISOString(), essais: 0,
     }).eq("id", rev.id);
-    if (!(await sendCodeRevendication(email, prenom, fiche.name, code, await langueRequete()))) {
+    if (!(await sendCodeRevendication(email, prenom, fiche.name, code, await langueRequete(), true))) {
       return { error: (await tRequete())("creation.eCourriel") };
     }
     // Sans session : la vérification du code reconnaît la demande par ce cookie

@@ -6,7 +6,7 @@ import { PiedAccueil } from "@/components/PiedAccueil";
 import { StylesLanding, NavLanding } from "@/components/StylesLanding";
 import { largeurCouverture } from "@/lib/coverUrl";
 import { urlFiche } from "@/lib/urlFiche";
-import { revendicationOuverte } from "@/lib/ouverture";
+import { revendicationOuverte, creationOuverte } from "@/lib/ouverture";
 import type { Company } from "@/lib/types";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { nomVille } from "@/i18n/lieux";
@@ -260,6 +260,7 @@ export async function AccueilCompact({ entreprises, secteurs, chiffres }: {
           </p>
           <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
             {revendicationOuverte && <Link href="/pour-les-entreprises" className="ae-lien">{t("accueil.gererFiche")} <ArrowRight size={15} aria-hidden="true" /></Link>}
+            {creationOuverte && <Link href="/creer-entreprise" className="ae-lien">{t("accueil.ajouterEntreprise")} <ArrowRight size={15} aria-hidden="true" /></Link>}
             <Link href="/annonceurs" className="ae-lien">{t("accueil.publicite")} <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
         </div>

@@ -2008,7 +2008,8 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
    reste, mais plus serré, pour tenir à côté du thème et de l'inscription. */
 @media (max-width: 400px) {
   .landing-nav .nav-droite { gap: 6px !important; }
-  .landing-nav .nav-entreprises { padding: 9px 4px !important; font-size: 13.5px !important; }
+  .landing-nav .nav-entreprises { padding: 7px 9px !important; font-size: 13px !important; }
+  .landing-nav { padding-left: 14px !important; padding-right: 14px !important; }
   .landing-nav .nav-inscrire { padding: 9px 13px !important; }
 }
 
@@ -2016,3 +2017,7 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
 .barre-haut .nav-ancre { font-size: 13.5px; font-weight: 700; color: var(--text); text-decoration: none; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border2); margin-right: 4px; white-space: nowrap; }
 .barre-haut .nav-ancre:hover { background: var(--surface2); }
 .barre-haut .nav-ancre:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Barre de l'accueil sur téléphone : le bouton clair / sombre passe dans le pied de page. */
+.landing-nav .nav-theme { display: inline-flex; }
+@media (max-width: 760px) { .landing-nav .nav-theme { display: none; } }

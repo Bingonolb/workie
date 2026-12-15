@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Check, Search, MailCheck, LayoutDashboard, BadgeCheck, PenLine, BarChart3, Megaphone } from "lucide-react";
+import { Check, Search, MailCheck, LayoutDashboard, BadgeCheck, PenLine, BarChart3, Megaphone, Building2, ArrowRight } from "lucide-react";
 import { StylesLanding } from "@/components/StylesLanding";
 import { NavbarClient } from "@/components/NavbarClient";
 import { PiedAccueil } from "@/components/PiedAccueil";
@@ -63,13 +63,21 @@ export default async function PourLesEntreprises() {
         .pe-creer { margin-top: 14px; font-size: 14.5px; color: var(--text-muted); }
         .pe-creer a { color: var(--brand); font-weight: 700; text-decoration: none; white-space: nowrap; }
         .pe-creer a:hover { text-decoration: underline; }
+        #trouver { scroll-margin-top: 150px; }
+        .pe-portes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        @media (max-width: 760px) { .pe-portes { grid-template-columns: 1fr; } }
+        .pe-porte { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 26px 24px; display: flex; flex-direction: column; gap: 10px; }
+        .pe-porte .sur { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+        .pe-porte h3 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+        .pe-porte p { font-size: 15px; color: var(--text-muted); line-height: 1.6; flex: 1; }
+        .pe-porte .btn { align-self: flex-start; margin-top: 6px; }
         .pe-trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
         @media (max-width: 860px) { .pe-trois { grid-template-columns: 1fr; } }
         .landing-bande-pe-1 { background-image: url("${PHOTO(3184465)}"); background-position: center 40%; }
         .landing-bande-pe-2 { background-image: url("${PHOTO(1181406)}"); background-position: center 50%; min-height: 340px; }
       `}</style>
       {/* La barre du site : elle sait si la personne est connectée. */}
-      <NavbarClient ancres={[{ href: "#formules", libelle: t("pro.tarifs") }]} />
+      <NavbarClient entreprise ancres={[{ href: "#formules", libelle: t("pro.tarifs") }]} />
 
       {/* ── En-tête : le message, la recherche, une vraie photo ── */}
       <section className="landing-hero-deux-col">
@@ -109,6 +117,32 @@ export default async function PourLesEntreprises() {
           </div>
         </div>
       </section>
+
+      {/* ── Deux démarches distinctes : revendiquer une fiche existante, ou en créer une ── */}
+      {creationOuverte && (
+        <section className="landing-section" style={{ padding: "72px 24px" }}>
+          <div style={{ maxWidth: 1040, margin: "0 auto" }}>
+            <p className="landing-eyebrow">{t("pro.portesEyebrow")}</p>
+            <h2 className="landing-h2">{t("pro.portesTitre")}</h2>
+            <div className="pe-portes">
+              <div className="pe-porte">
+                <Search size={24} color="var(--brand)" aria-hidden="true" />
+                <span className="sur">{t("pro.porte1Sur")}</span>
+                <h3>{t("pro.porte1Titre")}</h3>
+                <p>{t("pro.porte1Texte")}</p>
+                <a href="#trouver" className="btn btn-encre">{t("pro.porte1Action")} <ArrowRight size={16} aria-hidden="true" /></a>
+              </div>
+              <div className="pe-porte">
+                <Building2 size={24} color="var(--brand)" aria-hidden="true" />
+                <span className="sur">{t("pro.porte2Sur")}</span>
+                <h3>{t("pro.porte2Titre")}</h3>
+                <p>{t("pro.porte2Texte")}</p>
+                <Link href="/creer-entreprise" className="btn btn-marque">{t("pro.porte2Action")} <ArrowRight size={16} aria-hidden="true" /></Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── Comment ça marche ── */}
       <section className="landing-section landing-ton" style={{ padding: "88px 24px" }}>

@@ -39,6 +39,9 @@ export async function GET(request: Request) {
   async function premierPassage(): Promise<boolean> {
     const { data: { user: u } } = await supabase.auth.getUser();
     if (!u || u.user_metadata?.bienvenue_le) return false;
+    // Compte créé par le parcours entreprise (revendication ou création) : il
+    // ne reçoit jamais le message de bienvenue des candidats, ni Explorer.
+    if (u.user_metadata?.compte_entreprise) return false;
     // Les comptes antérieurs à cette marque ne la portent pas : seul un compte
     // récent peut être en train de vivre sa première connexion.
     if (Date.now() - new Date(u.created_at).getTime() > 7 * 86400_000) return false;
@@ -110,7 +113,7 @@ export async function GET(request: Request) {
         }
       }
       if (next) return NextResponse.redirect(`${origin}${next}`);
-      return NextResponse.redirect(`${origin}/explore`);
+      return NextResponse.redirect(`${origin}${user?.user_metadata?.compte_entreprise ? "/espace-entreprise" : "/explore"}`);
     }
     return NextResponse.redirect(`${origin}/login?error=invite`);
   }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
-import { revendicationOuverte } from "@/lib/ouverture";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { revendicationOuverte, creationOuverte } from "@/lib/ouverture";
 import { catalogueEmploi, CANTONS, type Page } from "@/lib/pagesEmploi";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { nomCanton } from "@/i18n/cantons";
@@ -45,6 +46,7 @@ export async function PiedAccueil() {
       titre: t("pied.pourEntreprises"),
       liens: [
         ...(revendicationOuverte ? [{ href: "/pour-les-entreprises", label: t("pied.gererFiche") }] : []),
+        ...(creationOuverte ? [{ href: "/creer-entreprise", label: t("accueil.ajouterEntreprise") }] : []),
         { href: "/annonceurs", label: t("pied.publicite") },
       ],
     },
@@ -96,6 +98,7 @@ export async function PiedAccueil() {
         .pied-bas { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between;
           flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
         .pied-mobile { display: none; }
+        .pied-theme { display: none; }
 
         @media (max-width: 760px) {
           .pied { padding: 28px 16px calc(20px + env(safe-area-inset-bottom)); }
@@ -114,6 +117,7 @@ export async function PiedAccueil() {
           .pied-acc .pied-cantons { margin: 0 0 12px; }
           .pied-acc .pied-cantons summary { min-height: 40px; font-size: 14px; }
           .pied-acc .pied-cantons-grille a { font-size: 13.5px; padding: 6px 0; }
+          .pied-theme { display: inline-flex; margin-top: 6px; }
           .pied-bas { margin-top: 18px; border-top: none; padding-top: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
         }
         @media (prefers-reduced-motion: reduce) { .pied-chevron { transition: none; } }
@@ -153,6 +157,7 @@ export async function PiedAccueil() {
         <div className="pied-bas">
           <span>© 2026 Workie</span>
           <ChoixLangue texte />
+          <span className="pied-theme"><ThemeToggle /></span>
           <span>{t("pied.hebergement")}</span>
         </div>
       </div>

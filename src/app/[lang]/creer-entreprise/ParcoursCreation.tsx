@@ -236,6 +236,22 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
       <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6, marginTop: 6 }}>
         {t("creation.intro")}
       </p>
+      {/* Avant le formulaire : ce qui va se passer, et la porte vers la
+          revendication pour qui est déjà sur Workie. */}
+      <div style={{ ...carte, gap: 12, padding: "18px 20px" }}>
+        <p style={{ ...titreBloc, borderTop: "none", paddingTop: 0 }}>{t("creation.commentTitre")}</p>
+        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
+          {[t("creation.comment1"), t("creation.comment2"), t("creation.comment3", { mois: prixChf(ABONNEMENT.mensuel.chf), an: prixChf(ABONNEMENT.annuel.chf) })].map((x, i) => (
+            <li key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14.5, lineHeight: 1.55 }}>
+              <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--encre)", color: "var(--encre-texte)", display: "grid", placeItems: "center", fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>{i + 1}</span>
+              <span>{x}</span>
+            </li>
+          ))}
+        </ol>
+        <p style={{ fontSize: 13.5, color: "var(--text-muted)", borderTop: "1px solid var(--border)", paddingTop: 12 }}>
+          {t("creation.dejaSurWorkie")} <Link href="/pour-les-entreprises#trouver" style={{ color: "var(--brand)", fontWeight: 700 }}>{t("creation.revendiquerPlutot")} →</Link>
+        </p>
+      </div>
       <Progression actuelle={0} />
 
       {doublons && (

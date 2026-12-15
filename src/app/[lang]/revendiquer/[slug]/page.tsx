@@ -49,7 +49,7 @@ export default async function PageRevendiquer({ params, searchParams }: { params
 
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
-      <NavbarClient />
+      <NavbarClient entreprise />
       <main style={{ maxWidth: 560, margin: "0 auto", padding: "28px 16px 64px" }}>
         {fichePublique ? (
           <Link href={urlFiche(c)} style={{ fontSize: 13, color: "var(--text-muted)", textDecoration: "none" }}>

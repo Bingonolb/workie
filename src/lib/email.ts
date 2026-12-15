@@ -165,7 +165,8 @@ export async function sendWelcomeEmail(email: string, username: string, langueRe
 // ── Revendication d'une fiche ─────────────────────────────────────────────
 
 /** Le code à 6 chiffres qui prouve l'accès à l'adresse professionnelle. */
-export async function sendCodeRevendication(email: string, prenom: string, entreprise: string, code: string, langueRecue?: unknown): Promise<boolean> {
+/** `creation` : le message parle de créer la fiche, pas de la gérer. */
+export async function sendCodeRevendication(email: string, prenom: string, entreprise: string, code: string, langueRecue?: unknown, creation = false): Promise<boolean> {
   if (!resend) return false;
   const langue = langueDe(langueRecue);
   const t = await traducteur(langue);
@@ -173,13 +174,13 @@ export async function sendCodeRevendication(email: string, prenom: string, entre
     const { error } = await resend.emails.send({
       from: FROM,
       to: email,
-      subject: t("mail.codeSujet", { code, entreprise }),
+      subject: t(creation ? "mail.codeSujetCreation" : "mail.codeSujet", { code, entreprise }),
       html: gabarit({
         langue, t,
         titre: t("mail.codeTitre"),
         accroche: t("mail.bonjour", { prenom: escapeHtml(prenom) }),
         paragraphes: [
-          t("mail.codeP1", { entreprise: gras(entreprise) }),
+          t(creation ? "mail.codeP1Creation" : "mail.codeP1", { entreprise: gras(entreprise) }),
           `<span style="display:inline-block;font-size:32px;font-weight:800;letter-spacing:0.25em;color:${TEXTE};font-variant-numeric:tabular-nums;">${escapeHtml(code)}</span>`,
           t("mail.codeValide"),
         ],
@@ -257,10 +258,10 @@ export async function sendRevendicationAcceptee(email: string, prenom: string, e
     await resend.emails.send({
       from: FROM,
       to: email,
-      subject: t("mail.accepteeSujet", { entreprise }),
+      subject: t(creation ? "mail.accepteeSujetCreation" : "mail.accepteeSujet", { entreprise }),
       html: gabarit({
         langue, t,
-        titre: t("mail.accepteeTitre"),
+        titre: t(creation ? "mail.accepteeTitreCreation" : "mail.accepteeTitre"),
         accroche: t("mail.accepteeAccroche", { prenom: escapeHtml(prenom) }),
         paragraphes: [
           t(creation ? "mail.accepteeP1Creation" : "mail.accepteeP1", { entreprise: gras(entreprise) }),
@@ -282,10 +283,10 @@ export async function sendRevendicationRefusee(email: string, prenom: string, en
     await resend.emails.send({
       from: FROM,
       to: email,
-      subject: t("mail.refuseeSujet", { entreprise }),
+      subject: t(creation ? "mail.refuseeSujetCreation" : "mail.refuseeSujet", { entreprise }),
       html: gabarit({
         langue, t,
-        titre: t("mail.refuseeTitre"),
+        titre: t(creation ? "mail.refuseeTitreCreation" : "mail.refuseeTitre"),
         accroche: t("mail.bonjour", { prenom: escapeHtml(prenom) }),
         paragraphes: [
           t(creation ? "mail.refuseeP1Creation" : "mail.refuseeP1", { entreprise: gras(entreprise) }),
@@ -310,7 +311,7 @@ export async function sendAbonnementActif(email: string, prenom: string, entrepr
       subject: t(creation ? "mail.aboSujetCreation" : "mail.aboSujet", { entreprise }),
       html: gabarit({
         langue, t,
-        titre: t("mail.aboTitre"),
+        titre: t(creation ? "mail.aboTitreCreation" : "mail.aboTitre"),
         accroche: t("mail.aboAccroche", { prenom: escapeHtml(prenom) }),
         paragraphes: creation
           ? [
