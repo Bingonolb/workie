@@ -7,9 +7,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { emailValide } from "@/lib/domaineEntreprise";
 import { sendCodeRevendication } from "@/lib/email";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
-import { cantonValide, EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
+import { cantonValide, EMPLOYEE_RANGES, LANGUES_SAISIE, SECTORS } from "@/lib/types";
+import { domaineOfficiel } from "@/lib/domaineEntreprise";
+import { normaliserIde } from "@/lib/numeroIde";
 import { creationOuverte } from "@/lib/ouverture";
 import type { EtatRevendication } from "@/lib/actions/revendication";
+import { categorieEnAttente } from "@/lib/categorieAttente";
 import { langueRequete, tRequete } from "@/i18n/requete";
 
 /**
@@ -29,7 +32,12 @@ import { langueRequete, tRequete } from "@/i18n/requete";
 export type FicheProposee = {
   name: string; sector: string; city: string; canton: string;
   website_url: string; description: string; employee_range: string | null; langues: string[];
+  /** Numéro IDE (CHE-123.456.789), vérifié par sa clé de contrôle. */
+  ide?: string | null;
 };
+
+/** Fiche existante proche. `enLigne` faux : sa catégorie n'est pas encore publiée. */
+export type FicheProche = { name: string; slug: string; city: string; enLigne: boolean };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COOKIE = "workie_creation";
@@ -80,29 +88,54 @@ export async function etatCreation(demandeId?: string): Promise<EtatRevendicatio
       r = (data as Ligne | null)?.statut === "code_envoye" ? (data as Ligne) : null;
     }
   }
-  return { ...etatDe(r), nom: r?.fiche?.name };
+  const etat = etatDe(r);
+  const avecAttente = etat.etape === "paiement" || etat.etape === "en_attente" ? { ...etat, attente: await categorieEnAttente(r?.fiche?.sector) } : etat;
+  return { ...avecAttente, nom: r?.fiche?.name };
 }
 
-/** Des fiches existantes au nom proche : mieux vaut revendiquer que créer un doublon. */
-export async function fichesProches(nom: string): Promise<{ name: string; slug: string; city: string }[]> {
+/**
+ * Des fiches existantes proches : même nom, ou même site. Mieux vaut
+ * revendiquer que créer un doublon. Toutes les catégories comptent, publiées
+ * ou non : une entreprise Tech déjà en base ne doit pas renaître en double.
+ */
+export async function fichesProches(nom: string, site = ""): Promise<FicheProche[]> {
   const n = normaliser(String(nom ?? "").slice(0, 120));
-  if (n.length < 3) return [];
-  const enLigne = await getSecteursEnLigne();
-  const { data } = await createAdminClient().from("companies").select("name, slug, city, sector")
-    .ilike("name", `%${n.split(" ")[0].replace(/[%_]/g, "")}%`).limit(40);
-  return (data ?? [])
-    .filter(c => enLigne.includes(c.sector) && (normaliser(c.name).includes(n) || n.includes(normaliser(c.name))))
-    .slice(0, 5).map(({ name, slug, city }) => ({ name, slug, city }));
+  const domaine = domaineOfficiel(String(site ?? "").slice(0, 300));
+  if (n.length < 3 && !domaine) return [];
+  const admin = createAdminClient();
+  const [enLigne, parNom, parSite] = await Promise.all([
+    getSecteursEnLigne(),
+    n.length >= 3
+      ? admin.from("companies").select("name, slug, city, sector, website_url").ilike("name", `%${n.split(" ")[0].replace(/[%_]/g, "")}%`).limit(40)
+      : Promise.resolve({ data: [] }),
+    domaine
+      ? admin.from("companies").select("name, slug, city, sector, website_url").ilike("website_url", `%${domaine.replace(/[%_]/g, "")}%`).limit(20)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const vus = new Set<string>();
+  const proches: FicheProche[] = [];
+  const ajouter = (c: { name: string; slug: string | null; city: string; sector: string }) => {
+    if (!c.slug || vus.has(c.slug)) return;
+    vus.add(c.slug);
+    proches.push({ name: c.name, slug: c.slug, city: c.city, enLigne: enLigne.includes(c.sector) });
+  };
+  for (const c of (parSite.data ?? []) as { name: string; slug: string | null; city: string; sector: string; website_url: string | null }[]) {
+    if (domaine && domaineOfficiel(c.website_url) === domaine) ajouter(c);
+  }
+  for (const c of (parNom.data ?? []) as { name: string; slug: string | null; city: string; sector: string }[]) {
+    const m = normaliser(c.name);
+    if (n.length >= 3 && m && (m.includes(n) || n.includes(m))) ajouter(c);
+  }
+  return proches.slice(0, 5);
 }
 
-export async function demarrerCreation(formData: FormData): Promise<{ error?: string; compteExistant?: boolean; doublons?: { name: string; slug: string; city: string }[]; etat?: EtatRevendication }> {
+export async function demarrerCreation(formData: FormData): Promise<{ error?: string; compteExistant?: boolean; doublons?: FicheProche[]; etat?: EtatRevendication }> {
   try {
     if (!creationOuverte) return { error: (await tRequete())("creation.eFermee") };
     const user = await getUser();
     const t = (k: string, max: number) => String(formData.get(k) ?? "").trim().slice(0, max);
 
     // ── La fiche proposée ──
-    const enLigne = await getSecteursEnLigne();
     let site = t("website_url", 300);
     if (site && !/^https?:\/\//i.test(site)) site = `https://${site}`;
     try { if (site) new URL(site); } catch { return { error: (await tRequete())("creation.eSite") }; }
@@ -112,9 +145,13 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
       canton: t("canton", 3).toUpperCase(), website_url: site, description: t("description", 3000),
       employee_range: (EMPLOYEE_RANGES as readonly string[]).includes(taille) ? taille : null,
       langues: t("langues", 40).split(",").map(l => l.trim().toUpperCase()).filter(l => LANGUES_SAISIE.some(x => x.code === l)),
+      ide: normaliserIde(t("ide", 40)),
     };
     if (fiche.name.length < 2) return { error: (await tRequete())("creation.eNom") };
-    if (!enLigne.includes(fiche.sector)) return { error: (await tRequete())("creation.eSecteur") };
+    // Toutes les catégories : une catégorie pas encore publiée sur le site
+    // accepte les demandes, le paiement attend son ouverture (lancerAbonnement).
+    if (!(SECTORS as readonly string[]).includes(fiche.sector)) return { error: (await tRequete())("creation.eSecteur") };
+    if (!fiche.ide) return { error: (await tRequete())("creation.eIde") };
     if (!fiche.city) return { error: (await tRequete())("creation.eVille") };
     if (!cantonValide(fiche.canton) || fiche.canton === "CH") return { error: (await tRequete())("creation.eCanton") };
     if (!fiche.website_url) return { error: (await tRequete())("creation.eSiteManquant") };
@@ -123,7 +160,7 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
     // Doublon probable : on le dit avant de créer quoi que ce soit, sauf si la
     // personne a confirmé qu'il s'agit bien d'une autre entreprise.
     if (formData.get("confirme_nouvelle") !== "1") {
-      const proches = await fichesProches(fiche.name);
+      const proches = await fichesProches(fiche.name, fiche.website_url);
       if (proches.length) return { doublons: proches };
     }
 

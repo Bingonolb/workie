@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Check, Search, MailCheck, LayoutDashboard, BadgeCheck, PenLine, BarChart3, Megaphone } from "lucide-react";
 import { StylesLanding } from "@/components/StylesLanding";
 import { NavbarClient } from "@/components/NavbarClient";
@@ -17,7 +18,7 @@ export const generateMetadata = (): Promise<Metadata> => meta({ titre: "pro.meta
 const PHOTO = (id: number, w = 1880) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 
 const ETAPES = (t: Traduire) => [
-  { I: Search, t: t("pro.e1t"), d: t("pro.e1d") },
+  { I: Search, t: t("pro.e1t"), d: t(creationOuverte ? "pro.e1dOuvert" : "pro.e1d") },
   { I: MailCheck, t: t("pro.e2t"), d: t("pro.e2d") },
   { I: LayoutDashboard, t: t("pro.e3t"), d: t("pro.e3d") },
 ];
@@ -29,7 +30,8 @@ const AVANTAGES = (t: Traduire) => [
   { I: Megaphone, t: t("pro.a4t"), d: t("pro.a4d") },
 ];
 
-const FAQ = (t: Traduire) => ([1, 2, 3, 4, 5] as const).map(i => {
+// La question sur la création n'existe que si la création est ouverte.
+const FAQ = (t: Traduire) => ([1, 2, 3, 4, 5, ...(creationOuverte ? [6] as const : [])] as const).map(i => {
   const texte = t(`pro.r${i}`);
   return { q: t(`pro.q${i}`), texte, r: <>{texte}</> };
 });
@@ -53,31 +55,42 @@ export default async function PourLesEntreprises() {
         .pe-garanties li { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text-muted); }
         .pe-garanties svg { color: #10b981; flex-shrink: 0; }
         @media (max-width: 860px) { .pe-garanties { margin-bottom: 12px; } }
+        /* « Tarifs » en haut de page : la descente vers les formules se voit. */
+        html { scroll-behavior: smooth; }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+        .pe-garanties a { color: inherit; text-decoration: underline; text-decoration-color: var(--border2); text-underline-offset: 3px; }
+        .pe-garanties a:hover { color: var(--brand); text-decoration-color: currentColor; }
+        .pe-creer { margin-top: 14px; font-size: 14.5px; color: var(--text-muted); }
+        .pe-creer a { color: var(--brand); font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .pe-creer a:hover { text-decoration: underline; }
         .pe-trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
         @media (max-width: 860px) { .pe-trois { grid-template-columns: 1fr; } }
         .landing-bande-pe-1 { background-image: url("${PHOTO(3184465)}"); background-position: center 40%; }
         .landing-bande-pe-2 { background-image: url("${PHOTO(1181406)}"); background-position: center 50%; min-height: 340px; }
       `}</style>
       {/* La barre du site : elle sait si la personne est connectée. */}
-      <NavbarClient />
+      <NavbarClient ancres={[{ href: "#formules", libelle: t("pro.tarifs") }]} />
 
       {/* ── En-tête : le message, la recherche, une vraie photo ── */}
       <section className="landing-hero-deux-col">
         <div>
           <p className="landing-eyebrow" style={{ textAlign: "left" }}>{t("pro.eyebrow")}</p>
           <h1 style={{ fontSize: "clamp(32px, 4.8vw, 52px)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.05, marginBottom: 18, textWrap: "balance" }}>
-            {t("pro.titre")}
+            {t(creationOuverte ? "pro.titreOuvert" : "pro.titre")}
           </h1>
           <p style={{ fontSize: "clamp(16px, 1.6vw, 18px)", color: "var(--text-muted)", lineHeight: 1.6, marginBottom: 28, maxWidth: 520 }}>
-            {t("pro.intro")}
+            {t(creationOuverte ? "pro.introOuvert" : "pro.intro")}
           </p>
           <RechercheRevendication creation={creationOuverte} />
+          {creationOuverte && (
+            <p className="pe-creer">{t("pro.pasSurWorkie")} <Link href="/creer-entreprise">{t("pro.creerLien")} →</Link></p>
+          )}
           {/* Ce qui rassure avant de chercher : le prix et l'absence d'engagement,
               en garanties lisibles plutôt qu'en ligne grise orpheline. */}
           <ul className="pe-garanties" aria-label={t("pro.conditions")}>
-            {[t("pro.g1"), t("pro.g2"), t("pro.g3")].map(g => (
-              <li key={g}><Check size={14} strokeWidth={2.6} aria-hidden="true" /> {g}</li>
-            ))}
+            <li><Check size={14} strokeWidth={2.6} aria-hidden="true" /> {t("pro.g1")}</li>
+            <li><Check size={14} strokeWidth={2.6} aria-hidden="true" /> <a href="#formules">{t("pro.g2")}</a></li>
+            <li><Check size={14} strokeWidth={2.6} aria-hidden="true" /> {t("pro.g3")}</li>
           </ul>
         </div>
         <div className="pe-photo">
@@ -148,7 +161,7 @@ export default async function PourLesEntreprises() {
       </section>
 
       {/* ── Les formules : Gratuit, Pro, Pro Max ── */}
-      <section id="formules" className="landing-section landing-accent" style={{ padding: "88px 24px" }}>
+      <section id="formules" className="landing-section landing-accent" style={{ padding: "88px 24px", scrollMarginTop: 56 }}>
         <div style={{ maxWidth: 1120, margin: "0 auto", textAlign: "center" }}>
           <p className="landing-eyebrow">{t("pro.prixEyebrow")}</p>
           <h2 className="landing-h2" style={{ marginBottom: 26 }}>{t("pro.formulesTitre")}</h2>

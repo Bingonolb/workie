@@ -68,8 +68,9 @@ export function Formules() {
     },
     {
       id: "pro", nom: t("formules.proNom"), accroche: t("formules.proAccroche"), vedette: true,
-      prix: <>{prixChf(parMois)} <span className="fo-devise">CHF</span></>,
-      detail: annuel ? t("formules.proDetailAn", { prix: prixChf(ABONNEMENT.annuel.chf) }) : t("formules.proDetailMois"),
+      // Annuel : le prix de l'année en grand, pour que la différence se voie.
+      prix: <>{prixChf(annuel ? ABONNEMENT.annuel.chf : ABONNEMENT.mensuel.chf)} <span className="fo-devise">CHF</span>{annuel && <span className="fo-offert">{t("formules.moisOffert")}</span>}</>,
+      detail: annuel ? t("formules.proDetailAn", { mois: prixChf(parMois) }) : t("formules.proDetailMois"),
       avant: t("formules.toutGratuit"),
       points: ["formules.lCompte", "formules.lPerso", "formules.lPhotos", "formules.lPublier", "formules.lStats", "formules.lTableau", "formules.lBadge"],
       action: <a href="#trouver-prix-cadre" className="btn btn-marque btn-bloc">{t("formules.proAction")} <ArrowRight size={16} aria-hidden="true" /></a>,
@@ -98,6 +99,10 @@ export function Formules() {
         .fo-etiquette.bientot { background: var(--encre); color: var(--encre-texte); display: inline-flex; align-items: center; gap: 5px; }
         .fo-nom { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
         .fo-accroche { font-size: 14.5px; color: var(--text-muted); line-height: 1.5; margin-top: 6px; min-height: 44px; }
+        .fo-offert { display: inline-block; vertical-align: middle; margin-left: 10px; font-size: 12.5px; font-weight: 800; letter-spacing: 0; padding: 4px 10px; border-radius: 999px; color: #047857; background: rgba(16,185,129,0.14); }
+        .fo-bascule-offert { font-size: 11.5px; font-weight: 800; color: #047857; background: rgba(16,185,129,0.14); padding: 2px 7px; border-radius: 999px; margin-left: 4px; }
+        :root[data-theme="dark"] .fo-offert, :root[data-theme="dark"] .fo-bascule-offert { color: #6ee7b7; background: rgba(16,185,129,0.18); }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fo-offert, :root:not([data-theme="light"]) .fo-bascule-offert { color: #6ee7b7; background: rgba(16,185,129,0.18); } }
         .fo-prix { font-size: 46px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin-top: 22px; font-variant-numeric: tabular-nums; }
         .fo-devise { font-size: 18px; font-weight: 650; letter-spacing: 0; color: var(--text-muted); }
         .fo-sur-mesure { font-size: 30px; letter-spacing: -0.03em; }
@@ -145,7 +150,7 @@ export function Formules() {
         <div className="fo-bascule" role="group" aria-label={t("formules.periode")}>
           <button type="button" aria-pressed={!annuel} onClick={() => setPeriode("mensuel")}>{t("formules.mensuel")}</button>
           <button type="button" aria-pressed={annuel} onClick={() => setPeriode("annuel")}>
-            {t("formules.annuel")}
+            {t("formules.annuel")} <span className="fo-bascule-offert">{t("formules.moisOffert")}</span>
           </button>
         </div>
       </div>

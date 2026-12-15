@@ -75,12 +75,12 @@
     "donneesQ": "Wo werden die Daten gespeichert?",
     "donneesR": "Workie wird aus der Schweiz betrieben und deckt alle 26 Kantone ab.\n\nDie Anwendung wird von Vercel gehostet, die Datenbank von Supabase auf Servern in Europa und der E-Mail-Versand von Infomaniak in der Schweiz. Die Einzelheiten finden Sie im <mentions>Impressum</mentions> und in der <confidentialite>Datenschutzerklärung</confidentialite>.",
     "payantQ": "Kostet Workie etwas?",
-    "payantRAbonnement": "Für Stellensuchende nicht. Suchen, Unternehmen als Favoriten speichern und das eigene Konto verwalten sind vollständig kostenlos, ohne Abo.\n\nUnternehmen können ein Abo abschliessen, um ihr Profil zu verwalten (das Basisprofil ist kostenlos, Pro kostet CHF 16.90 pro Monat oder CHF 199 pro Jahr). Die Website finanziert sich zudem durch Werbung, die immer als solche gekennzeichnet ist. Weder das Abo noch die Werbung haben Einfluss auf die Rangliste.",
+    "payantRAbonnement": "Für Stellensuchende nicht. Suchen, Unternehmen als Favoriten speichern und das eigene Konto verwalten sind vollständig kostenlos, ohne Abo.\n\nUnternehmen können ein Abo abschliessen, um ihr Profil zu verwalten (das Basisprofil ist kostenlos, Pro kostet CHF 16.90 pro Monat oder CHF 185.90 pro Jahr (1 Monat geschenkt)). Die Website finanziert sich zudem durch Werbung, die immer als solche gekennzeichnet ist. Weder das Abo noch die Werbung haben Einfluss auf die Rangliste.",
     "payantR": "Nein. Suchen, Unternehmen als Favoriten speichern und das eigene Konto verwalten sind vollständig kostenlos, ohne Abo.\n\nDie Website finanziert sich durch Werbung. Anzeigen sind immer als solche gekennzeichnet und haben keinen Einfluss auf die Rangliste.",
     "mesDonneesQ": "Wie kann ich meine Daten herunterladen oder löschen?",
     "mesDonneesR": "In den Einstellungen Ihres Profils können Sie alle Ihre Daten herunterladen oder Ihr Konto löschen.\n\nBeim Löschen werden Ihre Favoriten, Ihr Verlauf und die zum Schutz vor Missbrauch gespeicherte IP-Adresse endgültig entfernt.",
     "gererQ": "Ich arbeite für ein Unternehmen, das auf Workie ist: Kann ich sein Profil verwalten?",
-    "gererR": "Ja. Suchen Sie auf der Seite <pro>Für Unternehmen</pro> Ihr Profil und stellen Sie eine Anfrage. Die Prüfung erfolgt in drei Schritten: Mit einer geschäftlichen E-Mail-Adresse des Unternehmens genügt ein Bestätigungscode; andernfalls prüft unser Team die Anfrage manuell und ruft Sie bei Zweifeln unter der angegebenen Nummer an. Das Basisprofil ist kostenlos; Pro kostet CHF 16.90 pro Monat oder CHF 199 pro Jahr, ohne Mindestlaufzeit.",
+    "gererR": "Ja. Suchen Sie auf der Seite <pro>Für Unternehmen</pro> Ihr Profil und stellen Sie eine Anfrage. Die Prüfung erfolgt in drei Schritten: Mit einer geschäftlichen E-Mail-Adresse des Unternehmens genügt ein Bestätigungscode; andernfalls prüft unser Team die Anfrage manuell und ruft Sie bei Zweifeln unter der angegebenen Nummer an. Das Basisprofil ist kostenlos; Pro kostet CHF 16.90 pro Monat oder CHF 185.90 pro Jahr (1 Monat geschenkt), ohne Mindestlaufzeit.",
     "payerQ": "Kann ein Unternehmen für eine bessere Platzierung bezahlen?",
     "payerR": "Nein. Die Rangliste spiegelt ausschliesslich das Interesse der Besucherinnen und Besucher. Das Abo dient dazu, das Profil zu verwalten und seine Besuche zu verfolgen; einen Vorteil in der Rangliste verschafft es nicht."
   },
@@ -629,7 +629,7 @@
     "prixEyebrow": "Unsere Angebote",
     "formulesTitre": "Wählen Sie das passende Angebot.",
     "parMois": "pro Monat",
-    "ouAn": "oder CHF 199 pro Jahr",
+    "ouAn": "oder CHF 185.90 pro Jahr (1 Monat geschenkt)",
     "f1": "Ihr Profil, jederzeit änderbar",
     "f2": "Das Dashboard Ihrer Besuche",
     "f3": "Das Abzeichen Verifiziertes Unternehmen",
@@ -646,7 +646,15 @@
     "creer": "Erstellen Sie das Profil Ihres Unternehmens",
     "pasEncore": "Kein Profil gefunden. Ihr Unternehmen ist noch nicht auf Workie? Schreiben Sie an contact@workie.ch.",
     "voirFiche": "Profil ansehen",
-    "pasDansListe": "Nicht in der Liste?"
+    "pasDansListe": "Nicht in der Liste?",
+    "titreOuvert": "Ihr Unternehmen auf Workie, in Ihren Händen.",
+    "introOuvert": "Bewerbende öffnen Ihr Profil, bevor sie sich bei Ihnen bewerben. Finden Sie es, oder erstellen Sie es, falls Ihr Unternehmen noch nicht da ist: Erzählen Sie, wer Sie sind, führen Sie sie zu Ihren Stellen und sehen Sie, wer sich für Sie interessiert.",
+    "e1dOuvert": "Geben Sie den Namen Ihres Unternehmens ein. Noch nicht da? Erstellen Sie das Profil in wenigen Minuten.",
+    "pasSurWorkie": "Ihr Unternehmen ist noch nicht auf Workie?",
+    "creerLien": "Profil erstellen",
+    "q6": "Mein Unternehmen ist nicht auf Workie: Wie füge ich es hinzu?",
+    "r6": "Erstellen Sie das Profil auf dieser Seite: Name, Branche, Ort, Website, UID-Nummer und eine kurze Beschreibung. Sie bestätigen Ihre E-Mail-Adresse mit einem Code, unser Team prüft das Unternehmen innerhalb eines Arbeitstages im Handelsregister, dann aktivieren Sie das Pro-Abo: Das Profil wird sofort veröffentlicht.",
+    "tarifs": "Preise"
   },
   "annonceurs": {
     "metaTitre": "Werben auf Workie",
@@ -733,7 +741,24 @@
     "aboAccroche": "Willkommen, {prenom}.",
     "aboP1": "Sie verwalten ab sofort {entreprise} auf Workie. Das Abzeichen für verifizierte Unternehmen ist auf dem Profil sichtbar.",
     "aboP2": "In Ihrem Unternehmensbereich können Sie das Profil aktualisieren und seine Besuche verfolgen.",
-    "ouvrirEspace": "Meinen Bereich öffnen"
+    "ouvrirEspace": "Meinen Bereich öffnen",
+    "recueSujet": "Wir haben Ihre Anfrage für {entreprise} erhalten",
+    "recueTitre": "Anfrage erhalten",
+    "recueP1Creation": "Ihre Adresse ist bestätigt, und das Profil von {entreprise} liegt bei uns. Unser Team prüft es und kontrolliert das Unternehmen im Handelsregister.",
+    "recueP1": "Ihre Adresse ist bestätigt. Unser Team prüft nun Ihre Verbindung zu {entreprise}.",
+    "recueP2": "Wir antworten innerhalb eines Arbeitstages per E-Mail an diese Adresse. Bei Fragen rufen wir Sie unter der angegebenen Nummer an.",
+    "recueP3": "Zu diesem Zeitpunkt wird nichts veröffentlicht und nichts verrechnet.",
+    "accepteeP1Creation": "Das Profil von {entreprise} ist bestätigt. Aktivieren Sie das Pro-Abo, um es auf Workie zu veröffentlichen: Es ist sofort online, und Ihr Unternehmensbereich öffnet sich.",
+    "accepteeTarif": "Pro: {mois} CHF pro Monat oder {an} CHF pro Jahr (1 Monat geschenkt). Ohne Mindestlaufzeit.",
+    "activerPublier": "Aktivieren und veröffentlichen",
+    "refuseeP1Creation": "Wir konnten das Profil von {entreprise} anhand der erhaltenen Angaben nicht bestätigen.",
+    "refuseeMotif": "Unsere Bemerkung: {motif}",
+    "refuseeP2Creation": "Sie können die Anfrage mit den korrigierten Angaben erneut stellen, am besten mit einer E-Mail-Adresse des Unternehmens.",
+    "aboSujetCreation": "{entreprise} ist online auf Workie",
+    "aboP1Creation": "Das Profil von {entreprise} ist online auf Workie, mit dem Abzeichen für verifizierte Unternehmen.",
+    "aboEtapes": "Damit es überzeugt, drei Dinge in Ihrem Bereich: ein Titelbild, Ihr Logo und Ihre Stellenangebote.",
+    "voirFiche": "Profil online ansehen",
+    "recueCategorie": "Die Branche {secteur} wird bald auf Workie eröffnet: Ist das Profil angenommen, wird das Abo bei der Eröffnung aktiviert, wir schreiben Ihnen."
   },
   "notifs": {
     "titre": "Benachrichtigungen",
@@ -805,7 +830,7 @@
     "annuel": "Jährlich",
     "mensuel": "Monatlich",
     "libelleMensuel": "{chf} CHF pro Monat",
-    "libelleAnnuel": "{chf} CHF pro Jahr",
+    "libelleAnnuel": "{chf} CHF pro Jahr, 1 Monat geschenkt",
     "stripe": "Sichere Zahlung über Stripe. Jederzeit kündbar in Ihrem Unternehmensbereich.",
     "ouverture": "Zahlung wird geöffnet…",
     "activer": "Abo aktivieren",
@@ -838,7 +863,10 @@
     "repriseTexte": "Ihre Anfrage ist gespeichert. Melden Sie sich mit dem Konto <b>{email}</b> an, um fortzufahren.",
     "repriseAutre": "Sie sind mit einem anderen Konto angemeldet. Melden Sie sich ab und anschliessend mit <b>{email}</b> an, um Ihre Anfrage fortzusetzen.",
     "repriseConnexion": "Anmelden und fortfahren",
-    "repriseDeconnexion": "Konto wechseln"
+    "repriseDeconnexion": "Konto wechseln",
+    "eCategorieAttente": "Diese Branche ist auf Workie noch nicht online. Die Zahlung wird bei der Veröffentlichung freigeschaltet, wir schreiben Ihnen.",
+    "attenteTitre": "Anfrage bestätigt, Veröffentlichung folgt",
+    "attenteTexte": "Die Branche {secteur} wird bald auf Workie eröffnet. Wir schreiben Ihnen, sobald sie online ist: Dann können Sie das Abonnement aktivieren. Bis dahin wird nichts verrechnet."
   },
   "espace": {
     "titre": "Unternehmensbereich",
@@ -936,7 +964,13 @@
     "aboStatut": "Status",
     "aboDate": "Nächste Verlängerung",
     "aboDateFin": "Ende des Abonnements",
-    "aboGerer": "Verwaltung"
+    "aboGerer": "Verwaltung",
+    "creerFiche": "Mein Unternehmen ist nicht auf Workie",
+    "bienvenueTitre": "Willkommen in Ihrem Bereich, {nom} gehört Ihnen.",
+    "bienvenueTexte": "Drei Schritte genügen, damit Ihr Profil Bewerbende überzeugt.",
+    "bienvenue1": "Titelbild und Logo hinzufügen",
+    "bienvenue2": "Das Unternehmen in Ihren Worten vorstellen",
+    "bienvenue3": "Ihre Stellenangebote veröffentlichen"
   },
   "graphique": {
     "vide": "Noch keine Daten für den Zeitraum.",
@@ -1450,7 +1484,17 @@
     "eCanton": "Wählen Sie einen Kanton aus der Liste.",
     "eSiteManquant": "Geben Sie die Website des Unternehmens an: seine Karriereseite oder sonst die offizielle Website.",
     "eDescription": "Beschreiben Sie das Unternehmen in einigen Sätzen (mindestens 80 Zeichen).",
-    "eAutre": "Dieses Konto verwaltet bereits {nom}. Für ein anderes Unternehmen verwenden Sie ein anderes Konto oder schreiben Sie an contact@workie.ch."
+    "eAutre": "Dieses Konto verwaltet bereits {nom}. Für ein anderes Unternehmen verwenden Sie ein anderes Konto oder schreiben Sie an contact@workie.ch.",
+    "ide": "UID-Nummer",
+    "ideEx": "CHE-123.456.789",
+    "ideAide": "Die Unternehmens-Identifikationsnummer, auf Ihren Rechnungen oder im <lien>UID-Register</lien>. So können wir das Unternehmen rasch prüfen.",
+    "eIde": "Diese UID-Nummer ist ungültig. Sie hat die Form CHE-123.456.789: Prüfen Sie sie auf Ihren Rechnungen oder im UID-Register.",
+    "doublonBientot": "Branche bald online",
+    "categorieInfo": "Diese Branche wird bald auf Workie eröffnet. Sie können die Anfrage schon jetzt stellen: Das Profil wird bei der Eröffnung veröffentlicht und das Abonnement aktiviert.",
+    "attenteTitre": "Profil angenommen, Veröffentlichung folgt",
+    "attenteTexte": "Die Branche {secteur} wird bald auf Workie eröffnet. Wir schreiben Ihnen, sobald sie online ist: Dann können Sie das Abonnement aktivieren, und das Profil wird sofort veröffentlicht. Bis dahin wird nichts verrechnet.",
+    "delai": "Wir prüfen jede Anfrage innerhalb eines Arbeitstages.",
+    "creerFiche": "Profil meines Unternehmens erstellen"
   },
   "mdpChamp": {
     "confirmer": "Passwort bestätigen",
@@ -1533,7 +1577,7 @@
     "proNom": "Pro",
     "proAccroche": "Übernehmen Sie Ihr Profil und sehen Sie, wer sich für Sie interessiert.",
     "proDetailMois": "pro Monat, ohne Mindestlaufzeit",
-    "proDetailAn": "pro Monat, jährlich CHF {prix} verrechnet",
+    "proDetailAn": "pro Jahr, also CHF {mois} pro Monat",
     "proAction": "Zu Pro wechseln",
     "maxNom": "Pro Max",
     "maxAccroche": "Empfangen und bearbeiten Sie Ihre Bewerbungen direkt auf Workie.",
@@ -1566,6 +1610,7 @@
     "lCv": "Empfang und Sortierung der Lebensläufe",
     "lSuivi": "Bewerbende Schritt für Schritt verfolgen",
     "lPublier": "Eigene Stellen auf Workie veröffentlichen",
-    "lEquipe": "Mehrere Recruiter im selben Konto"
+    "lEquipe": "Mehrere Recruiter im selben Konto",
+    "moisOffert": "1 Monat geschenkt"
   }
 }

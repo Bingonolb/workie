@@ -17,9 +17,9 @@
  */
 export const ABONNEMENT = {
   mensuel: { chf: 16.9, intervalle: "month" as const },
-  // Pas de « mois offerts » : 12 × 16.90 = 202.80, arrondi vers le bas à 199,
-  // comme les grands sites (décision de Luc, 2026-12-14).
-  annuel: { chf: 199, intervalle: "year" as const },
+  // Un mois offert : 11 × 16.90 = 185.90 (décision de Luc, 2026-12-15 ; la
+  // veille, 199 arrondi sans mois offert).
+  annuel: { chf: 185.9, intervalle: "year" as const },
 } as const;
 
 export type Formule = keyof typeof ABONNEMENT;

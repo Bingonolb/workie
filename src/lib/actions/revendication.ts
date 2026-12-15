@@ -8,8 +8,9 @@ import { cookies, headers } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { domaineOfficiel, emailDuDomaine, emailValide } from "@/lib/domaineEntreprise";
-import { sendCodeRevendication, sendRevendicationAValider } from "@/lib/email";
+import { sendCodeRevendication, sendDemandeRecue, sendRevendicationAValider } from "@/lib/email";
 import { ABONNEMENT, type Formule } from "@/lib/tarifs";
+import { categorieEnAttente } from "@/lib/categorieAttente";
 import { langueRequete, tRequete } from "@/i18n/requete";
 
 /**
@@ -52,16 +53,18 @@ function masquer(email: string): string {
 
 async function entreprise(companyId: string) {
   const { data } = await createAdminClient()
-    .from("companies").select("id, slug, name, website_url, is_subscribed").eq("id", companyId).maybeSingle();
-  return data as { id: string; slug: string; name: string; website_url: string | null; is_subscribed: boolean | null } | null;
+    .from("companies").select("id, slug, name, sector, website_url, is_subscribed").eq("id", companyId).maybeSingle();
+  return data as { id: string; slug: string; name: string; sector: string; website_url: string | null; is_subscribed: boolean | null } | null;
 }
+
 
 export type EtatRevendication =
   | { etape: "deja_geree" }
   | { etape: "formulaire"; domaine: string | null }
   | { etape: "code"; id: string; email: string }
-  | { etape: "en_attente"; email: string }
-  | { etape: "paiement"; id: string }
+  | { etape: "en_attente"; email: string; attente?: string | null }
+  /** `attente` : la catégorie de la fiche n'est pas encore publiée, le paiement attend. */
+  | { etape: "paiement"; id: string; attente?: string | null }
   | { etape: "refusee" }
   /** Lien de l'e-mail ouvert sans le compte de la demande : il faut s'y connecter. */
   | { etape: "connexion"; email: string; autreCompte: boolean };
@@ -113,7 +116,8 @@ export async function etatRevendication(companyId: string, demandeId?: string): 
   }
   const { data } = await table().select("*").eq("company_id", companyId).eq("user_id", user.id)
     .order("cree_le", { ascending: false }).limit(1).maybeSingle();
-  return etatDe(data as Ligne | null, domaine);
+  const etat = etatDe(data as Ligne | null, domaine);
+  return etat.etape === "paiement" ? { ...etat, attente: await categorieEnAttente(c.sector, c.slug) } : etat;
 }
 
 /**
@@ -266,15 +270,27 @@ export async function verifierCodeRevendication(id: string, code: string): Promi
 
     if (r.methode === "domaine") {
       await table().update({ statut: "verifiee", verifiee_le: new Date().toISOString(), code_hash: null }).eq("id", r.id);
-      return { etat: { etape: "paiement", id: r.id } };
+      const fc = r.company_id ? await entreprise(r.company_id) : null;
+      return { etat: { etape: "paiement", id: r.id, attente: await categorieEnAttente(fc?.sector, fc?.slug) } };
     }
     await table().update({ statut: "en_attente", code_hash: null }).eq("id", r.id);
     // Création : pas encore de fiche, le nom vient de la fiche proposée.
-    const fiche = (r as Ligne & { fiche?: { name?: string } | null }).fiche;
+    const fiche = (r as Ligne & { fiche?: { name?: string; sector?: string; city?: string; canton?: string; website_url?: string; ide?: string | null } | null }).fiche;
     const c = r.company_id ? await entreprise(r.company_id) : null;
-    await sendRevendicationAValider(c?.name ?? fiche?.name ?? "Entreprise", `${r.prenom} ${r.nom}, ${r.fonction}${r.telephone ? `, ${r.telephone}` : ""}`, r.email_pro, !r.company_id);
+    const nomFiche = c?.name ?? fiche?.name ?? "Entreprise";
+    const site = c?.website_url ?? fiche?.website_url ?? null;
+    const attente = await categorieEnAttente(c?.sector ?? fiche?.sector, c?.slug);
+    const details = [
+      ...(fiche && !c ? [`${fiche.sector} · ${fiche.city} (${fiche.canton}) · ${fiche.website_url}`, fiche.ide ? `Numéro IDE : ${fiche.ide}` : "Sans numéro IDE"] : []),
+      ...(attente ? [`La catégorie ${attente} n'est pas encore en ligne : acceptée, la demande attendra son ouverture pour le paiement.`] : []),
+      emailDuDomaine(r.email_pro, domaineOfficiel(site)) ? "L'adresse appartient au domaine du site." : "L'adresse n'appartient pas au domaine du site.",
+    ];
+    await Promise.all([
+      sendRevendicationAValider(nomFiche, `${r.prenom} ${r.nom}, ${r.fonction}${r.telephone ? `, ${r.telephone}` : ""}`, r.email_pro, !r.company_id, details),
+      sendDemandeRecue(r.email_pro, r.prenom, nomFiche, !r.company_id, (r as { langue?: string }).langue, attente),
+    ]);
     if (!r.company_id) jar.delete("workie_creation");
-    return { etat: { etape: "en_attente", email: masquer(r.email_pro) } };
+    return { etat: { etape: "en_attente", email: masquer(r.email_pro), attente } };
   } catch {
     return { error: t("revend.eGenerique") };
   }
@@ -288,16 +304,17 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
     if (!process.env.STRIPE_SECRET_KEY) return { error: t("revend.ePaiementIndispo") };
 
     const { data } = await table().select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
-    const r = data as (Ligne & { fiche?: { name: string } | null }) | null;
+    const r = data as (Ligne & { fiche?: { name: string; sector: string } | null }) | null;
     if (!r || r.statut !== "verifiee") return { error: t("revend.eNonVerifiee") };
 
     // Création : la fiche n'existe pas encore, elle naîtra au paiement (webhook).
     const creation = !r.company_id && !!r.fiche;
     const c = creation
-      ? { id: "", slug: "", name: r.fiche!.name, website_url: null, is_subscribed: false }
+      ? { id: "", slug: "", name: r.fiche!.name, sector: r.fiche!.sector, website_url: null, is_subscribed: false }
       : await entreprise(r.company_id);
     if (!c) return { error: t("revend.eFiche") };
     if (c.is_subscribed) return { error: t("revend.eDejaGeree") };
+    if (await categorieEnAttente(c.sector, c.slug)) return { error: t("revend.eCategorieAttente") };
 
     const base = SITE_URL;
     const offre = ABONNEMENT[formule];

@@ -74,8 +74,9 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
       const { data: passee } = await revs.update({ statut: "active", activee_le: new Date().toISOString() })
         .eq("id", revId).neq("statut", "active").select("id");
       if (passee?.length) {
-        const { data: c } = await supabase.from("companies").select("name").eq("id", companyId).maybeSingle();
-        await sendAbonnementActif(rev.email_pro, rev.prenom, c?.name ?? "Workie", rev.langue);
+        const { data: c } = await supabase.from("companies").select("name, slug").eq("id", companyId).maybeSingle();
+        const creation = session.metadata?.type === "creation_entreprise" && c?.slug ? { slug: c.slug } : undefined;
+        await sendAbonnementActif(rev.email_pro, rev.prenom, c?.name ?? "Workie", rev.langue, creation);
       }
     }
   }

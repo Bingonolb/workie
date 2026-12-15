@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { revendicationOuverte } from "@/lib/ouverture";
+import { revendicationOuverte, creationOuverte } from "@/lib/ouverture";
 import { confirmerPaiement } from "@/lib/actions/revendication";
 import { useT } from "@/i18n/FournisseurLangue";
 
@@ -30,7 +30,7 @@ export function SansEntreprise() {
     (async () => {
       for (let essai = 0; essai < 10 && !fini; essai++) {
         const r = await confirmerPaiement(session ?? "").catch(() => ({ ok: false }));
-        if (r.ok) { window.location.replace("/espace-entreprise"); return; }
+        if (r.ok) { window.location.replace("/espace-entreprise?bienvenue=1"); return; }
         await new Promise(ok => setTimeout(ok, 3000));
       }
       if (!fini) setAbandon(true);
@@ -66,7 +66,8 @@ export function SansEntreprise() {
           <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
             {tr("espace.sansTexte")}
           </p>
-          <Link href={revendicationOuverte ? "/pour-les-entreprises" : "/explore"} className="btn btn-encre">{tr("espace.trouverFiche")}</Link>
+          <Link href={revendicationOuverte ? "/pour-les-entreprises#trouver" : "/explore"} className="btn btn-encre">{tr("espace.trouverFiche")}</Link>
+          {creationOuverte && <Link href="/creer-entreprise" className="btn btn-clair">{tr("espace.creerFiche")}</Link>}
         </>
       )}
     </div>

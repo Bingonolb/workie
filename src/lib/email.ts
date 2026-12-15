@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/siteUrl";
 import { traducteur } from "@/i18n/serveur";
 import { estOuverte, type Langue } from "@/i18n/config";
 import type { Traduire } from "@/i18n/traduire";
+import { ABONNEMENT, prixChf } from "@/lib/tarifs";
 
 /**
  * Les courriels de Workie, sous un seul gabarit.
@@ -25,7 +26,23 @@ import type { Traduire } from "@/i18n/traduire";
  * Gmail, Outlook et Apple Mail.
  */
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+/**
+ * EMAILS_CONSOLE = 1 (essais en local seulement, jamais sur Vercel) : les
+ * courriels ne partent pas, ils s'écrivent dans le terminal, code compris. Le
+ * parcours de création se teste ainsi de bout en bout sans boîte de réception.
+ */
+const consoleSeule = process.env.EMAILS_CONSOLE === "1" && process.env.VERCEL !== "1";
+const resend = consoleSeule
+  ? ({
+    emails: {
+      send: async (m: { to: string; subject: string; html: string }) => {
+        const texte = m.html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+        console.log(`[courriel] à ${m.to} · ${m.subject}\n${texte.slice(0, 1200)}`);
+        return { data: { id: "console" }, error: null };
+      },
+    },
+  } as unknown as Resend)
+  : process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
 const FROM = "Workie <onboarding@workie.ch>";
 // Les liens mènent au site d'où part l'e-mail : un e-mail envoyé depuis
@@ -175,8 +192,12 @@ export async function sendCodeRevendication(email: string, prenom: string, entre
   }
 }
 
-/** Prévient l'administration qu'une demande attend une validation manuelle. */
-export async function sendRevendicationAValider(entreprise: string, demandeur: string, emailDemandeur: string, creation = false): Promise<void> {
+/**
+ * Prévient l'administration qu'une demande attend une validation manuelle,
+ * avec de quoi juger d'un coup d'œil (la fiche proposée, le numéro IDE, le
+ * domaine de l'adresse).
+ */
+export async function sendRevendicationAValider(entreprise: string, demandeur: string, emailDemandeur: string, creation = false, details: string[] = []): Promise<void> {
   const destinataire = process.env.ADMIN_EMAIL?.trim();
   if (!resend || !destinataire) return;
   try {
@@ -192,6 +213,8 @@ export async function sendRevendicationAValider(entreprise: string, demandeur: s
           creation
             ? `${escapeHtml(demandeur)} (${escapeHtml(emailDemandeur)}) propose de créer cette fiche. Relisez-la avant de l'accepter : elle sera publiée dès le paiement.`
             : `${escapeHtml(demandeur)} (${escapeHtml(emailDemandeur)}) demande à gérer cette fiche. Son adresse n'appartient pas au domaine officiel de l'entreprise.`,
+          ...details.map(escapeHtml),
+          "L'entreprise attend une réponse sous un jour ouvré.",
         ],
         cta: { libelle: "Examiner la demande", href: `${BASE}/admin/revendications` },
       }),
@@ -199,8 +222,34 @@ export async function sendRevendicationAValider(entreprise: string, demandeur: s
   } catch { /* la demande reste visible dans l'admin */ }
 }
 
+/** Accusé de réception : l'adresse est confirmée, la demande attend notre relecture. */
+export async function sendDemandeRecue(email: string, prenom: string, entreprise: string, creation: boolean, langueRecue?: unknown, categorieFermee?: string | null): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to: email,
+      subject: t("mail.recueSujet", { entreprise }),
+      html: gabarit({
+        langue, t,
+        titre: t("mail.recueTitre"),
+        accroche: t("mail.bonjour", { prenom: escapeHtml(prenom) }),
+        paragraphes: [
+          t(creation ? "mail.recueP1Creation" : "mail.recueP1", { entreprise: gras(entreprise) }),
+          t("mail.recueP2"),
+          ...(categorieFermee ? [t("mail.recueCategorie", { secteur: gras(categorieFermee) })] : []),
+          t("mail.recueP3"),
+        ],
+        apres: t("mail.question"),
+      }),
+    });
+  } catch { /* la page de la demande dit la même chose */ }
+}
+
 /** La demande manuelle est acceptée : il ne reste qu'à s'abonner. */
-export async function sendRevendicationAcceptee(email: string, prenom: string, entreprise: string, adresse: string, langueRecue?: unknown): Promise<void> {
+export async function sendRevendicationAcceptee(email: string, prenom: string, entreprise: string, adresse: string, langueRecue?: unknown, creation = false): Promise<void> {
   if (!resend) return;
   const langue = langueDe(langueRecue);
   const t = await traducteur(langue);
@@ -214,16 +263,18 @@ export async function sendRevendicationAcceptee(email: string, prenom: string, e
         titre: t("mail.accepteeTitre"),
         accroche: t("mail.accepteeAccroche", { prenom: escapeHtml(prenom) }),
         paragraphes: [
-          t("mail.accepteeP1", { entreprise: gras(entreprise) }),
+          t(creation ? "mail.accepteeP1Creation" : "mail.accepteeP1", { entreprise: gras(entreprise) }),
+          t("mail.accepteeTarif", { mois: prixChf(ABONNEMENT.mensuel.chf), an: prixChf(ABONNEMENT.annuel.chf) }),
         ],
-        cta: { libelle: t("mail.activer"), href: adresse },
+        cta: { libelle: t(creation ? "mail.activerPublier" : "mail.activer"), href: adresse },
+        apres: t("mail.question"),
       }),
     });
   } catch { /* le lien reste accessible depuis la fiche */ }
 }
 
 /** La demande manuelle n'est pas retenue : la personne le sait, avec une porte de sortie. */
-export async function sendRevendicationRefusee(email: string, prenom: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+export async function sendRevendicationRefusee(email: string, prenom: string, entreprise: string, langueRecue?: unknown, creation = false, motif = ""): Promise<void> {
   if (!resend) return;
   const langue = langueDe(langueRecue);
   const t = await traducteur(langue);
@@ -237,8 +288,9 @@ export async function sendRevendicationRefusee(email: string, prenom: string, en
         titre: t("mail.refuseeTitre"),
         accroche: t("mail.bonjour", { prenom: escapeHtml(prenom) }),
         paragraphes: [
-          t("mail.refuseeP1", { entreprise: gras(entreprise) }),
-          t("mail.refuseeP2"),
+          t(creation ? "mail.refuseeP1Creation" : "mail.refuseeP1", { entreprise: gras(entreprise) }),
+          ...(motif.trim() ? [t("mail.refuseeMotif", { motif: escapeHtml(motif.trim()) })] : []),
+          t(creation ? "mail.refuseeP2Creation" : "mail.refuseeP2"),
         ],
         apres: t("mail.question"),
       }),
@@ -247,7 +299,7 @@ export async function sendRevendicationRefusee(email: string, prenom: string, en
 }
 
 /** Confirmation : l'abonnement est actif, l'espace entreprise est ouvert. */
-export async function sendAbonnementActif(email: string, prenom: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+export async function sendAbonnementActif(email: string, prenom: string, entreprise: string, langueRecue?: unknown, creation?: { slug: string }): Promise<void> {
   if (!resend) return;
   const langue = langueDe(langueRecue);
   const t = await traducteur(langue);
@@ -255,16 +307,22 @@ export async function sendAbonnementActif(email: string, prenom: string, entrepr
     await resend.emails.send({
       from: FROM,
       to: email,
-      subject: t("mail.aboSujet", { entreprise }),
+      subject: t(creation ? "mail.aboSujetCreation" : "mail.aboSujet", { entreprise }),
       html: gabarit({
         langue, t,
         titre: t("mail.aboTitre"),
         accroche: t("mail.aboAccroche", { prenom: escapeHtml(prenom) }),
-        paragraphes: [
-          t("mail.aboP1", { entreprise: gras(entreprise) }),
-          t("mail.aboP2"),
-        ],
-        cta: { libelle: t("mail.ouvrirEspace"), href: lien("/espace-entreprise", langue) },
+        paragraphes: creation
+          ? [
+            t("mail.aboP1Creation", { entreprise: gras(entreprise) }),
+            t("mail.aboEtapes"),
+            `<a href="${lien(`/entreprise/${encodeURIComponent(creation.slug)}`, langue)}" style="color:${MARQUE};font-weight:700;">${t("mail.voirFiche")}</a>`,
+          ]
+          : [
+            t("mail.aboP1", { entreprise: gras(entreprise) }),
+            t("mail.aboP2"),
+          ],
+        cta: { libelle: t("mail.ouvrirEspace"), href: lien("/espace-entreprise?bienvenue=1", langue) },
         apres: t("mail.question"),
       }),
     });

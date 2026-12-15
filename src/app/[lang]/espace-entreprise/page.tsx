@@ -1,5 +1,6 @@
 import { statsFiche, ficheGeree, listerOffres } from "@/lib/actions/espaceEntreprise";
 import { Completude } from "./Completude";
+import { Bienvenue } from "./Bienvenue";
 import { Activite } from "./Activite";
 import { CANTON_NAMES } from "@/lib/types";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
@@ -8,8 +9,8 @@ import { nomSecteur } from "@/i18n/secteurs";
 
 const PERIODES = [7, 30, 90] as const;
 
-export default async function TableauDeBord({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  const { p } = await searchParams;
+export default async function TableauDeBord({ searchParams }: { searchParams: Promise<{ p?: string; bienvenue?: string }> }) {
+  const { p, bienvenue } = await searchParams;
   const periode = (PERIODES as readonly number[]).includes(Number(p)) ? (Number(p) as 7 | 30 | 90) : 30;
   const [s, c, offres, t, langue] = await Promise.all([statsFiche(periode), ficheGeree(), listerOffres(), tServeur(), langueDeLaPage()]);
   // La langue passe par la requête, jamais par une variable de module partagée.
@@ -26,7 +27,7 @@ export default async function TableauDeBord({ searchParams }: { searchParams: Pr
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      {c && <Completude c={c} offres={offres} />}
+      {c && bienvenue === "1" ? <Bienvenue c={c} /> : c && <Completude c={c} offres={offres} />}
 
       <Activite
         jours={s.par_jour.map(j => ({ jour: j.jour, visites: Number(j.visites), postuler: Number(j.postuler), site: Number(j.site), favoris: Number(j.favoris), partages: Number(j.partages ?? 0) }))}

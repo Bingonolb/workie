@@ -63,7 +63,11 @@ function estPageAppli(cheminBrut: string) {
   return PAGES_APPLI.some(p => chemin === p || chemin.startsWith(p + "/"));
 }
 
-export function NavbarClient() {
+/**
+ * `ancres` : liens propres à la page, dans la barre (« Tarifs » sur la page
+ * entreprises, qui descend jusqu'aux formules).
+ */
+export function NavbarClient({ ancres = [] }: { ancres?: { href: string; libelle: string }[] } = {}) {
   const t = useT();
   const menus = estPageAppli(cheminSansLangue(usePathname()));
   // Repris de la mémoire s'il y est : la barre s'affiche alors dans le bon
@@ -174,6 +178,9 @@ export function NavbarClient() {
               et un bouton qui ne mène à rien coûte de l'attention. La page et la
               table restent en place, il suffira de rétablir cette ligne. */}
               {/* {isLoggedIn && <NavBell initialUnread={ctx?.unreadCount ?? 0} />} */}
+          {ancres.map(a => (
+            <a key={a.href} href={a.href} className="nav-ancre">{a.libelle}</a>
+          ))}
           {!isLoggedIn && ctx !== null && (
             <Link href="/signup" style={{
               fontSize: 13, fontWeight: 700, textDecoration: "none",

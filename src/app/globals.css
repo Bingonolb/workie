@@ -2011,3 +2011,8 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .landing-nav .nav-entreprises { padding: 9px 4px !important; font-size: 13.5px !important; }
   .landing-nav .nav-inscrire { padding: 9px 13px !important; }
 }
+
+/* Liens d'une page dans la barre du haut (« Tarifs » sur Pour les entreprises). */
+.barre-haut .nav-ancre { font-size: 13.5px; font-weight: 700; color: var(--text); text-decoration: none; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border2); margin-right: 4px; white-space: nowrap; }
+.barre-haut .nav-ancre:hover { background: var(--surface2); }
+.barre-haut .nav-ancre:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

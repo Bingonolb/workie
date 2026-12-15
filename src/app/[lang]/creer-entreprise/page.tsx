@@ -8,7 +8,7 @@ import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { etatCreation } from "@/lib/actions/creationEntreprise";
 import { creationOuverte } from "@/lib/ouverture";
 import { NavbarClient } from "@/components/NavbarClient";
-import { CANTON_NAMES } from "@/lib/types";
+import { CANTONS_SAISIE, SECTORS } from "@/lib/types";
 import { ParcoursCreation } from "./ParcoursCreation";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +18,10 @@ export default async function PageCreerEntreprise({ searchParams }: { searchPara
   const { demande } = await searchParams;
   if (!creationOuverte) notFound();
   const [user, secteurs, etat, t, langue] = await Promise.all([getUser(), getSecteursEnLigne(), etatCreation(demande), tServeur(), langueDeLaPage()]);
-  const cantons = Object.entries(CANTON_NAMES)
-    .filter(([code]) => code !== "CH")
-    .map(([code, nom]) => ({ code, nom: nomCanton(code, langue, nom) }))
+  // Les noms complets de saisie (« Saint-Gall », « Bâle-Campagne »), pas les
+  // abréviations d'affichage des fiches.
+  const cantons = CANTONS_SAISIE
+    .map(({ code, nom }) => ({ code, nom: nomCanton(code, langue, nom) }))
     .sort((a, b) => a.nom.localeCompare(b.nom, langue));
 
   return (
@@ -31,7 +32,7 @@ export default async function PageCreerEntreprise({ searchParams }: { searchPara
           {t("creation.retour")}
         </Link>
         <p style={{ marginTop: 18, fontSize: 10.5, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brand)" }}>Workie Business</p>
-        <ParcoursCreation connecte={!!user} etatInitial={etat} secteurs={[...secteurs].sort((a, b) => a.localeCompare(b, "fr"))} cantons={cantons} />
+        <ParcoursCreation connecte={!!user} etatInitial={etat} secteurs={[...SECTORS]} enLigne={secteurs} cantons={cantons} />
       </main>
     </div>
   );

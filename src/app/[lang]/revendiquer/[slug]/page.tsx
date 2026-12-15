@@ -37,7 +37,11 @@ export default async function PageRevendiquer({ params, searchParams }: { params
     getSecteursEnLigne(),
   ]);
   const c = data as { id: string; slug: string; name: string; sector: string; city: string; cover_url: string | null; cover_color: string | null; website_url: string | null } | null;
-  if (!c || (!enLigne.includes(c.sector) && !ficheTestVisible(c.slug))) notFound();
+  if (!c) notFound();
+  // Catégorie pas encore publiée : la fiche se revendique (la création renvoie
+  // ici quand elle trouve un doublon), mais n'a pas encore de page publique.
+  // Le paiement attendra son ouverture (categorieEnAttente).
+  const fichePublique = enLigne.includes(c.sector) || ficheTestVisible(c.slug);
 
   const etat = await etatRevendication(c.id, demande);
   const langue = await langueDeLaPage();
@@ -47,9 +51,15 @@ export default async function PageRevendiquer({ params, searchParams }: { params
     <div style={{ minHeight: "100dvh", background: "var(--bg)" }}>
       <NavbarClient />
       <main style={{ maxWidth: 560, margin: "0 auto", padding: "28px 16px 64px" }}>
-        <Link href={urlFiche(c)} style={{ fontSize: 13, color: "var(--text-muted)", textDecoration: "none" }}>
-          {t("revend.retourFiche")}
-        </Link>
+        {fichePublique ? (
+          <Link href={urlFiche(c)} style={{ fontSize: 13, color: "var(--text-muted)", textDecoration: "none" }}>
+            {t("revend.retourFiche")}
+          </Link>
+        ) : (
+          <Link href="/pour-les-entreprises" style={{ fontSize: 13, color: "var(--text-muted)", textDecoration: "none" }}>
+            {t("creation.retour")}
+          </Link>
+        )}
 
         <div style={{
           marginTop: 16, display: "flex", alignItems: "center", gap: 14,
@@ -67,7 +77,7 @@ export default async function PageRevendiquer({ params, searchParams }: { params
           </div>
         </div>
 
-        <ParcoursRevendication companyId={c.id} slug={c.slug} domaine={domaineOfficiel(c.website_url)} connecte={!!user} etatInitial={etat} />
+        <ParcoursRevendication companyId={c.id} slug={c.slug} domaine={domaineOfficiel(c.website_url)} connecte={!!user} fichePublique={fichePublique} etatInitial={etat} />
       </main>
     </div>
   );

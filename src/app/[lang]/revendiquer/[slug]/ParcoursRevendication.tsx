@@ -7,7 +7,8 @@ import { Check, ShieldCheck, BarChart3, PenLine, BadgeCheck } from "lucide-react
 import {
   demarrerRevendication, verifierCodeRevendication, lancerAbonnement, type EtatRevendication,
 } from "@/lib/actions/revendication";
-import { useT } from "@/i18n/FournisseurLangue";
+import { useT, useLangue } from "@/i18n/FournisseurLangue";
+import { nomSecteur } from "@/i18n/secteurs";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
 import { riche } from "@/i18n/riche";
 import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
@@ -38,9 +39,10 @@ function Progression({ actuelle }: { actuelle: number }) {
   );
 }
 
-export function ParcoursRevendication({ companyId, slug, domaine, connecte, etatInitial }: { companyId: string; slug: string; domaine: string | null; connecte: boolean; etatInitial: EtatRevendication }) {
+export function ParcoursRevendication({ companyId, slug, domaine, connecte, fichePublique = true, etatInitial }: { companyId: string; slug: string; domaine: string | null; connecte: boolean; fichePublique?: boolean; etatInitial: EtatRevendication }) {
   const router = useRouter();
   const t = useT();
+  const langue = useLangue();
   const [compteExistant, setCompteExistant] = useState(false);
   const lienConnexion = `/login?next=${encodeURIComponent(`/revendiquer/${slug}`)}`;
   const [etat, setEtat] = useState<EtatRevendication>(etatInitial);
@@ -112,7 +114,7 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, etat
         <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
           {t("revend.dejaGereeTexte")}
         </p>
-        <Link href={`/entreprise/${slug}`} className="btn btn-clair">{t("revend.retour")}</Link>
+        <Link href={fichePublique ? `/entreprise/${slug}` : "/pour-les-entreprises"} className="btn btn-clair">{t("revend.retour")}</Link>
       </div>
     );
   }
@@ -227,7 +229,24 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, etat
           <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
             {riche(t("revend.recueTexte", { email: etat.email }))}
           </p>
-          <Link href={`/entreprise/${slug}`} className="btn btn-clair btn-bloc">{t("revend.retour")}</Link>
+          <Link href={fichePublique ? `/entreprise/${slug}` : "/pour-les-entreprises"} className="btn btn-clair btn-bloc">{t("revend.retour")}</Link>
+        </div>
+      </>
+    );
+  }
+
+  if (etat.etape === "paiement" && etat.attente) {
+    return (
+      <>
+        <Progression actuelle={2} />
+        <div style={carte}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#10b981", fontSize: 13.5, fontWeight: 700 }}>
+            <Check size={16} aria-hidden="true" /> {t("revend.attenteTitre")}
+          </div>
+          <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
+            {riche(t("revend.attenteTexte", { secteur: `<b>${nomSecteur(etat.attente, langue)}</b>` }))}
+          </p>
+          <Link href="/" className="btn btn-clair btn-bloc">{t("creation.retourAccueil")}</Link>
         </div>
       </>
     );

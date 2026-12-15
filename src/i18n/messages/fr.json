@@ -75,12 +75,12 @@
     "donneesQ": "Où sont hébergées les données ?",
     "donneesR": "Workie est exploité depuis la Suisse et couvre les 26 cantons.\n\nL'application est hébergée par Vercel, la base de données par Supabase sur des serveurs situés en Europe, et la messagerie par Infomaniak, en Suisse. Le détail figure dans les <mentions>mentions légales</mentions> et dans la <confidentialite>politique de confidentialité</confidentialite>.",
     "payantQ": "Est-ce payant ?",
-    "payantRAbonnement": "Non, pour les candidats. La recherche, l'enregistrement d'entreprises en favoris et la gestion de votre compte sont entièrement gratuits, sans abonnement.\n\nLes entreprises peuvent souscrire un abonnement pour gérer leur fiche (la fiche de base est gratuite, la formule Pro coûte 16.90 CHF par mois ou 199 CHF par an). Le site se finance également par la publicité, toujours signalée comme telle. Ni l'abonnement ni la publicité n'ont d'influence sur le classement.",
+    "payantRAbonnement": "Non, pour les candidats. La recherche, l'enregistrement d'entreprises en favoris et la gestion de votre compte sont entièrement gratuits, sans abonnement.\n\nLes entreprises peuvent souscrire un abonnement pour gérer leur fiche (la fiche de base est gratuite, la formule Pro coûte 16.90 CHF par mois ou 185.90 CHF par an (1 mois offert)). Le site se finance également par la publicité, toujours signalée comme telle. Ni l'abonnement ni la publicité n'ont d'influence sur le classement.",
     "payantR": "Non. La recherche, l'enregistrement d'entreprises en favoris et la gestion de votre compte sont entièrement gratuits, sans abonnement.\n\nLe site se finance par la publicité. Les annonces sont toujours signalées comme telles et n'ont aucune influence sur le classement.",
     "mesDonneesQ": "Comment récupérer ou supprimer mes données ?",
     "mesDonneesR": "Depuis les réglages de votre profil, vous pouvez télécharger l'ensemble de vos données ou supprimer votre compte.\n\nLa suppression efface définitivement vos favoris, votre historique de consultation et l'adresse IP conservée pour prévenir les abus.",
     "gererQ": "Je travaille pour une entreprise présente sur Workie : puis-je gérer sa fiche ?",
-    "gererR": "Oui. Depuis la page <pro>Pour les entreprises</pro>, recherchez votre fiche et déposez une demande. La vérification se fait en trois temps : avec une adresse e-mail professionnelle de l'entreprise, un code de confirmation suffit ; sinon, notre équipe examine la demande manuellement et, en cas de doute, vous appelle au numéro indiqué. La fiche de base est gratuite ; la formule Pro coûte 16.90 CHF par mois ou 199 CHF par an, sans engagement.",
+    "gererR": "Oui. Depuis la page <pro>Pour les entreprises</pro>, recherchez votre fiche et déposez une demande. La vérification se fait en trois temps : avec une adresse e-mail professionnelle de l'entreprise, un code de confirmation suffit ; sinon, notre équipe examine la demande manuellement et, en cas de doute, vous appelle au numéro indiqué. La fiche de base est gratuite ; la formule Pro coûte 16.90 CHF par mois ou 185.90 CHF par an (1 mois offert), sans engagement.",
     "payerQ": "Une entreprise peut-elle payer pour être mieux classée ?",
     "payerR": "Non. Le classement reflète uniquement l'intérêt des visiteurs. L'abonnement permet de gérer sa fiche et d'en suivre la fréquentation ; il ne donne aucun avantage dans le classement."
   },
@@ -629,7 +629,7 @@
     "prixEyebrow": "Nos formules",
     "formulesTitre": "Choisissez la formule qui vous ressemble.",
     "parMois": "par mois",
-    "ouAn": "ou 199 CHF par an",
+    "ouAn": "ou 185.90 CHF par an (1 mois offert)",
     "f1": "Votre fiche, modifiable à tout moment",
     "f2": "Le tableau de bord de vos visites",
     "f3": "Le badge Entreprise vérifiée",
@@ -646,7 +646,15 @@
     "creer": "Créez la fiche de votre entreprise",
     "pasEncore": "Aucune fiche trouvée. Votre entreprise n'est pas encore sur Workie ? Écrivez à contact@workie.ch.",
     "voirFiche": "Voir la fiche",
-    "pasDansListe": "Pas dans la liste ?"
+    "pasDansListe": "Pas dans la liste ?",
+    "titreOuvert": "Votre entreprise sur Workie, entre vos mains.",
+    "introOuvert": "Des candidats ouvrent votre fiche avant de postuler chez vous. Retrouvez-la, ou créez-la si votre entreprise n'y est pas encore : racontez qui vous êtes, envoyez-les vers vos offres et voyez qui s'intéresse à vous.",
+    "e1dOuvert": "Tapez le nom de votre entreprise. Elle n'y est pas encore ? Créez sa fiche en quelques minutes.",
+    "pasSurWorkie": "Votre entreprise n'est pas encore sur Workie ?",
+    "creerLien": "Créer sa fiche",
+    "q6": "Mon entreprise n'est pas sur Workie : comment l'ajouter ?",
+    "r6": "Créez sa fiche depuis cette page : nom, catégorie, ville, site, numéro IDE et une courte description. Vous confirmez votre adresse e-mail par un code, notre équipe vérifie l'entreprise au registre du commerce sous un jour ouvré, puis vous activez l'abonnement Pro : la fiche est publiée aussitôt.",
+    "tarifs": "Tarifs"
   },
   "annonceurs": {
     "metaTitre": "Annoncer sur Workie",
@@ -733,7 +741,24 @@
     "aboAccroche": "Bienvenue, {prenom}.",
     "aboP1": "Vous gérez désormais {entreprise} sur Workie. Le badge vérifié est visible sur la fiche.",
     "aboP2": "Depuis votre espace entreprise, vous pouvez mettre la fiche à jour et suivre sa fréquentation.",
-    "ouvrirEspace": "Ouvrir mon espace"
+    "ouvrirEspace": "Ouvrir mon espace",
+    "recueSujet": "Nous avons bien reçu votre demande pour {entreprise}",
+    "recueTitre": "Demande reçue",
+    "recueP1Creation": "Votre adresse est confirmée et la fiche de {entreprise} est entre nos mains. Notre équipe la relit et vérifie l'entreprise au registre du commerce.",
+    "recueP1": "Votre adresse est confirmée. Notre équipe vérifie maintenant votre lien avec {entreprise}.",
+    "recueP2": "Nous répondons sous un jour ouvré, par e-mail à cette adresse. Si nous avons une question, nous vous appellerons au numéro indiqué.",
+    "recueP3": "Rien n'est publié ni facturé à ce stade.",
+    "accepteeP1Creation": "La fiche de {entreprise} est validée. Activez l'abonnement Pro pour la publier sur Workie : elle est en ligne aussitôt, et votre espace entreprise s'ouvre.",
+    "accepteeTarif": "Pro : {mois} CHF par mois, ou {an} CHF par an (1 mois offert). Sans engagement.",
+    "activerPublier": "Activer et publier la fiche",
+    "refuseeP1Creation": "Nous n'avons pas pu valider la fiche de {entreprise} à partir des informations reçues.",
+    "refuseeMotif": "Notre remarque : {motif}",
+    "refuseeP2Creation": "Vous pouvez refaire la demande en corrigeant ces points, de préférence avec une adresse e-mail de l'entreprise.",
+    "aboSujetCreation": "{entreprise} est en ligne sur Workie",
+    "aboP1Creation": "La fiche de {entreprise} est en ligne sur Workie, avec le badge Entreprise vérifiée.",
+    "aboEtapes": "Pour qu'elle donne envie, trois choses à faire dans votre espace : une bannière, votre logo, et vos offres d'emploi.",
+    "voirFiche": "Voir la fiche en ligne",
+    "recueCategorie": "La catégorie {secteur} ouvre bientôt sur Workie : une fois la fiche acceptée, l'abonnement s'activera à son ouverture, nous vous écrirons."
   },
   "notifs": {
     "titre": "Notifications",
@@ -805,7 +830,7 @@
     "annuel": "Annuel",
     "mensuel": "Mensuel",
     "libelleMensuel": "{chf} CHF par mois",
-    "libelleAnnuel": "{chf} CHF par an",
+    "libelleAnnuel": "{chf} CHF par an, 1 mois offert",
     "stripe": "Paiement sécurisé par Stripe. Résiliable à tout moment depuis votre espace entreprise.",
     "ouverture": "Ouverture du paiement…",
     "activer": "Activer l'abonnement",
@@ -838,7 +863,10 @@
     "repriseTexte": "Votre demande est enregistrée. Connectez-vous avec le compte <b>{email}</b> pour continuer.",
     "repriseAutre": "Vous êtes connecté avec un autre compte. Déconnectez-vous, puis connectez-vous avec <b>{email}</b> pour continuer votre demande.",
     "repriseConnexion": "Se connecter et continuer",
-    "repriseDeconnexion": "Changer de compte"
+    "repriseDeconnexion": "Changer de compte",
+    "eCategorieAttente": "Cette catégorie n'est pas encore en ligne sur Workie. Le paiement s'ouvrira à sa publication, nous vous écrirons.",
+    "attenteTitre": "Demande validée, publication à venir",
+    "attenteTexte": "La catégorie {secteur} ouvre bientôt sur Workie. Nous vous écrirons dès qu'elle est en ligne : vous pourrez alors activer l'abonnement. Rien n'est facturé d'ici là."
   },
   "espace": {
     "titre": "Espace entreprise",
@@ -936,7 +964,13 @@
     "aboStatut": "Statut",
     "aboDate": "Prochain renouvellement",
     "aboDateFin": "Fin de l'abonnement",
-    "aboGerer": "Gestion"
+    "aboGerer": "Gestion",
+    "creerFiche": "Mon entreprise n'est pas sur Workie",
+    "bienvenueTitre": "Bienvenue dans votre espace, {nom} est à vous.",
+    "bienvenueTexte": "Trois gestes suffisent pour que votre fiche donne envie aux candidats.",
+    "bienvenue1": "Ajoutez une bannière et votre logo",
+    "bienvenue2": "Présentez l'entreprise avec vos mots",
+    "bienvenue3": "Publiez vos offres d'emploi"
   },
   "graphique": {
     "vide": "Pas encore de données sur la période.",
@@ -1450,7 +1484,17 @@
     "eCanton": "Choisissez un canton dans la liste.",
     "eSiteManquant": "Indiquez le site de l'entreprise : sa page carrière, ou à défaut son site officiel.",
     "eDescription": "Décrivez l'entreprise en quelques phrases (80 caractères au moins).",
-    "eAutre": "Ce compte gère déjà {nom}. Pour une autre entreprise, utilisez un autre compte ou écrivez à contact@workie.ch."
+    "eAutre": "Ce compte gère déjà {nom}. Pour une autre entreprise, utilisez un autre compte ou écrivez à contact@workie.ch.",
+    "ide": "Numéro IDE",
+    "ideEx": "CHE-123.456.789",
+    "ideAide": "Le numéro d'identification de l'entreprise, sur vos factures ou au <lien>registre IDE</lien>. Il nous permet de vérifier l'entreprise rapidement.",
+    "eIde": "Ce numéro IDE n'est pas valide. Il a la forme CHE-123.456.789 : vérifiez-le sur vos factures ou au registre IDE.",
+    "doublonBientot": "Catégorie bientôt en ligne",
+    "categorieInfo": "Cette catégorie ouvre bientôt sur Workie. Vous pouvez faire la demande dès maintenant : la fiche sera publiée et l'abonnement activé à son ouverture.",
+    "attenteTitre": "Fiche acceptée, publication à venir",
+    "attenteTexte": "La catégorie {secteur} ouvre bientôt sur Workie. Nous vous écrirons dès qu'elle est en ligne : vous pourrez alors activer l'abonnement, et la fiche sera publiée aussitôt. Rien n'est facturé d'ici là.",
+    "delai": "Nous relisons chaque demande sous un jour ouvré.",
+    "creerFiche": "Créer la fiche de mon entreprise"
   },
   "mdpChamp": {
     "confirmer": "Confirmez le mot de passe",
@@ -1533,7 +1577,7 @@
     "proNom": "Pro",
     "proAccroche": "Prenez la main sur votre fiche et voyez qui s'intéresse à vous.",
     "proDetailMois": "par mois, sans engagement",
-    "proDetailAn": "par mois, facturé {prix} CHF par an",
+    "proDetailAn": "par an, soit {mois} CHF par mois",
     "proAction": "Passer à Pro",
     "maxNom": "Pro Max",
     "maxAccroche": "Recevez et traitez vos candidatures directement sur Workie.",
@@ -1566,6 +1610,7 @@
     "lCv": "Réception et tri des CV",
     "lSuivi": "Suivi des candidats, étape par étape",
     "lPublier": "Publier vos propres offres sur Workie",
-    "lEquipe": "Plusieurs recruteurs sur le même compte"
+    "lEquipe": "Plusieurs recruteurs sur le même compte",
+    "moisOffert": "1 mois offert"
   }
 }

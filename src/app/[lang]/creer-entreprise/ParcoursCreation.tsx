@@ -13,6 +13,7 @@ import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
 import { riche } from "@/i18n/riche";
 import { nomSecteur } from "@/i18n/secteurs";
 import { nomLangue } from "@/lib/langues";
+import type { FicheProche } from "@/lib/actions/creationEntreprise";
 
 const carte: React.CSSProperties = {
   marginTop: 16, background: "var(--surface)", border: "1px solid var(--border)",
@@ -42,10 +43,9 @@ function Progression({ actuelle }: { actuelle: number }) {
   );
 }
 
-type Proche = { name: string; slug: string; city: string };
 
-export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
-  connecte: boolean; etatInitial: EtatRevendication & { nom?: string }; secteurs: string[]; cantons: { code: string; nom: string }[];
+export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, cantons }: {
+  connecte: boolean; etatInitial: EtatRevendication & { nom?: string }; secteurs: string[]; enLigne: string[]; cantons: { code: string; nom: string }[];
 }) {
   const router = useRouter();
   const t = useT();
@@ -54,7 +54,8 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
   const [etat, setEtat] = useState<EtatRevendication>(etatInitial);
   const [erreur, setErreur] = useState<string | null>(null);
   const [compteExistant, setCompteExistant] = useState(false);
-  const [doublons, setDoublons] = useState<Proche[] | null>(null);
+  const [doublons, setDoublons] = useState<FicheProche[] | null>(null);
+  const [secteur, setSecteur] = useState("");
   const [langues, setLangues] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [formule, setFormule] = useState<Formule>("annuel");
@@ -163,6 +164,24 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
             {riche(etatInitial.nom ? t("creation.recueTexteNom", { nom: etatInitial.nom }) : t("creation.recueTexte"))}{" "}
             {riche(t("creation.recueSuite", { email: etat.email }))}
           </p>
+          <p style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.55 }}>{t("creation.delai")}{etat.attente ? ` ${t("creation.categorieInfo")}` : ""}</p>
+          <Link href="/" className="btn btn-clair btn-bloc">{t("creation.retourAccueil")}</Link>
+        </div>
+      </>
+    );
+  }
+
+  if (etat.etape === "paiement" && etat.attente) {
+    return (
+      <>
+        <Progression actuelle={2} />
+        <div style={carte}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#10b981", fontSize: 13.5, fontWeight: 700 }}>
+            <Check size={16} aria-hidden="true" /> {t("creation.attenteTitre")}
+          </div>
+          <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6 }}>
+            {riche(t("creation.attenteTexte", { secteur: `<b>${nomSecteur(etat.attente, langue)}</b>` }))}
+          </p>
           <Link href="/" className="btn btn-clair btn-bloc">{t("creation.retourAccueil")}</Link>
         </div>
       </>
@@ -226,7 +245,9 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
           <div style={{ display: "grid", gap: 8 }}>
             {doublons.map(d => (
               <Link key={d.slug} href={`/revendiquer/${d.slug}`} className="btn btn-clair" style={{ justifyContent: "space-between" }}>
-                <span>{d.name} <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>· {d.city}</span></span>
+                <span>{d.name} <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>· {d.city}</span>
+                  {!d.enLigne && <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "var(--text-muted)" }}>{t("creation.doublonBientot")}</span>}
+                </span>
                 <span aria-hidden="true">→</span>
               </Link>
             ))}
@@ -247,10 +268,11 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
           <span style={aide}>{t("creation.nomAide")}</span>
         </label>
         <label><span style={etiquette}>{t("creation.secteur")}</span>
-          <select name="sector" required defaultValue="" style={{ ...champ, cursor: "pointer" }}>
+          <select name="sector" required value={secteur} onChange={e => setSecteur(e.target.value)} style={{ ...champ, cursor: "pointer" }}>
             <option value="" disabled>{t("creation.choisirSecteur")}</option>
-            {secteurs.map(s => <option key={s} value={s}>{nomSecteur(s, langue)}</option>)}
+            {[...secteurs].sort((a, b) => nomSecteur(a, langue).localeCompare(nomSecteur(b, langue), langue)).map(s => <option key={s} value={s}>{nomSecteur(s, langue)}</option>)}
           </select>
+          {secteur && !enLigne.includes(secteur) && <span style={aide}>{t("creation.categorieInfo")}</span>}
         </label>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 12 }}>
           <label><span style={etiquette}>{t("creation.ville")}</span><input name="city" required maxLength={80} placeholder={t("creation.villeEx")} autoComplete="address-level2" style={champ} /></label>
@@ -264,6 +286,10 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, cantons }: {
         <label><span style={etiquette}>{t("creation.site")}</span>
           <input name="website_url" required inputMode="url" placeholder={t("creation.siteEx")} style={champ} />
           <span style={aide}>{t("creation.siteAide")}</span>
+        </label>
+        <label><span style={etiquette}>{t("creation.ide")}</span>
+          <input name="ide" required maxLength={40} placeholder={t("creation.ideEx")} autoComplete="off" spellCheck={false} style={{ ...champ, fontVariantNumeric: "tabular-nums" }} />
+          <span style={aide}>{riche(t("creation.ideAide"), { lien: x => <a href="https://www.uid.admin.ch" target="_blank" rel="noopener noreferrer" style={{ color: "var(--brand)", fontWeight: 600 }}>{x}</a> })}</span>
         </label>
         <label><span style={etiquette}>{t("creation.description")}</span>
           <textarea name="description" required minLength={80} maxLength={3000} rows={5} placeholder={t("creation.descriptionEx")} style={{ ...champ, resize: "vertical", lineHeight: 1.55 }} />
