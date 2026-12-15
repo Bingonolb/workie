@@ -68,11 +68,15 @@ export async function deciderRevendication(id: string, accepter: boolean, note: 
     const secteur: string | undefined = r.entreprise?.sector ?? r.fiche?.sector;
     const fermee = !!secteur && !(await getSecteursEnLigne()).includes(secteur);
 
-    await revs.update({
+    // Conditionnelle : un double clic, ou Accepter et Refuser en même temps,
+    // ne décide qu'une fois et n'envoie qu'un e-mail.
+    const { data: decidee, error: eDecision } = await revs.update({
       statut: accepter ? "verifiee" : "refusee",
       verifiee_le: accepter ? new Date().toISOString() : null,
       note_admin: note.trim().slice(0, 300) || null,
-    }).eq("id", id);
+    }).eq("id", id).eq("statut", "en_attente").select("id");
+    if (eDecision) return { error: "La décision n'a pas pu être enregistrée." };
+    if (!decidee?.length) return { error: "Cette demande n'attend plus de décision." };
 
     // Revendication : lien vers la fiche. Création : lien vers le parcours, où
     // l'entreprise retrouve l'étape du paiement.
@@ -137,8 +141,10 @@ export async function renvoyerLienPaiement(id: string): Promise<{ error?: string
     if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Demande invalide." };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const revs = createAdminClient().from("revendications" as any) as any;
-    const { data: r } = await revs.select("id, statut, prenom, email_pro, fiche, langue, entreprise:companies(name, slug)").eq("id", id).maybeSingle();
+    const { data: r } = await revs.select("id, statut, prenom, email_pro, fiche, langue, entreprise:companies(name, slug, sector)").eq("id", id).maybeSingle();
     if (!r || r.statut !== "verifiee") return { error: "Seule une demande validée, pas encore payée, reçoit ce lien." };
+    const secteur: string | undefined = r.entreprise?.sector ?? r.fiche?.sector;
+    if (secteur && !(await getSecteursEnLigne()).includes(secteur)) return { error: "La catégorie n'est pas encore en ligne : le paiement reste fermé." };
     const nomFiche: string | undefined = r.entreprise?.name ?? r.fiche?.name;
     if (!nomFiche) return { error: "Fiche introuvable." };
     const prefixe = r.langue && r.langue !== "fr" ? `/${r.langue}` : "";

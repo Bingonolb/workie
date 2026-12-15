@@ -45,3 +45,28 @@ export function emailDuDomaine(email: string, domaine: string | null): boolean {
   if (MESSAGERIES.has(hote)) return false;
   return hote === domaine || hote.endsWith(`.${domaine}`);
 }
+
+/**
+ * Domaines partagés : une adresse de ces domaines ne prouve pas qu'on
+ * représente une fiche précise. Administrations (tous les offices fédéraux sont
+ * en admin.ch), hautes écoles (étudiants et anciens y ont une adresse), et
+ * hébergeurs de candidatures (le site d'offres de la fiche n'est pas le domaine
+ * de l'entreprise). Une demande sur ces domaines passe toujours par la
+ * validation manuelle.
+ */
+const DOMAINES_PARTAGES = new Set([
+  "admin.ch", "ch.ch", "be.ch", "ge.ch", "vd.ch", "zh.ch", "fr.ch", "vs.ch", "ne.ch", "ju.ch", "ti.ch", "lu.ch",
+  "ag.ch", "bs.ch", "bl.ch", "sg.ch", "so.ch", "tg.ch", "gr.ch", "zg.ch", "sz.ch", "sh.ch", "ar.ch", "ai.ch",
+  "gl.ch", "nw.ch", "ow.ch", "ur.ch", "stadt-zuerich.ch", "lausanne.ch", "geneve.ch", "bern.ch",
+  "unige.ch", "unil.ch", "epfl.ch", "ethz.ch", "uzh.ch", "unibe.ch", "unibas.ch", "unifr.ch", "unine.ch",
+  "unisg.ch", "unilu.ch", "usi.ch", "hes-so.ch", "zhaw.ch", "bfh.ch", "fhnw.ch", "supsi.ch", "heig-vd.ch",
+  "myworkdayjobs.com", "workday.com", "smartrecruiters.com", "successfactors.eu", "successfactors.com",
+  "umantis.com", "refline.ch", "lever.co", "ashbyhq.com", "oraclecloud.com", "csod.com", "ttcportals.com",
+  "cvmanager.ch", "jobs.ch", "jobup.ch", "greenhouse.io", "teamtailor.com", "personio.de", "personio.com",
+  "softgarden.de", "softgarden.io", "dvinci.de", "join.com", "prospective.ch", "recruitee.com", "bamboohr.com",
+  "icims.com", "taleo.net", "jobvite.com", "workable.com", "concludis.de", "coveto.de", "abacus.ch",
+]);
+
+export function domainePartage(domaine: string | null): boolean {
+  return !!domaine && DOMAINES_PARTAGES.has(domaine);
+}

@@ -33,7 +33,7 @@ export default async function PageRevendiquer({ params, searchParams }: { params
 
   const [{ data }, enLigne] = await Promise.all([
     createAdminClient().from("companies")
-      .select("id, slug, name, sector, city, cover_url, cover_color, website_url").eq("slug", slug).maybeSingle(),
+      .select("id, slug, name, sector, city, cover_url, cover_color, website_url").eq("slug", slug).eq("masquee" as never, false as never).maybeSingle(),
     getSecteursEnLigne(),
   ]);
   const c = data as { id: string; slug: string; name: string; sector: string; city: string; cover_url: string | null; cover_color: string | null; website_url: string | null } | null;

@@ -1,13 +1,14 @@
 "use server";
 
-import { createHash, randomInt } from "crypto";
+import { createHash, randomInt, timingSafeEqual } from "crypto";
 import { SITE_URL } from "@/lib/siteUrl";
 import Stripe from "stripe";
 import { activerAbonnementDepuisSession } from "@/lib/activationAbonnement";
 import { cookies, headers } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { domaineOfficiel, emailDuDomaine, emailValide } from "@/lib/domaineEntreprise";
+import { domaineOfficiel, domainePartage, emailDuDomaine, emailValide } from "@/lib/domaineEntreprise";
+import { echapperIlike, ipVisiteur, limiteDepassee, motDePasseDuCompte } from "@/lib/compteEntreprise";
 import { sendCodeRevendication, sendDemandeRecue, sendRevendicationAValider } from "@/lib/email";
 import { ABONNEMENT, type Formule } from "@/lib/tarifs";
 import { categorieEnAttente } from "@/lib/categorieAttente";
@@ -49,6 +50,22 @@ function hacher(code: string, id: string): string {
 function masquer(email: string): string {
   const [u, d] = email.split("@");
   return `${u.slice(0, 2)}${"•".repeat(Math.max(1, u.length - 2))}@${d}`;
+}
+
+/** Comparaison en temps constant de deux empreintes hexadécimales. */
+function memeEmpreinte(a: string | null, b: string): boolean {
+  if (!a || a.length !== b.length) return false;
+  return timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+
+/**
+ * Le domaine du site ne désigne-t-il que cette fiche ? Un domaine porté par
+ * plusieurs fiches (groupe, hébergeur d'offres) ne prouve rien à lui seul.
+ */
+async function domaineExclusif(domaine: string): Promise<boolean> {
+  const { data } = await createAdminClient().from("companies").select("website_url")
+    .ilike("website_url", `%${echapperIlike(domaine)}%`).limit(200);
+  return (data ?? []).filter(c => domaineOfficiel(c.website_url) === domaine).length === 1;
 }
 
 async function entreprise(companyId: string) {
@@ -153,15 +170,8 @@ export async function demarrerRevendication(formData: FormData): Promise<{ error
     if (c.is_subscribed) return { error: t("revend.eDejaGeree") };
 
     // Limites : par adresse IP, par e-mail et par compte, sur 24 heures.
-    const h = await headers();
-    const ip = empreinteIp(h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "inconnue");
-    const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const [parIp, parEmail, parCompte] = await Promise.all([
-      table().select("id", { count: "exact", head: true }).eq("empreinte_ip", ip).gte("cree_le", depuis),
-      table().select("id", { count: "exact", head: true }).ilike("email_pro", email).gte("cree_le", depuis),
-      user ? table().select("id", { count: "exact", head: true }).eq("user_id", user.id).gte("cree_le", depuis) : Promise.resolve({ count: 0 }),
-    ]);
-    if ((parIp.count ?? 0) >= DEMANDES_PAR_IP || (parEmail.count ?? 0) >= DEMANDES_PAR_EMAIL || (parCompte.count ?? 0) >= DEMANDES_PAR_JOUR) {
+    const ip = empreinteIp(ipVisiteur(await headers()));
+    if (await limiteDepassee([[`ip:${ip}`, DEMANDES_PAR_IP], [`email:${empreinteIp(email)}`, DEMANDES_PAR_EMAIL], ...(user ? [[`compte:${user.id}`, DEMANDES_PAR_JOUR] as [string, number]] : [])])) {
       return { error: t("revend.eTrop") };
     }
 
@@ -183,13 +193,18 @@ export async function demarrerRevendication(formData: FormData): Promise<{ error
       // Une adresse déjà inscrite et confirmée doit se connecter, pas se
       // réinscrire. Un compte resté non confirmé lors d'une tentative
       // précédente est repris.
-      const { data: p } = await admin.from("profiles").select("id").ilike("email", email).maybeSingle();
+      const { data: p } = await admin.from("profiles").select("id").ilike("email", echapperIlike(email)).maybeSingle();
       if (p?.id) {
         const { data: u } = await admin.auth.admin.getUserById(p.id);
+        // Repris seulement par la même personne : le mot de passe doit être
+        // celui du compte. Jamais un nouveau mot de passe avant la preuve de
+        // l'adresse.
         if (u?.user?.email_confirmed_at || !u?.user?.user_metadata?.compte_entreprise) {
           return { error: t("revend.eCompte"), compteExistant: true };
         }
-        await admin.auth.admin.updateUserById(p.id, { password: motDePasse });
+        const memePersonne = await motDePasseDuCompte(email, motDePasse);
+        if (memePersonne === "indisponible") return { error: t("revend.eGenerique") };
+        if (memePersonne === "non") return { error: t("revend.eCompte"), compteExistant: true };
         userId = p.id;
       } else {
         const username = `${prenom}${nom}`.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 24) || "entreprise";
@@ -207,10 +222,23 @@ export async function demarrerRevendication(formData: FormData): Promise<{ error
       compteCree = true;
     }
 
-    await table().update({ statut: "annulee" }).eq("company_id", companyId).eq("user_id", userId)
-      .in("statut", ["code_envoye", "en_attente", "verifiee"]);
+    // Une demande déjà en relecture ou acceptée n'est jamais annulée en douce :
+    // un paiement ouvert dans un autre onglet arriverait sur une demande morte.
+    // On la rouvre telle quelle.
+    const { data: ouverte } = await table().select("id, statut, email_pro").eq("company_id", companyId).eq("user_id", userId)
+      .in("statut", ["en_attente", "verifiee"]).order("cree_le", { ascending: false }).limit(1).maybeSingle();
+    if (ouverte) {
+      const o = ouverte as { id: string; statut: string; email_pro: string };
+      const attente = await categorieEnAttente(c.sector, c.slug);
+      return { etat: o.statut === "verifiee" ? { etape: "paiement", id: o.id, attente } : { etape: "en_attente", email: masquer(o.email_pro), attente } };
+    }
+    await table().update({ statut: "annulee" }).eq("company_id", companyId).eq("user_id", userId).eq("statut", "code_envoye");
 
-    const parDomaine = emailDuDomaine(email, domaineOfficiel(c.website_url));
+    // Validation par le seul code : adresse du domaine officiel, domaine propre
+    // à cette fiche, jamais un domaine partagé (administrations, hautes
+    // écoles, hébergeurs d'offres).
+    const domaine = domaineOfficiel(c.website_url);
+    const parDomaine = emailDuDomaine(email, domaine) && !domainePartage(domaine) && !!domaine && await domaineExclusif(domaine);
     const { data: rev, error } = await table().insert({
       company_id: companyId, user_id: userId, prenom, nom, fonction, telephone, email_pro: email,
       methode: parDomaine ? "domaine" : "manuel", statut: "code_envoye",
@@ -219,11 +247,12 @@ export async function demarrerRevendication(formData: FormData): Promise<{ error
     if (error || !rev) return { error: t("revend.eEnregistrement") };
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    await table().update({
+    const { error: eCode } = await table().update({
       code_hash: hacher(code, rev.id),
       code_expire: new Date(Date.now() + DUREE_CODE_MIN * 60_000).toISOString(),
       essais: 0,
     }).eq("id", rev.id);
+    if (eCode) return { error: t("revend.eEnregistrement") };
     const parti = await sendCodeRevendication(email, prenom, c.name, code, await langueRequete());
     if (!parti) return { error: t("revend.eCourriel") };
 
@@ -252,8 +281,14 @@ export async function verifierCodeRevendication(id: string, code: string): Promi
     if (!r.code_expire || new Date(r.code_expire).getTime() < Date.now()) {
       return { error: t("revend.eExpire") };
     }
-    if (!/^\d{6}$/.test(code.trim()) || hacher(code.trim(), r.id) !== r.code_hash) {
-      await table().update({ essais: r.essais + 1 }).eq("id", r.id);
+    // L'essai est consommé en base AVANT la comparaison, en une seule
+    // opération : des envois parallèles ne contournent plus la limite.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: essai, error: eEssai } = await (createAdminClient().rpc as any)("consommer_essai_code", { p_id: r.id });
+    if (eEssai) return { error: t("revend.eGenerique") };
+    const ligne = (essai as { code_hash: string | null }[] | null)?.[0];
+    if (!ligne) return { error: t("revend.eEssais") };
+    if (!/^\d{6}$/.test(code.trim()) || !memeEmpreinte(ligne.code_hash, hacher(code.trim(), r.id))) {
       return { error: t("revend.eCode") };
     }
 
@@ -269,11 +304,14 @@ export async function verifierCodeRevendication(id: string, code: string): Promi
     jar.delete(COOKIE_REV);
 
     if (r.methode === "domaine") {
-      await table().update({ statut: "verifiee", verifiee_le: new Date().toISOString(), code_hash: null }).eq("id", r.id);
+      const { data: passee } = await table().update({ statut: "verifiee", verifiee_le: new Date().toISOString(), code_hash: null }).eq("id", r.id).eq("statut", "code_envoye").select("id");
+      if (!passee?.length) return { error: t("revend.eDemande") };
       const fc = r.company_id ? await entreprise(r.company_id) : null;
       return { etat: { etape: "paiement", id: r.id, attente: await categorieEnAttente(fc?.sector, fc?.slug) } };
     }
-    await table().update({ statut: "en_attente", code_hash: null }).eq("id", r.id);
+    // Deux envois justes simultanés : un seul passe, un seul e-mail à l'équipe.
+    const { data: passee } = await table().update({ statut: "en_attente", code_hash: null }).eq("id", r.id).eq("statut", "code_envoye").select("id");
+    if (!passee?.length) return { error: t("revend.eDemande") };
     // Création : pas encore de fiche, le nom vient de la fiche proposée.
     const fiche = (r as Ligne & { fiche?: { name?: string; sector?: string; city?: string; canton?: string; website_url?: string; ide?: string | null } | null }).fiche;
     const c = r.company_id ? await entreprise(r.company_id) : null;
@@ -300,7 +338,7 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
   const t = await tRequete();
   try {
     const user = await getUser();
-    if (!user || !UUID.test(id) || !(formule in ABONNEMENT)) return { error: t("revend.eDemande") };
+    if (!user || !UUID.test(id) || !Object.hasOwn(ABONNEMENT, formule)) return { error: t("revend.eDemande") };
     if (!process.env.STRIPE_SECRET_KEY) return { error: t("revend.ePaiementIndispo") };
 
     const { data } = await table().select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
@@ -345,7 +383,7 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
           product_data: { name: t("stripe.aboNom", { nom: c.name }), description: t("stripe.aboDescription") },
           // ABO_PRIX_TEST (CHF) : prix encaissé à l'essai seulement, pour payer
           // un vrai abonnement de test. L'affichage garde le vrai tarif.
-          unit_amount: Math.round((Number(process.env.ABO_PRIX_TEST) >= 1 ? Number(process.env.ABO_PRIX_TEST) : offre.chf) * 100),
+          unit_amount: Math.round((process.env.VERCEL_ENV !== "production" && Number(process.env.ABO_PRIX_TEST) >= 1 ? Number(process.env.ABO_PRIX_TEST) : offre.chf) * 100),
           recurring: { interval: offre.intervalle },
         },
         quantity: 1,
@@ -357,6 +395,10 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
       billing_address_collection: "required",
       success_url: `${base}/espace-entreprise?bienvenue=1&session={CHECKOUT_SESSION_ID}`,
       cancel_url: creation ? `${base}/creer-entreprise` : `${base}/revendiquer/${c.slug}`,
+    }, {
+      // Double clic, deux onglets : la même demande ouvre la même page de
+      // paiement, jamais deux paiements encaissables.
+      idempotencyKey: `abo-${r.id}-${formule}-${precedente ?? "0"}-${await langueRequete()}`,
     });
     await table().update({ stripe_session: session.id }).eq("id", r.id);
     return session.url ? { url: session.url } : { error: t("revend.ePaiement") };

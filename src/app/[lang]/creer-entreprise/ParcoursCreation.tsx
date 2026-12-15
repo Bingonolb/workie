@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ShieldCheck } from "lucide-react";
-import { demarrerCreation } from "@/lib/actions/creationEntreprise";
+import { fichesProches, demarrerCreation } from "@/lib/actions/creationEntreprise";
 import { verifierCodeRevendication, lancerAbonnement, type EtatRevendication } from "@/lib/actions/revendication";
 import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
 import { EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
@@ -55,6 +55,22 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
   const [erreur, setErreur] = useState<string | null>(null);
   const [compteExistant, setCompteExistant] = useState(false);
   const [doublons, setDoublons] = useState<FicheProche[] | null>(null);
+  const [ideIdentique, setIdeIdentique] = useState(false);
+  // Contrôle dès la saisie du nom ou du site : une entreprise déjà sur Workie
+  // l'apprend avant de remplir tout le formulaire.
+  const [proches, setProches] = useState<FicheProche[]>([]);
+  const derniereRecherche = useRef("");
+  const chercherProches = () => {
+    const f = formulaire.current; if (!f) return;
+    const nom = String(new FormData(f).get("name") ?? "").trim();
+    const site = String(new FormData(f).get("website_url") ?? "").trim();
+    const ide = String(new FormData(f).get("ide") ?? "").trim();
+    const cle = `${nom}|${site}|${ide}`;
+    if (cle === derniereRecherche.current) return;
+    derniereRecherche.current = cle;
+    if (nom.length < 3 && !site && !ide) { setProches([]); return; }
+    fichesProches(nom, site, ide).then(r => { if (derniereRecherche.current === cle) setProches(r); }).catch(() => {});
+  };
   const [secteur, setSecteur] = useState("");
   const [langues, setLangues] = useState<string[]>([]);
   const [code, setCode] = useState("");
@@ -69,7 +85,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
     demarrer(async () => {
       const r = await demarrerCreation(fd);
       setCompteExistant(!!r.compteExistant);
-      if (r.doublons) { setDoublons(r.doublons); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+      if (r.doublons) { setDoublons(r.doublons); setIdeIdentique(!!r.ideIdentique); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
       if (r.error) setErreur(r.error);
       else if (r.etat) { setDoublons(null); setEtat(r.etat); window.scrollTo({ top: 0 }); }
     });
@@ -268,10 +284,14 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
               </Link>
             ))}
           </div>
-          <button type="button" className="btn btn-fantome" disabled={enCours}
-            onClick={() => formulaire.current && envoyer(new FormData(formulaire.current), true)}>
-            {t("creation.doublonContinuer")}
-          </button>
+          {ideIdentique ? (
+            <p style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.5 }}>{t("creation.doublonIde")}</p>
+          ) : (
+            <button type="button" className="btn btn-fantome" disabled={enCours}
+              onClick={() => formulaire.current && envoyer(new FormData(formulaire.current), true)}>
+              {t("creation.doublonContinuer")}
+            </button>
+          )}
         </div>
       )}
 
@@ -280,9 +300,20 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
       <form ref={formulaire} onSubmit={e => { e.preventDefault(); envoyer(new FormData(e.currentTarget)); }} style={carte}>
         <p style={{ ...titreBloc, borderTop: "none", paddingTop: 0 }}>{t("creation.blocEntreprise")}</p>
         <label><span style={etiquette}>{t("creation.nomEntreprise")}</span>
-          <input name="name" required maxLength={120} placeholder={t("creation.nomEx")} style={champ} />
+          <input name="name" required maxLength={120} placeholder={t("creation.nomEx")} style={champ} onBlur={chercherProches} />
           <span style={aide}>{t("creation.nomAide")}</span>
         </label>
+        {proches.length > 0 && !doublons && (
+          <div role="status" style={{ border: "1.5px solid #f59e0b", borderRadius: 14, padding: "12px 14px", display: "grid", gap: 8, background: "rgba(245,158,11,0.06)" }}>
+            <p style={{ fontSize: 14, fontWeight: 700 }}>{t("creation.procheTitre")}</p>
+            {proches.map(d => (
+              <Link key={d.slug} href={`/revendiquer/${d.slug}`} className="btn btn-clair btn-sm" style={{ justifyContent: "space-between" }}>
+                <span>{d.name} <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>· {d.city}</span></span>
+                <span>{t("creation.procheAction")} →</span>
+              </Link>
+            ))}
+          </div>
+        )}
         <label><span style={etiquette}>{t("creation.secteur")}</span>
           <select name="sector" required value={secteur} onChange={e => setSecteur(e.target.value)} style={{ ...champ, cursor: "pointer" }}>
             <option value="" disabled>{t("creation.choisirSecteur")}</option>
@@ -300,11 +331,11 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
           </label>
         </div>
         <label><span style={etiquette}>{t("creation.site")}</span>
-          <input name="website_url" required inputMode="url" placeholder={t("creation.siteEx")} style={champ} />
+          <input name="website_url" required inputMode="url" placeholder={t("creation.siteEx")} style={champ} onBlur={chercherProches} />
           <span style={aide}>{t("creation.siteAide")}</span>
         </label>
         <label><span style={etiquette}>{t("creation.ide")}</span>
-          <input name="ide" required maxLength={40} placeholder={t("creation.ideEx")} autoComplete="off" spellCheck={false} style={{ ...champ, fontVariantNumeric: "tabular-nums" }} />
+          <input name="ide" required maxLength={40} placeholder={t("creation.ideEx")} autoComplete="off" spellCheck={false} onBlur={chercherProches} style={{ ...champ, fontVariantNumeric: "tabular-nums" }} />
           <span style={aide}>{riche(t("creation.ideAide"), { lien: x => <a href="https://www.uid.admin.ch" target="_blank" rel="noopener noreferrer" style={{ color: "var(--brand)", fontWeight: 600 }}>{x}</a> })}</span>
         </label>
         <label><span style={etiquette}>{t("creation.description")}</span>

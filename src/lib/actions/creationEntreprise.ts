@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailValide } from "@/lib/domaineEntreprise";
+import { echapperIlike, ipVisiteur, limiteDepassee, motDePasseDuCompte } from "@/lib/compteEntreprise";
 import { sendCodeRevendication } from "@/lib/email";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { cantonValide, EMPLOYEE_RANGES, LANGUES_SAISIE, SECTORS } from "@/lib/types";
@@ -98,18 +99,27 @@ export async function etatCreation(demandeId?: string): Promise<EtatRevendicatio
  * revendiquer que créer un doublon. Toutes les catégories comptent, publiées
  * ou non : une entreprise Tech déjà en base ne doit pas renaître en double.
  */
-export async function fichesProches(nom: string, site = ""): Promise<FicheProche[]> {
+export async function fichesProches(nom: string, site = "", ide = ""): Promise<FicheProche[]> {
   const n = normaliser(String(nom ?? "").slice(0, 120));
   const domaine = domaineOfficiel(String(site ?? "").slice(0, 300));
-  if (n.length < 3 && !domaine) return [];
+  const numero = normaliserIde(String(ide ?? "").slice(0, 40));
+  if (n.length < 3 && !domaine && !numero) return [];
+  // Appelable depuis le navigateur : débit limité, pour qu'on ne parcoure pas
+  // l'annuaire par ce chemin.
+  if (await limiteDepassee([[`proches:${empreinteIp(ipVisiteur(await headers()))}`, 300]])) return [];
+  // Le mot le plus long trouve mieux que le premier (« Le Café X » cherchait « le »).
+  const mot = n.split(" ").sort((a, b) => b.length - a.length)[0] ?? "";
   const admin = createAdminClient();
-  const [enLigne, parNom, parSite] = await Promise.all([
+  const [enLigne, parNom, parSite, parIde] = await Promise.all([
     getSecteursEnLigne(),
-    n.length >= 3
-      ? admin.from("companies").select("name, slug, city, sector, website_url").ilike("name", `%${n.split(" ")[0].replace(/[%_]/g, "")}%`).limit(40)
+    mot.length >= 3
+      ? admin.from("companies").select("name, slug, city, sector, website_url").eq("masquee" as never, false as never).ilike("name", `%${echapperIlike(mot)}%`).limit(40)
       : Promise.resolve({ data: [] }),
     domaine
-      ? admin.from("companies").select("name, slug, city, sector, website_url").ilike("website_url", `%${domaine.replace(/[%_]/g, "")}%`).limit(20)
+      ? admin.from("companies").select("name, slug, city, sector, website_url").eq("masquee" as never, false as never).ilike("website_url", `%${echapperIlike(domaine)}%`).limit(20)
+      : Promise.resolve({ data: [] }),
+    numero
+      ? admin.from("companies").select("name, slug, city, sector").eq("masquee" as never, false as never).eq("zefix_uid", numero).limit(1)
       : Promise.resolve({ data: [] }),
   ]);
   const vus = new Set<string>();
@@ -119,6 +129,7 @@ export async function fichesProches(nom: string, site = ""): Promise<FicheProche
     vus.add(c.slug);
     proches.push({ name: c.name, slug: c.slug, city: c.city, enLigne: enLigne.includes(c.sector) });
   };
+  for (const c of (parIde.data ?? []) as { name: string; slug: string | null; city: string; sector: string }[]) ajouter(c);
   for (const c of (parSite.data ?? []) as { name: string; slug: string | null; city: string; sector: string; website_url: string | null }[]) {
     if (domaine && domaineOfficiel(c.website_url) === domaine) ajouter(c);
   }
@@ -129,7 +140,7 @@ export async function fichesProches(nom: string, site = ""): Promise<FicheProche
   return proches.slice(0, 5);
 }
 
-export async function demarrerCreation(formData: FormData): Promise<{ error?: string; compteExistant?: boolean; doublons?: FicheProche[]; etat?: EtatRevendication }> {
+export async function demarrerCreation(formData: FormData): Promise<{ error?: string; compteExistant?: boolean; doublons?: FicheProche[]; ideIdentique?: boolean; etat?: EtatRevendication }> {
   try {
     if (!creationOuverte) return { error: (await tRequete())("creation.eFermee") };
     const user = await getUser();
@@ -159,6 +170,16 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
 
     // Doublon probable : on le dit avant de créer quoi que ce soit, sauf si la
     // personne a confirmé qu'il s'agit bien d'une autre entreprise.
+    // Même numéro IDE : c'est la même entreprise, sans discussion possible.
+    const { data: memeIde } = await createAdminClient().from("companies").select("name, slug, city, sector, masquee").eq("zefix_uid" as never, fiche.ide as never).limit(1);
+    if (memeIde?.length) {
+      const m = memeIde[0] as unknown as { name: string; slug: string | null; city: string; sector: string; masquee: boolean | null };
+      // Fiche masquée ou sans adresse : rien à montrer ni à revendiquer en
+      // ligne, l'équipe reprend la main.
+      if (m.masquee || !m.slug) return { error: (await tRequete())("creation.eIdeConnu") };
+      const enLigne = await getSecteursEnLigne();
+      return { doublons: [{ name: m.name, slug: m.slug, city: m.city, enLigne: enLigne.includes(m.sector) }], ideIdentique: true };
+    }
     if (formData.get("confirme_nouvelle") !== "1") {
       const proches = await fichesProches(fiche.name, fiche.website_url);
       if (proches.length) return { doublons: proches };
@@ -174,15 +195,12 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
     if (!user && motDePasse.length < 8) return { error: (await tRequete())("creation.eMdp") };
     if (!user && motDePasse !== String(formData.get("mot_de_passe_confirmation") ?? "")) return { error: (await tRequete())("mdpChamp.different") };
 
-    // Limites sur 24 heures, partagées avec la revendication.
-    const h = await headers();
-    const ip = empreinteIp(h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "inconnue");
-    const depuis = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const [parIp, parEmail] = await Promise.all([
-      table().select("id", { count: "exact", head: true }).eq("empreinte_ip", ip).gte("cree_le", depuis),
-      table().select("id", { count: "exact", head: true }).ilike("email_pro", email).gte("cree_le", depuis),
-    ]);
-    if ((parIp.count ?? 0) >= 10 || (parEmail.count ?? 0) >= 5) return { error: (await tRequete())("creation.eTrop") };
+    // Limites sur 24 heures, partagées avec la revendication, comptées en base
+    // de façon atomique (les tentatives refusées comptent aussi).
+    const ip = empreinteIp(ipVisiteur(await headers()));
+    if (await limiteDepassee([[`ip:${ip}`, 10], [`email:${empreinteIp(email)}`, 5], ...(user ? [[`compte:${user.id}`, 5] as [string, number]] : [])])) {
+      return { error: (await tRequete())("creation.eTrop") };
+    }
 
     const admin = createAdminClient();
     if (user) {
@@ -196,13 +214,17 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
     let userId = user?.id ?? null;
     let compteCree = false;
     if (!userId) {
-      const { data: p } = await admin.from("profiles").select("id").ilike("email", email).maybeSingle();
+      const { data: p } = await admin.from("profiles").select("id").ilike("email", echapperIlike(email)).maybeSingle();
       if (p?.id) {
         const { data: u } = await admin.auth.admin.getUserById(p.id);
+        // Repris seulement par la même personne (même mot de passe) : jamais
+        // un nouveau mot de passe posé avant la preuve de l'adresse.
         if (u?.user?.email_confirmed_at || !u?.user?.user_metadata?.compte_entreprise) {
           return { error: (await tRequete())("creation.eCompte"), compteExistant: true };
         }
-        await admin.auth.admin.updateUserById(p.id, { password: motDePasse });
+        const memePersonne = await motDePasseDuCompte(email, motDePasse);
+        if (memePersonne === "indisponible") return { error: (await tRequete())("creation.eGenerique") };
+        if (memePersonne === "non") return { error: (await tRequete())("creation.eCompte"), compteExistant: true };
         userId = p.id;
       } else {
         const username = `${prenom}${nom}`.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 24) || "entreprise";
@@ -219,9 +241,13 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
       compteCree = true;
     }
 
-    // Une seule création en cours par compte.
-    await table().update({ statut: "annulee" }).eq("user_id", userId).is("company_id", null)
-      .in("statut", ["code_envoye", "en_attente", "verifiee"]);
+    // Une seule création en cours par compte. Une demande déjà en relecture
+    // ou acceptée n'est jamais annulée en douce : un paiement ouvert dans un
+    // autre onglet arriverait sinon sur une demande morte. On la rouvre.
+    const { data: ouverte } = await table().select("id, statut, email_pro").eq("user_id", userId).is("company_id", null)
+      .in("statut", ["en_attente", "verifiee"]).order("cree_le", { ascending: false }).limit(1).maybeSingle();
+    if (ouverte) return { etat: etatDe(ouverte as Ligne) };
+    await table().update({ statut: "annulee" }).eq("user_id", userId).is("company_id", null).eq("statut", "code_envoye");
 
     const { data: rev, error } = await table().insert({
       company_id: null, fiche, user_id: userId, prenom, nom, fonction, telephone, email_pro: email,
@@ -230,9 +256,10 @@ export async function demarrerCreation(formData: FormData): Promise<{ error?: st
     if (error || !rev) return { error: (await tRequete())("creation.eEnregistrement") };
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    await table().update({
+    const { error: eCode } = await table().update({
       code_hash: hacher(code, rev.id), code_expire: new Date(Date.now() + DUREE_CODE_MIN * 60_000).toISOString(), essais: 0,
     }).eq("id", rev.id);
+    if (eCode) return { error: (await tRequete())("creation.eEnregistrement") };
     if (!(await sendCodeRevendication(email, prenom, fiche.name, code, await langueRequete(), true))) {
       return { error: (await tRequete())("creation.eCourriel") };
     }

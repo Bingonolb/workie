@@ -1,4 +1,5 @@
-"use server";
+// Module serveur, PAS « use server » : avec cette directive, chaque fonction
+// d'envoi deviendrait appelable depuis un navigateur, sans aucun contrôle.
 
 import { Resend } from "resend";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -221,6 +222,22 @@ export async function sendRevendicationAValider(entreprise: string, demandeur: s
       }),
     });
   } catch { /* la demande reste visible dans l'admin */ }
+}
+
+/** Alerte interne : un incident qui demande une action à la main (paiement sans fiche…). */
+export async function sendAlerteAdmin(sujet: string, lignes: string[]): Promise<void> {
+  const destinataire = process.env.ADMIN_EMAIL?.trim();
+  if (!resend || !destinataire) return;
+  try {
+    await resend.emails.send({
+      from: FROM, to: destinataire, subject: `Alerte Workie : ${sujet}`,
+      html: gabarit({
+        langue: "fr", t: await traducteur("fr"), titre: "Action requise", accroche: escapeHtml(sujet),
+        paragraphes: lignes.map(escapeHtml),
+        cta: { libelle: "Ouvrir les demandes", href: `${BASE}/admin/revendications` },
+      }),
+    });
+  } catch { /* l'incident reste dans les journaux */ }
 }
 
 /** Accusé de réception : l'adresse est confirmée, la demande attend notre relecture. */

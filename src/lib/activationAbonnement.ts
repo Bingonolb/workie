@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendAbonnementActif } from "@/lib/email";
+import { sendAbonnementActif, sendAlerteAdmin } from "@/lib/email";
 import { creerFicheDepuisDemande } from "@/lib/creationFiche";
 
 /**
@@ -15,6 +15,26 @@ import { creerFicheDepuisDemande } from "@/lib/creationFiche";
  * Rend l'identifiant de la fiche activée, ou null si la session ne correspond
  * à rien d'activable.
  */
+/**
+ * Une session payée qui n'active rien : l'abonnement ne doit pas continuer à
+ * encaisser. Sauf s'il est déjà celui d'une fiche (l'autre chemin vient de
+ * l'activer) : alors tout va bien, on renvoie cette fiche.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function echecApresPaiement(stripe: Stripe, sub: any, revId: string, raison: string, contact?: string): Promise<string | null> {
+  const supabase = createAdminClient();
+  const { data: rattachee } = await supabase.from("companies").select("id").eq("stripe_subscription_id", sub.id).maybeSingle();
+  if (rattachee?.id) return null;
+  console.error("[abonnement] payé sans activation :", raison, revId, sub.id);
+  await stripe.subscriptions.cancel(sub.id).catch(() => {});
+  await sendAlerteAdmin(`paiement reçu, rien activé (${raison})`, [
+    `Demande ${revId}, abonnement Stripe ${sub.id}, résilié automatiquement.`,
+    contact ? `Contact : ${contact}.` : "Contact : voir la demande.",
+    "À rembourser à la main, puis à reprendre avec la personne.",
+  ]);
+  return null;
+}
+
 export async function activerAbonnementDepuisSession(stripe: Stripe, session: Stripe.Checkout.Session): Promise<string | null> {
   if (session.mode !== "subscription" || !session.subscription) return null;
   // Payée, ou sans montant dû (essai) : rien d'autre n'ouvre l'espace.
@@ -23,22 +43,49 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
   const supabase = createAdminClient();
   const revId = session.metadata?.revendication_id;
   const userId = session.metadata?.user_id;
-  let companyId = session.client_reference_id;
+  // Tout abonnement entreprise naît d'une demande vérifiée : sans elle, rien.
+  if (!revId || !userId) return null;
 
   const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let sub = await stripe.subscriptions.retrieve(subId) as any;
+  // Une vieille session payée ne rouvre jamais un abonnement résilié ou impayé :
+  // c'est l'abonnement qui doit être vivant, pas seulement le paiement passé.
+  if (sub.status !== "active" && sub.status !== "trialing") return null;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const revs = supabase.from("revendications" as any) as any;
+  const { data: rev } = await revs.select("prenom, email_pro, user_id, company_id, langue, statut").eq("id", revId).maybeSingle();
+  if (!rev || rev.user_id !== userId) return null;
+  const creation = session.metadata?.type === "creation_entreprise";
+  let companyId: string | null = creation ? null : session.client_reference_id;
+
+  // Seule une demande acceptée s'active. Une demande déjà active n'est rejouée
+  // (webhook et page de retour qui se croisent) que pour ce même abonnement.
+  if (rev.statut === "active") {
+    const id = (rev.company_id as string | null) ?? companyId;
+    const { data: c } = id ? await supabase.from("companies").select("stripe_subscription_id").eq("id", id).maybeSingle() : { data: null };
+    if ((c as { stripe_subscription_id?: string | null } | null)?.stripe_subscription_id === sub.id) return id;
+    // Un second paiement pour une demande déjà active.
+    return echecApresPaiement(stripe, sub, revId, "demande déjà active", rev.email_pro);
+  }
+  if (rev.statut !== "verifiee") return echecApresPaiement(stripe, sub, revId, `demande ${rev.statut}`, rev.email_pro);
 
   // Création d'entreprise : la fiche naît maintenant, payée, une seule fois.
-  if (session.metadata?.type === "creation_entreprise") {
-    companyId = sub.metadata?.company_id || (revId && userId ? await creerFicheDepuisDemande(revId, userId) : null);
+  if (creation) {
+    companyId = sub.metadata?.company_id || await creerFicheDepuisDemande(revId, userId);
     if (!companyId) {
-      console.error("[abonnement] création : fiche introuvable pour la demande", revId);
-      return null;
+      // Payé, mais la fiche n'a pas pu naître. Si l'autre chemin l'a créée et
+      // activée entre-temps, rien à faire ; sinon résiliation et alerte.
+      const { data: relue } = await revs.select("company_id, statut").eq("id", revId).maybeSingle();
+      if (relue?.company_id && relue.statut === "active") return relue.company_id as string;
+      return echecApresPaiement(stripe, sub, revId, "fiche non créée", rev.email_pro);
     }
     if (sub.metadata?.company_id !== companyId) {
       sub = await stripe.subscriptions.update(sub.id, { metadata: { ...sub.metadata, company_id: companyId } });
     }
+  } else if (rev.company_id !== companyId) {
+    return echecApresPaiement(stripe, sub, revId, "fiche différente de la demande", rev.email_pro);
   }
   if (!companyId) return null;
 
@@ -48,9 +95,7 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
   const { data: actuelle } = await supabase.from("companies").select("is_subscribed, stripe_subscription_id").eq("id", companyId).maybeSingle();
   const deja = actuelle as { is_subscribed?: boolean; stripe_subscription_id?: string | null } | null;
   if (deja?.is_subscribed && deja.stripe_subscription_id && deja.stripe_subscription_id !== sub.id) {
-    console.error("[abonnement] doublon résilié, à rembourser :", sub.id, "fiche", companyId);
-    await stripe.subscriptions.cancel(sub.id).catch(() => {});
-    return companyId;
+    return echecApresPaiement(stripe, sub, revId, "fiche déjà abonnée", rev.email_pro);
   }
 
   const periodEnd: number = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? 0;
@@ -62,23 +107,19 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
     subscription_ends_at: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
     subscription_cancel_at_period_end: false,
   }).eq("id", companyId);
-  if (subErr) console.error("[abonnement] activation échouée :", subErr.message);
+  if (subErr) {
+    console.error("[abonnement] activation échouée :", subErr.message);
+    return null;
+  }
 
-  if (revId && userId) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const revs = supabase.from("revendications" as any) as any;
-    const { data: rev } = await revs.select("prenom, email_pro, user_id, company_id, langue, statut").eq("id", revId).maybeSingle();
-    if (rev && rev.user_id === userId && (rev.company_id === companyId || session.metadata?.type === "creation_entreprise")) {
-      await supabase.from("profiles").update({ claimed_company_id: companyId }).eq("id", userId);
-      // Le passage à « active » ne réussit qu'une fois : il décide de l'e-mail.
-      const { data: passee } = await revs.update({ statut: "active", activee_le: new Date().toISOString() })
-        .eq("id", revId).neq("statut", "active").select("id");
-      if (passee?.length) {
-        const { data: c } = await supabase.from("companies").select("name, slug").eq("id", companyId).maybeSingle();
-        const creation = session.metadata?.type === "creation_entreprise" && c?.slug ? { slug: c.slug } : undefined;
-        await sendAbonnementActif(rev.email_pro, rev.prenom, c?.name ?? "Workie", rev.langue, creation);
-      }
-    }
+  await supabase.from("profiles").update({ claimed_company_id: companyId }).eq("id", userId);
+  // Le passage à « active » ne réussit qu'une fois : il décide de l'e-mail.
+  const { data: passee } = await revs.update({ statut: "active", activee_le: new Date().toISOString() })
+    .eq("id", revId).eq("statut", "verifiee").select("id");
+  if (passee?.length) {
+    const { data: c } = await supabase.from("companies").select("name, slug").eq("id", companyId).maybeSingle();
+    const fiche = creation && c?.slug ? { slug: c.slug } : undefined;
+    await sendAbonnementActif(rev.email_pro, rev.prenom, c?.name ?? "Workie", rev.langue, fiche);
   }
   return companyId;
 }

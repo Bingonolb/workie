@@ -1524,7 +1524,11 @@
     "comment3": "Vous activez Pro, {mois} CHF par mois ou {an} CHF par an : la fiche est publiée aussitôt.",
     "commentTitre": "Comment ça se passe",
     "dejaSurWorkie": "Votre entreprise est déjà sur Workie ?",
-    "revendiquerPlutot": "Revendiquez sa fiche"
+    "revendiquerPlutot": "Revendiquez sa fiche",
+    "procheTitre": "Votre entreprise est peut-être déjà sur Workie :",
+    "procheAction": "Revendiquer",
+    "doublonIde": "Ce numéro IDE appartient déjà à cette fiche : revendiquez-la. Une erreur ? Écrivez-nous à contact@workie.ch.",
+    "eIdeConnu": "Ce numéro IDE est déjà connu de Workie. Écrivez-nous à contact@workie.ch : nous vous donnons la main sur la fiche."
   },
   "mdpChamp": {
     "confirmer": "Confirmez le mot de passe",

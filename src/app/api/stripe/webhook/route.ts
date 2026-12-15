@@ -65,12 +65,13 @@ export async function POST(req: NextRequest) {
         const periodEnd: number = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? 0;
         const endsAt = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
 
+        // Seul l'abonnement en titre de la fiche la modifie : un doublon résilié
+        // ou un ancien abonnement ne touche à rien.
         const { error } = await supabase.from("companies").update({
           is_subscribed: active,
-          stripe_subscription_id: sub.id,
           subscription_ends_at: endsAt,
           subscription_cancel_at_period_end: sub.cancel_at_period_end ?? false,
-        }).eq("id", companyId);
+        }).eq("id", companyId).eq("stripe_subscription_id", sub.id);
         if (error) console.error("[webhook] subscription.updated failed:", error.message);
         break;
       }
@@ -81,14 +82,17 @@ export async function POST(req: NextRequest) {
         const companyId = sub.metadata?.company_id;
         if (!companyId) break;
 
-        const { error } = await supabase.from("companies").update({
+        // Seul l'abonnement en titre ferme la fiche : la résiliation d'un
+        // doublon ne doit pas délier l'entreprise qui paie.
+        const { data: fermee, error } = await supabase.from("companies").update({
           is_subscribed: false,
           // Le badge dit « tenue par l'entreprise » : il part avec l'abonnement.
           is_verified: false,
           stripe_subscription_id: null,
           subscription_ends_at: null,
-        }).eq("id", companyId);
+        }).eq("id", companyId).eq("stripe_subscription_id", sub.id).select("id");
         if (error) console.error("[webhook] subscription.deleted failed:", error.message);
+        if (!fermee?.length) break;
 
         // L'accès se ferme : la revendication s'arrête et le compte est délié.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

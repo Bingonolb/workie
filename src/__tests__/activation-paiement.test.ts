@@ -14,6 +14,8 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
  *    « active » et envoie UN e-mail, même si les deux chemins se croisent ;
  *  - une session au nom d'un autre compte n'active rien depuis le retour de
  *    paiement ;
+ *  - une vieille session payée ne rouvre jamais un abonnement résilié, ni une
+ *    demande annulée ou refusée (audit du 2026-12-15) ;
  *  - une campagne ne passe en diffusion que si elle était « à payer ».
  */
 
@@ -41,7 +43,7 @@ function requete(nom: string) {
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: (t: string) => requete(t) }) }));
 
 const envoyerEmail = vi.fn(async () => {});
-vi.mock("@/lib/email", () => ({ sendAbonnementActif: envoyerEmail }));
+vi.mock("@/lib/email", () => ({ sendAbonnementActif: envoyerEmail, sendAlerteAdmin: vi.fn(async () => {}) }));
 vi.mock("@/lib/creationFiche", () => ({ creerFicheDepuisDemande: vi.fn(async () => null) }));
 
 const FICHE = "c0000000-0000-4000-8000-000000000001";
@@ -51,7 +53,8 @@ const AUTRE = "u0000000-0000-4000-8000-000000000002";
 
 const stripe = {
   subscriptions: {
-    retrieve: vi.fn(async () => ({ id: "sub_1", metadata: {}, current_period_end: 1_900_000_000 })),
+    // Stripe renvoie toujours le statut de l'abonnement.
+    retrieve: vi.fn(async () => ({ id: "sub_1", status: "active", metadata: {}, current_period_end: 1_900_000_000 })),
     update: vi.fn(),
     cancel: vi.fn(async () => ({})),
   },
@@ -122,6 +125,68 @@ describe("abonnement entreprise", () => {
     expect(tables.profiles[0].claimed_company_id).toBeNull();
     expect(tables.revendications[0].statut).toBe("verifiee");
     expect(envoyerEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("abonnement entreprise : sessions anciennes (audit du 2026-12-15)", () => {
+  const retrieve = () => (stripe as unknown as { subscriptions: { retrieve: ReturnType<typeof vi.fn> } }).subscriptions.retrieve;
+
+  it("ne réactive pas un abonnement résilié avec une vieille session payée", async () => {
+    retrieve().mockResolvedValueOnce({ id: "sub_1", status: "canceled", metadata: {}, current_period_end: 1_900_000_000 });
+    const r = await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement());
+    expect(r).toBeNull();
+    expect(tables.companies[0].is_subscribed).toBe(false);
+    expect(tables.profiles[0].claimed_company_id).toBeNull();
+  });
+
+  it("ne réactive pas un abonnement impayé", async () => {
+    retrieve().mockResolvedValueOnce({ id: "sub_1", status: "past_due", metadata: {}, current_period_end: 1_900_000_000 });
+    expect(await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement())).toBeNull();
+    expect(tables.companies[0].is_subscribed).toBe(false);
+  });
+
+  it("n'active pas une demande annulée ou refusée", async () => {
+    for (const statut of ["annulee", "refusee", "en_attente", "code_envoye"]) {
+      tables.revendications[0].statut = statut;
+      expect(await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement())).toBeNull();
+      expect(tables.companies[0].is_subscribed).toBe(false);
+      expect(tables.profiles[0].claimed_company_id).toBeNull();
+    }
+  });
+
+  it("une demande déjà active n'est rejouée que pour le même abonnement", async () => {
+    tables.revendications[0].statut = "active";
+    tables.companies[0] = { ...tables.companies[0], stripe_subscription_id: "sub_autre" };
+    expect(await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement())).toBeNull();
+    expect(tables.profiles[0].claimed_company_id).toBeNull();
+  });
+
+  it("ne résilie jamais un abonnement que l'autre chemin a déjà rattaché à une fiche", async () => {
+    const cancel = (stripe as unknown as { subscriptions: { cancel: ReturnType<typeof vi.fn> } }).subscriptions.cancel;
+    cancel.mockClear();
+    // Création : la fiche n'a pas pu naître de ce côté (l'autre chemin l'a
+    // créée), mais l'abonnement est déjà celui d'une fiche.
+    tables.revendications[0] = { ...tables.revendications[0], company_id: null };
+    tables.companies.push({ id: "c-gagnante", name: "Gagnante", is_subscribed: true, stripe_subscription_id: "sub_1" });
+    const r = await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement({
+      client_reference_id: DEMANDE,
+      metadata: { type: "creation_entreprise", revendication_id: DEMANDE, user_id: PERSONNE },
+    }));
+    expect(r).toBeNull();
+    expect(cancel).not.toHaveBeenCalled();
+  });
+
+  it("résilie un paiement qui n'active rien et n'est rattaché à aucune fiche", async () => {
+    const cancel = (stripe as unknown as { subscriptions: { cancel: ReturnType<typeof vi.fn> } }).subscriptions.cancel;
+    cancel.mockClear();
+    tables.revendications[0].statut = "annulee";
+    expect(await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement())).toBeNull();
+    expect(cancel).toHaveBeenCalledWith("sub_1");
+  });
+
+  it("refuse une session sans demande", async () => {
+    expect(await activer.activerAbonnementDepuisSession(stripe, sessionAbonnement({ metadata: { type: "abonnement_entreprise", company_id: FICHE } }))).toBeNull();
+    expect(tables.companies[0].is_subscribed).toBe(false);
   });
 });
 

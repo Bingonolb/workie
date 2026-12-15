@@ -1524,7 +1524,11 @@
     "comment3": "Sie aktivieren Pro, {mois} CHF pro Monat oder {an} CHF pro Jahr: Das Profil wird sofort veröffentlicht.",
     "commentTitre": "So läuft es ab",
     "dejaSurWorkie": "Ihr Unternehmen ist schon auf Workie?",
-    "revendiquerPlutot": "Profil übernehmen"
+    "revendiquerPlutot": "Profil übernehmen",
+    "procheTitre": "Ihr Unternehmen ist vielleicht schon auf Workie:",
+    "procheAction": "Übernehmen",
+    "doublonIde": "Diese UID gehört bereits zu diesem Profil: Übernehmen Sie es. Ein Fehler? Schreiben Sie uns an contact@workie.ch.",
+    "eIdeConnu": "Diese UID ist Workie bereits bekannt. Schreiben Sie uns an contact@workie.ch: Wir übergeben Ihnen das Profil."
   },
   "mdpChamp": {
     "confirmer": "Passwort bestätigen",
