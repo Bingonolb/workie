@@ -74,6 +74,7 @@ export function GestionPilotes({ pilotes }: { pilotes: StatsProMax["pilotes"] })
                 <tr key={p.id}>
                   <td>
                     <Link href={`/admin/company/${p.id}`} style={{ fontWeight: 700, color: "var(--text)", textDecoration: "none" }}>{p.name}</Link>
+                    {p.origine === "abonnement" ? <span className="gp-badge gp-paye">payé</span> : <span className="gp-badge">pilote</span>}
                     {!p.is_subscribed && <span className="gp-badge">sans abonnement</span>}
                   </td>
                   <td data-libelle="Depuis">{jour(p.depuis)}</td>
@@ -94,7 +95,7 @@ export function GestionPilotes({ pilotes }: { pilotes: StatsProMax["pilotes"] })
                     ) : (
                       <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
                         <BoutonVueEntreprise companyId={p.id} variante="clair" />
-                        <button type="button" className="gp-lien" onClick={() => setFermer(p.id)}>Fermer</button>
+                        {p.origine === "pilote" && <button type="button" className="gp-lien" onClick={() => setFermer(p.id)}>Fermer</button>}
                       </span>
                     )}
                   </td>
@@ -120,6 +121,7 @@ export function GestionPilotes({ pilotes }: { pilotes: StatsProMax["pilotes"] })
         .gp-vide { color: var(--text-muted); font-size: 14px; margin: 8px 0; }
         .gp-carte { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
         .gp-badge { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; color: #b45309; background: rgba(245,158,11,.14); padding: 2px 7px; border-radius: 6px; vertical-align: 1px; }
+        .gp-badge.gp-paye { color: #047857; background: rgba(16,185,129,.14); }
         .gp-lien { display: inline-flex; align-items: center; min-height: 48px; background: none; border: none; padding: 0 6px; color: var(--text-muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
         .gp-lien:hover { color: #ef4444; }
         .gp-confirmer { display: inline-grid; gap: 6px; justify-items: end; white-space: normal; font-size: 12.5px; color: var(--text-muted); max-width: 300px; text-align: right; }

@@ -11,7 +11,8 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { nomSecteur } from "@/i18n/secteurs";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
 import { riche } from "@/i18n/riche";
-import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
+import { ABONNEMENT, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
+import { ChoixNiveau } from "@/components/abonnement/ChoixNiveau";
 
 const carte: React.CSSProperties = {
   marginTop: 16, background: "var(--surface)", border: "1px solid var(--border)",
@@ -49,6 +50,7 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
   const [erreur, setErreur] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [formule, setFormule] = useState<Formule>("annuel");
+  const [niveau, setNiveau] = useState<Niveau>("pro");
   const [enCours, demarrer] = useTransition();
 
   const envoyer = (formData: FormData) => {
@@ -79,7 +81,7 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
     if (etat.etape !== "paiement") return;
     setErreur(null);
     demarrer(async () => {
-      const r = await lancerAbonnement(etat.id, formule);
+      const r = await lancerAbonnement(etat.id, formule, niveau);
       if (r.error) setErreur(r.error);
       else if (r.url) window.location.assign(r.url);
     });
@@ -261,6 +263,7 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
           <Check size={16} aria-hidden="true" /> {t("revend.reussie")}
         </div>
         <h1 style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em" }}>{t("revend.choisirFormule")}</h1>
+        <ChoixNiveau niveau={niveau} setNiveau={setNiveau} formule={formule} />
         <div role="radiogroup" aria-label={t("revend.formule")} style={{ display: "grid", gap: 10 }}>
           {(Object.keys(ABONNEMENT) as Formule[]).map(f => {
             const choisie = formule === f;
@@ -274,7 +277,7 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
                 }}>
                 <span>
                   <span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>{f === "annuel" ? t("revend.annuel") : t("revend.mensuel")}</span>
-                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: prixChf(ABONNEMENT[f].chf) })}</span>
+                  <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: prixChf(tarif(niveau, f).chf) })}</span>
                 </span>
               </button>
             );

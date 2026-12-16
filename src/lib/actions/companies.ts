@@ -1,5 +1,6 @@
 "use server";
 
+import { entrepriseRecoit } from "@/lib/candidatures";
 import { unstable_cache } from "next/cache";
 import { ficheTestVisible } from "@/lib/fichesTest";
 import { localiserEntreprises } from "@/lib/traductionsEntreprises";
@@ -308,6 +309,8 @@ export const getCachedJobOffers = unstable_cache(
     // Le canton de l'entreprise départage les localités homonymes (Buchs, Reinach).
     const { data: fiche } = await admin.from("companies").select("canton").eq("id", companyId).maybeSingle();
     const cantonFiche = fiche?.canton ?? null;
+    // Entreprise pilote Pro Max : le bouton de chaque offre mène au formulaire Workie.
+    const surWorkie = await entrepriseRecoit(companyId);
     for (let de = 0; de < 10000; de += 1000) {
       let q = admin
         .from("job_offers")
@@ -335,7 +338,7 @@ export const getCachedJobOffers = unstable_cache(
       // de métier : on le calcule avec la même règle que la synchronisation.
       .map(o => (o.metier ? o : { ...o, metier: metierOffre(o.title, o.description ?? o.missions) }))
       // Le canton du lieu, pour le menu « Tous les cantons » du panneau des offres.
-      .map(o => ({ ...o, canton: cantonOffre(o.location, cantonFiche) }))
+      .map(o => ({ ...o, canton: cantonOffre(o.location, cantonFiche), ...(surWorkie ? { surWorkie: true } : {}) }))
       .sort((a, b) => rang(a) - rang(b));
   },
   ["job-offers"],

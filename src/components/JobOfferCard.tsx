@@ -19,6 +19,8 @@ import { urlOffre } from "@/lib/urlOffre";
 
 type Job = {
   id: string;
+  /** L'entreprise reçoit les candidatures sur Workie (pilote Pro Max) : le bouton mène au formulaire. */
+  surWorkie?: boolean;
   /** Famille de postes (logistique, vente…), pour le tri par métier. */
   metier?: string | null;
   canton?: string | null;
@@ -285,7 +287,11 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
 
             {/* CTA : collé en bas de la fenêtre, toujours à portée du pouce. */}
             <div className="job-cta" style={{ position: "sticky", bottom: -28, margin: "0 -28px -28px", padding: "14px 28px calc(20px + env(safe-area-inset-bottom))", background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
-            {job.apply_url ? (
+            {job.surWorkie ? (
+              <Link href={`/postuler/${job.id}`} onClick={auClicPostuler} className="btn btn-marque btn-lg btn-bloc" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+                {t("postuler.bouton")}
+              </Link>
+            ) : job.apply_url ? (
               <a
                 href={job.apply_url}
                 target="_blank"

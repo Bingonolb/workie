@@ -10,7 +10,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { domaineOfficiel, domainePartage, emailDuDomaine, emailValide } from "@/lib/domaineEntreprise";
 import { echapperIlike, ipVisiteur, limiteDepassee, motDePasseDuCompte } from "@/lib/compteEntreprise";
 import { sendCodeRevendication, sendDemandeRecue, sendRevendicationAValider } from "@/lib/email";
-import { ABONNEMENT, type Formule } from "@/lib/tarifs";
+import { ABONNEMENT, tarif, montantFacture, type Formule, type Niveau } from "@/lib/tarifs";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { categorieEnAttente } from "@/lib/categorieAttente";
 import { langueRequete, tRequete } from "@/i18n/requete";
 
@@ -334,12 +335,15 @@ export async function verifierCodeRevendication(id: string, code: string): Promi
   }
 }
 /** Ouvre le paiement Stripe de l'abonnement, une fois la demande vérifiée. */
-export async function lancerAbonnement(id: string, formule: Formule): Promise<{ error?: string; url?: string }> {
+export async function lancerAbonnement(id: string, formule: Formule, niveauDemande: Niveau = "pro"): Promise<{ error?: string; url?: string }> {
   const t = await tRequete();
   try {
     const user = await getUser();
     if (!user || !UUID.test(id) || !Object.hasOwn(ABONNEMENT, formule)) return { error: t("revend.eDemande") };
     if (!process.env.STRIPE_SECRET_KEY) return { error: t("revend.ePaiementIndispo") };
+    // Pro Max ne se vend que là où les candidatures sont ouvertes.
+    const niveau: Niveau = niveauDemande === "pro_max" && candidaturesOuvertes ? "pro_max" : "pro";
+    if (niveauDemande !== niveau) return { error: t("revend.eDemande") };
 
     const { data } = await table().select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
     const r = data as (Ligne & { fiche?: { name: string; sector: string } | null }) | null;
@@ -355,10 +359,10 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
     if (await categorieEnAttente(c.sector, c.slug)) return { error: t("revend.eCategorieAttente") };
 
     const base = SITE_URL;
-    const offre = ABONNEMENT[formule];
+    const offre = tarif(niveau, formule);
     const meta: Record<string, string> = creation
-      ? { type: "creation_entreprise", revendication_id: r.id, user_id: user.id }
-      : { type: "abonnement_entreprise", company_id: c.id, revendication_id: r.id, user_id: user.id };
+      ? { type: "creation_entreprise", revendication_id: r.id, user_id: user.id, niveau }
+      : { type: "abonnement_entreprise", company_id: c.id, revendication_id: r.id, user_id: user.id, niveau };
     // Un seul paiement possible par demande. La page de paiement précédente,
     // si elle existe : déjà payée, on active au lieu d'encaisser une seconde
     // fois ; encore ouverte, on l'expire, pour qu'un deuxième onglet ne puisse
@@ -380,10 +384,12 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
       line_items: [{
         price_data: {
           currency: "chf",
-          product_data: { name: t("stripe.aboNom", { nom: c.name }), description: t("stripe.aboDescription") },
+          product_data: niveau === "pro_max"
+            ? { name: t("stripe.maxNom", { nom: c.name }), description: t("stripe.maxDescription") }
+            : { name: t("stripe.aboNom", { nom: c.name }), description: t("stripe.aboDescription") },
           // ABO_PRIX_TEST (CHF) : prix encaissé à l'essai seulement, pour payer
           // un vrai abonnement de test. L'affichage garde le vrai tarif.
-          unit_amount: Math.round((process.env.VERCEL_ENV !== "production" && Number(process.env.ABO_PRIX_TEST) >= 1 ? Number(process.env.ABO_PRIX_TEST) : offre.chf) * 100),
+          unit_amount: montantFacture(offre.chf),
           recurring: { interval: offre.intervalle },
         },
         quantity: 1,
@@ -398,7 +404,7 @@ export async function lancerAbonnement(id: string, formule: Formule): Promise<{ 
     }, {
       // Double clic, deux onglets : la même demande ouvre la même page de
       // paiement, jamais deux paiements encaissables.
-      idempotencyKey: `abo-${r.id}-${formule}-${precedente ?? "0"}-${await langueRequete()}`,
+      idempotencyKey: `abo-${r.id}-${niveau}-${formule}-${precedente ?? "0"}-${await langueRequete()}`,
     });
     await table().update({ stripe_session: session.id }).eq("id", r.id);
     return session.url ? { url: session.url } : { error: t("revend.ePaiement") };

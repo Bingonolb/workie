@@ -225,7 +225,7 @@ export async function sendRevendicationAValider(entreprise: string, demandeur: s
 }
 
 /** Alerte interne : un incident qui demande une action à la main (paiement sans fiche…). */
-export async function sendAlerteAdmin(sujet: string, lignes: string[]): Promise<void> {
+export async function sendAlerteAdmin(sujet: string, lignes: string[], cta: { libelle: string; chemin: string } = { libelle: "Ouvrir les demandes", chemin: "/admin/revendications" }): Promise<void> {
   const destinataire = process.env.ADMIN_EMAIL?.trim();
   if (!resend || !destinataire) return;
   try {
@@ -234,7 +234,7 @@ export async function sendAlerteAdmin(sujet: string, lignes: string[]): Promise<
       html: gabarit({
         langue: "fr", t: await traducteur("fr"), titre: "Action requise", accroche: escapeHtml(sujet),
         paragraphes: lignes.map(escapeHtml),
-        cta: { libelle: "Ouvrir les demandes", href: `${BASE}/admin/revendications` },
+        cta: { libelle: cta.libelle, href: `${BASE}${cta.chemin}` },
       }),
     });
   } catch { /* l'incident reste dans les journaux */ }
@@ -428,4 +428,47 @@ export async function sendCandidatureNonRetenue(email: string, prenom: string, p
       }),
     });
   } catch { /* l'étape reste visible dans « Mes candidatures » */ }
+}
+
+/** Pro Max commence : les candidatures arrivent désormais sur Workie. */
+export async function sendProMaxActif(email: string, prenom: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM, to: email,
+      subject: t("mail.maxSujet", { entreprise }),
+      html: gabarit({
+        langue, t, titre: t("mail.maxTitre"),
+        accroche: prenom ? t("mail.bonjour", { prenom: escapeHtml(prenom) }) : t("mail.maxTitre"),
+        paragraphes: [
+          t("mail.maxP1", { entreprise: gras(entreprise) }),
+          t("mail.maxP2"),
+          t("mail.maxP3"),
+        ],
+        cta: { libelle: t("mail.maxCta"), href: lien("/espace-entreprise/offres", langue) },
+        apres: t("mail.question"),
+      }),
+    });
+  } catch { /* l'espace entreprise le dit aussi */ }
+}
+
+/** Pro Max s'arrête : plus de nouvelles candidatures, les dossiers reçus restent jusqu'à leur effacement. */
+export async function sendProMaxFin(email: string, prenom: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM, to: email,
+      subject: t("mail.maxFinSujet", { entreprise }),
+      html: gabarit({
+        langue, t, titre: t("mail.maxFinTitre"),
+        accroche: prenom ? t("mail.bonjour", { prenom: escapeHtml(prenom) }) : t("mail.maxFinTitre"),
+        paragraphes: [t("mail.maxFinP1", { entreprise: gras(entreprise) }), t("mail.maxFinP2")],
+        cta: { libelle: t("mail.maxFinCta"), href: lien("/espace-entreprise/candidatures", langue) },
+      }),
+    });
+  } catch { /* l'espace entreprise le dit aussi */ }
 }

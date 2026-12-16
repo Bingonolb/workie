@@ -2,7 +2,7 @@ import { NavbarClient } from "@/components/NavbarClient";
 import { Footer } from "@/components/Footer";
 import { meta } from "@/i18n/meta";
 import { langueDeLaPage } from "@/i18n/page";
-import { revendicationOuverte } from "@/lib/ouverture";
+import { revendicationOuverte, candidaturesOuvertes } from "@/lib/ouverture";
 import { libellePrix } from "@/lib/tarifs";
 import { Section, VersionFaitFoi, PiedJuridique, styleTitre, styleDate } from "@/components/juridique/Juridique";
 import { AGE_MINIMUM } from "@/lib/ageMinimum";
@@ -84,6 +84,8 @@ function CguFr() {
         <p>Les campagnes publicitaires sont vendues au forfait, pour une durée de 7 à 90 jours, payée une fois. Le prix dépend des cantons et des secteurs visés.</p>
         <p>Les paiements sont traités par <strong>Stripe</strong>, prestataire de paiement sécurisé. Workie ne stocke aucune donnée bancaire. En cas de problème de paiement, écrivez à {mail}.</p>
         <p>Une campagne payée est diffusée aussitôt. Un filtre automatique refuse à la création les contenus inappropriés (violence, haine, contenu sexuel, contenu illicite), et une publicité signalée par les visiteurs est suspendue le temps d&apos;un examen. Si elle est rétablie, elle retrouve les jours perdus pendant la suspension ; si elle est retirée, les jours non diffusés sont remboursés.</p>
+        {candidaturesOuvertes && <p>L&apos;abonnement Pro Max ajoute à Pro la réception des candidatures sur Workie : {libellePrix("mensuel", "fr", "pro_max")} ou {libellePrix("annuel", "fr", "pro_max")}, aux mêmes conditions. Le passage de Pro à Pro Max se fait depuis l&apos;espace entreprise ; la différence pour la période en cours est facturée au prorata le jour même. Le retour à Pro prend effet aussitôt, et le montant payé en trop est déduit de la facture suivante.</p>}
+        {candidaturesOuvertes && <p><strong>Réception des candidatures.</strong> Pour les candidatures reçues par Workie, l&apos;entreprise est responsable du traitement et Workie agit pour son compte comme sous-traitant, au sens de la loi fédérale sur la protection des données. Workie héberge les candidatures, les met à disposition des seules personnes qui gèrent la fiche, et les efface six mois après leur envoi ; Workie ne les utilise à aucune autre fin. L&apos;entreprise s&apos;engage à ne les traiter que pour le recrutement concerné, à en limiter l&apos;accès aux personnes qui en ont besoin et à répondre aux demandes des candidats qui la concernent. Workie informe l&apos;entreprise sans délai de toute violation de la sécurité des données touchant ses candidatures.</p>}
       </Section>
 
       <Section title="8. Propriété intellectuelle">
@@ -163,6 +165,8 @@ function CguDe() {
         <p>Werbekampagnen werden pauschal verkauft, für eine Dauer von 7 bis 90 Tagen, einmalig bezahlt. Der Preis hängt von den gewählten Kantonen und Branchen ab.</p>
         <p>Zahlungen werden von <strong>Stripe</strong> abgewickelt, einem sicheren Zahlungsdienstleister. Workie speichert keine Bankdaten. Bei Zahlungsproblemen schreiben Sie an {mail}.</p>
         <p>Eine bezahlte Kampagne wird sofort ausgespielt. Ein automatischer Filter lehnt bei der Erstellung unangemessene Inhalte ab (Gewalt, Hass, sexuelle oder rechtswidrige Inhalte), und eine von Besucherinnen und Besuchern gemeldete Werbung wird für die Dauer einer Prüfung ausgesetzt. Wird sie wieder freigegeben, erhält sie die während der Aussetzung verlorenen Tage zurück; wird sie entfernt, werden die nicht ausgespielten Tage zurückerstattet.</p>
+        {candidaturesOuvertes && <p>Das Pro-Max-Abo ergänzt Pro um den Empfang von Bewerbungen auf Workie: {libellePrix("mensuel", "de", "pro_max")} oder {libellePrix("annuel", "de", "pro_max")}, zu denselben Bedingungen. Der Wechsel von Pro zu Pro Max erfolgt im Unternehmensbereich; die Differenz für die laufende Periode wird am selben Tag anteilig verrechnet. Die Rückkehr zu Pro wirkt sofort, zu viel Bezahltes wird mit der nächsten Rechnung verrechnet.</p>}
+        {candidaturesOuvertes && <p><strong>Empfang von Bewerbungen.</strong> Für Bewerbungen, die über Workie eingehen, ist das Unternehmen Verantwortlicher, und Workie handelt in seinem Auftrag als Auftragsbearbeiter im Sinne des Bundesgesetzes über den Datenschutz. Workie speichert die Bewerbungen, stellt sie nur den Personen zur Verfügung, die das Profil verwalten, und löscht sie sechs Monate nach dem Versand; Workie verwendet sie zu keinem anderen Zweck. Das Unternehmen verpflichtet sich, sie nur für die betreffende Stellenbesetzung zu bearbeiten, den Zugang auf die Personen zu beschränken, die ihn benötigen, und Anfragen der Bewerbenden zu beantworten, die es betreffen. Workie informiert das Unternehmen unverzüglich über jede Verletzung der Datensicherheit, die seine Bewerbungen betrifft.</p>}
       </Section>
 
       <Section title="8. Geistiges Eigentum">

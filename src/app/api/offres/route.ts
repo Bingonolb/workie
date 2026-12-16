@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
-import { offresSynchro } from "@/lib/ouverture";
+import { offresSynchro, candidaturesOuvertes } from "@/lib/ouverture";
 import { CONTRATS, METIERS } from "@/lib/offres";
 import { unstable_cache } from "next/cache";
 import { analyser, motsDe, pertinence } from "@/lib/rechercheOffres";
@@ -154,7 +154,7 @@ export async function GET(req: Request) {
 
   marque("base");
   // « site » : la langue de la page (« langue » filtre celle des annonces).
-  const offres = await localiserOffres((data ?? []).map(versOffreAffichee), estOuverte(site) ? site : "fr");
+  const offres = await marquerPilotes(await localiserOffres((data ?? []).map(versOffreAffichee), estOuverte(site) ? site : "fr"));
 
   marque("langue");
   return NextResponse.json({
@@ -164,4 +164,14 @@ export async function GET(req: Request) {
   }, {
     headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=86400", "Server-Timing": etapes.join(", ") },
   });
+}
+
+/** Les offres des entreprises pilotes Pro Max : leur bouton mène au formulaire Workie. */
+async function marquerPilotes<T extends { entreprise: { id: string } }>(offres: T[]): Promise<(T & { surWorkie?: boolean })[]> {
+  if (!candidaturesOuvertes || offres.length === 0) return offres;
+  const ids = [...new Set(offres.map(o => o.entreprise.id))];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("company_id").in("company_id", ids);
+  const pilotes = new Set(((data ?? []) as { company_id: string }[]).map(p => p.company_id));
+  return pilotes.size === 0 ? offres : offres.map(o => (pilotes.has(o.entreprise.id) ? { ...o, surWorkie: true } : o));
 }

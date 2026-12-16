@@ -1,5 +1,6 @@
 "use server";
 
+import { alignerProMax } from "@/lib/proMax";
 import { revaliderPage } from "@/lib/revaliderPage";
 import { SITE_URL } from "@/lib/siteUrl";
 import Stripe from "stripe";
@@ -315,6 +316,8 @@ export async function synchroniserAbonnement(companyId: string): Promise<void> {
       subscription_ends_at: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
       subscription_cancel_at_period_end: sub.cancel_at_period_end ?? false,
     }).eq("id", companyId);
+    // Pro Max suit aussi l'abonnement lu chez Stripe : un avis perdu se rattrape ici.
+    await alignerProMax(companyId, sub);
   } catch { /* l'avis de Stripe reste le second chemin */ }
 }
 

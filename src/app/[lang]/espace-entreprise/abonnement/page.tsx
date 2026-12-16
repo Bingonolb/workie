@@ -1,16 +1,20 @@
 import { ficheGeree, synchroniserAbonnement } from "@/lib/actions/espaceEntreprise";
 import { BoutonPortail } from "./BoutonPortail";
+import { CarteNiveau } from "./CarteNiveau";
+import { etatNiveau } from "@/lib/actions/niveauAbonnement";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 
 export default async function PageAbonnement() {
   const avant = await ficheGeree();
   if (avant) await synchroniserAbonnement(avant.id);
-  const [c, t, langue] = await Promise.all([ficheGeree(), tServeur(), langueDeLaPage()]);
+  const [c, t, langue, niveau] = await Promise.all([ficheGeree(), tServeur(), langueDeLaPage(), etatNiveau()]);
   if (!c) return null;
   const fin = c.subscription_ends_at ? new Date(c.subscription_ends_at).toLocaleDateString(langue === "de" ? "de-CH" : "fr-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }) : null;
 
   const resilie = !!c.subscription_cancel_at_period_end;
   return (
+    <div style={{ display: "grid", gap: 18 }}>
+    {niveau && <CarteNiveau niveau={niveau.niveau} formule={niveau.formule} pilote={niveau.pilote} aPayer={niveau.aPayer} />}
     <section className="carte-espace" style={{ maxWidth: 680 }}>
       <div className="carte-titre">
         <h2>{t("espace.aboTitre")}</h2>
@@ -36,5 +40,6 @@ export default async function PageAbonnement() {
         <BoutonPortail />
       </div>
     </section>
+    </div>
   );
 }

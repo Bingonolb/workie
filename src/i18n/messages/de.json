@@ -796,7 +796,18 @@
     "candNonTitre": "Antwort auf Ihre Bewerbung",
     "candNonP1": "Vielen Dank für Ihr Interesse an der Stelle {poste} bei {entreprise}. Nach Prüfung können wir Ihre Bewerbung leider nicht berücksichtigen.",
     "candNonP2": "Diese Antwort sagt nichts über Ihren Wert aus: Weitere Stellen warten auf Workie.",
-    "candNonCta": "Stellen ansehen"
+    "candNonCta": "Stellen ansehen",
+    "maxSujet": "Pro Max ist für {entreprise} aktiv",
+    "maxTitre": "Pro Max ist aktiv",
+    "maxP1": "Bewerbende können sich ab sofort direkt auf Workie auf alle Stellen von {entreprise} bewerben, mit Lebenslauf und auf Wunsch einem Motivationsschreiben.",
+    "maxP2": "Jede Bewerbung landet im Bereich Bewerbungen Ihres Unternehmenskontos: Sie öffnen die Unterlagen, bringen das Dossier weiter, und die Person sieht, wo es steht. Bei jeder neuen Bewerbung erhalten Sie eine E-Mail.",
+    "maxP3": "Die Unterlagen bleiben bei Workie, nur für Ihr Team zugänglich, und werden sechs Monate nach dem Versand automatisch gelöscht.",
+    "maxCta": "Meine Stellen ansehen",
+    "maxFinSujet": "Pro Max endet für {entreprise}",
+    "maxFinTitre": "Pro Max endet",
+    "maxFinP1": "{entreprise} erhält auf Workie keine neuen Bewerbungen mehr. Ihre Stellen bleiben online, und alle Funktionen von Pro bleiben erhalten.",
+    "maxFinP2": "Bereits erhaltene Bewerbungen bleiben in Ihrem Konto, bis sie sechs Monate nach dem Versand automatisch gelöscht werden.",
+    "maxFinCta": "Bewerbungen ansehen"
   },
   "notifs": {
     "titre": "Benachrichtigungen",
@@ -1360,7 +1371,9 @@
     "pubNom": "Workie Ads: {titre}",
     "pubDescription": "Gesamtbudget der Werbekampagne",
     "aboNom": "Workie Pro: {nom}",
-    "aboDescription": "Verwaltung des Profils und Besuchsstatistiken"
+    "aboDescription": "Verwaltung des Profils und Besuchsstatistiken",
+    "maxNom": "Workie Pro Max: {nom}",
+    "maxDescription": "Verwaltung des Profils, Statistiken und Bewerbungen über Workie"
   },
   "divers": {
     "bienvenueAria": "Willkommen bei Workie",
@@ -1658,11 +1671,13 @@
     "lTableau": "Dashboard",
     "lCampagnes": "Werbekampagnen nach Kanton",
     "lPostuler": "Button «Bewerben» bei Ihren Stellen",
-    "lCv": "Empfang und Sortierung der Lebensläufe",
+    "lCv": "Empfang und Sortierung von Lebensläufen und Motivationsschreiben",
     "lSuivi": "Bewerbende Schritt für Schritt verfolgen",
     "lPublier": "Eigene Stellen auf Workie veröffentlichen",
-    "lEquipe": "Mehrere Recruiter im selben Konto",
-    "moisOffert": "1 Monat geschenkt"
+    "lEquipe": "Eine E-Mail bei jeder neuen Bewerbung",
+    "moisOffert": "1 Monat geschenkt",
+    "maxChoisir": "Pro Max wählen",
+    "maxDejaPro": "Bereits bei Pro? Wechseln Sie in Ihrem Konto unter Abo zu Pro Max."
   },
   "postuler": {
     "bouton": "Über Workie bewerben",
@@ -1762,6 +1777,44 @@
     "offreFermee": "Stelle geschlossen",
     "nouvelle": "1 neue Bewerbung",
     "confirmerRefus": "Bewerbung auf «Absage» setzen? {prenom} erhält eine Antwort per E-Mail.",
-    "refusEnvoye": "Antwort an {prenom} gesendet."
+    "refusEnvoye": "Antwort an {prenom} gesendet.",
+    "filtreEtape": "Nach Schritt filtern",
+    "toutesEtapes": "Alle",
+    "chercher": "Namen suchen",
+    "aucunResultat": "Keine Bewerbung entspricht der Suche.",
+    "repondre": "Antworten",
+    "sujetReponse": "Ihre Bewerbung: {poste}",
+    "note": "Private Notiz",
+    "noteAide": "Nur für Ihr Team sichtbar, nie für die bewerbende Person.",
+    "noteEnregistrer": "Notiz speichern",
+    "noteOk": "Notiz gespeichert."
+  },
+  "niveau": {
+    "titre": "Ihr Abo",
+    "pro": "Pro",
+    "proMax": "Pro Max",
+    "pilote": "Pro Max, Pilotunternehmen",
+    "passerTitre": "Bewerbungen direkt auf Workie erhalten",
+    "passerTexte": "Mit Pro Max bewerben sich Interessierte direkt auf Workie, mit Lebenslauf und Motivationsschreiben. Sie finden alle Dossiers in Ihrem Konto, nach Stelle geordnet, und jede Person sieht, wo ihr Dossier steht.",
+    "prixMois": "CHF {prix} pro Monat",
+    "prixAn": "CHF {prix} pro Jahr",
+    "aPayer": "Heute: CHF {montant}, die Differenz für die laufende Periode. Danach {prix}.",
+    "aPayerInconnu": "Die Differenz für die laufende Periode wird heute anteilig verrechnet. Danach {prix}.",
+    "passer": "Zu Pro Max wechseln",
+    "confirmer": "Bestätigen und CHF {montant} bezahlen",
+    "confirmerSans": "Wechsel zu Pro Max bestätigen",
+    "annuler": "Abbrechen",
+    "actifTexte": "Interessierte bewerben sich auf Workie. Ihre Dossiers landen im Bereich Bewerbungen.",
+    "voirCandidatures": "Bewerbungen ansehen",
+    "revenir": "Zurück zu Pro",
+    "revenirConfirmer": "Zurück zu Pro? Sie erhalten keine neuen Bewerbungen mehr. Bereits erhaltene Dossiers bleiben bis zu ihrer Löschung, und zu viel Bezahltes wird mit der nächsten Rechnung verrechnet.",
+    "piloteTexte": "Workie hat Ihnen Pro Max im Rahmen des Pilotprogramms ohne Zusatzkosten freigeschaltet.",
+    "ok": "Pro Max ist aktiv. Ab sofort kann man sich bewerben.",
+    "okPro": "Sie sind zurück bei Pro.",
+    "eIndispo": "Dieser Wechsel ist im Moment nicht möglich. Schreiben Sie uns an contact@workie.ch.",
+    "ePaiement": "Die Zahlung ist nicht durchgegangen, es hat sich nichts geändert. Prüfen Sie Ihre Karte unter «Mein Abonnement verwalten» und versuchen Sie es erneut.",
+    "eGenerique": "Der Wechsel hat nicht geklappt. Versuchen Sie es gleich nochmals; falls das Problem bleibt, schreiben Sie uns an contact@workie.ch.",
+    "choixPro": "Ihr Profil, Ihre Fotos, Ihre Stellen und Statistiken.",
+    "choixMax": "Alles aus Pro, dazu Bewerbungen direkt auf Workie: Lebensläufe, Schreiben, Verlauf."
   }
 }

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Check, Minus, ArrowRight, Sparkles } from "lucide-react";
 import { useT } from "@/i18n/FournisseurLangue";
 import type { CleMessage } from "@/i18n/traduire";
-import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
+import { ABONNEMENT, PRO_MAX, prixChf, type Formule } from "@/lib/tarifs";
+import { candidaturesOuvertes } from "@/lib/ouverture";
+import { CLE_NIVEAU } from "@/components/abonnement/ChoixNiveau";
 
 /**
  * Les trois formules, présentées comme les grands services en ligne (Slack,
@@ -14,8 +16,9 @@ import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
  * - Gratuit : ce que toute entreprise a déjà, sans rien faire. On le montre
  *   pour ce qu'il est : une vraie présence, pas une version au rabais.
  * - Pro : la fiche entre les mains de l'entreprise.
- * - Pro Max : les candidatures sur Workie. Annoncé, pas encore vendu : le
- *   bouton recueille l'intérêt au lieu d'encaisser.
+ * - Pro Max : les candidatures sur Workie. Vendu là où les candidatures
+ *   sont ouvertes ; ailleurs, le prix est annoncé et le bouton recueille
+ *   l'intérêt au lieu d'encaisser.
  *
  * Les prix viennent de `tarifs.ts`, comme ceux de la page de paiement : ce qui
  * est affiché ici est ce qui sera encaissé.
@@ -58,6 +61,9 @@ export function Formules() {
   const annuel = periode === "annuel";
   // Prix ramené au mois pour l'annuel, arrondi au centime inférieur.
   const parMois = annuel ? Math.floor((ABONNEMENT.annuel.chf / 12) * 100) / 100 : ABONNEMENT.mensuel.chf;
+  const parMoisMax = annuel ? Math.floor((PRO_MAX.annuel.chf / 12) * 100) / 100 : PRO_MAX.mensuel.chf;
+  // Le niveau choisi ici est repris, coché, à l'étape du paiement.
+  const retenir = (n: "pro" | "pro_max") => { try { sessionStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ } };
 
   const cartes: { id: Niveau; nom: string; accroche: string; prix: React.ReactNode; detail: string; points: CleMessage[]; avant?: string; action: React.ReactNode; vedette?: boolean; bientot?: boolean }[] = [
     {
@@ -73,14 +79,17 @@ export function Formules() {
       detail: annuel ? t("formules.proDetailAn", { mois: prixChf(parMois) }) : t("formules.proDetailMois"),
       avant: t("formules.toutGratuit"),
       points: ["formules.lCompte", "formules.lPerso", "formules.lPhotos", "formules.lPublier", "formules.lStats", "formules.lTableau", "formules.lBadge"],
-      action: <a href="#trouver-prix-cadre" className="btn btn-marque btn-bloc">{t("formules.proAction")} <ArrowRight size={16} aria-hidden="true" /></a>,
+      action: <a href="#trouver-prix-cadre" onClick={() => retenir("pro")} className="btn btn-marque btn-bloc">{t("formules.proAction")} <ArrowRight size={16} aria-hidden="true" /></a>,
     },
     {
-      id: "max", nom: t("formules.maxNom"), accroche: t("formules.maxAccroche"), bientot: true,
-      prix: <span className="fo-sur-mesure">{t("formules.maxPrix")}</span>, detail: t("formules.maxDetail"),
+      id: "max", nom: t("formules.maxNom"), accroche: t("formules.maxAccroche"), bientot: !candidaturesOuvertes,
+      prix: <>{prixChf(annuel ? PRO_MAX.annuel.chf : PRO_MAX.mensuel.chf)} <span className="fo-devise">CHF</span>{annuel && <span className="fo-offert">{t("formules.moisOffert")}</span>}</>,
+      detail: annuel ? t("formules.proDetailAn", { mois: prixChf(parMoisMax) }) : t("formules.proDetailMois"),
       avant: t("formules.toutPro"),
       points: ["formules.lPostuler", "formules.lCv", "formules.lSuivi", "formules.lEquipe"],
-      action: <a href={`mailto:contact@workie.ch?subject=${encodeURIComponent("Workie Pro Max")}`} className="btn btn-encre btn-bloc">{t("formules.maxAction")}</a>,
+      action: candidaturesOuvertes
+        ? <><a href="#trouver-prix-cadre" onClick={() => retenir("pro_max")} className="btn btn-encre btn-bloc">{t("formules.maxChoisir")}</a><p className="fo-note">{t("formules.maxDejaPro")}</p></>
+        : <><a href={`mailto:contact@workie.ch?subject=${encodeURIComponent("Workie Pro Max")}`} className="btn btn-encre btn-bloc">{t("formules.maxAction")}</a><p className="fo-note">{t("formules.maxDetail")}</p></>,
     },
   ];
 
@@ -108,6 +117,7 @@ export function Formules() {
         .fo-sur-mesure { font-size: 30px; letter-spacing: -0.03em; }
         .fo-detail { font-size: 13.5px; color: var(--text-muted); margin-top: 8px; min-height: 20px; }
         .fo-action { margin: 22px 0 22px; }
+        .fo-note { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; margin: 10px 0 0; }
         .fo-avant { font-size: 13.5px; font-weight: 750; margin-bottom: 10px; }
         .fo-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
         .fo-points li { display: flex; gap: 10px; font-size: 14.5px; line-height: 1.45; }

@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendAbonnementActif, sendAlerteAdmin } from "@/lib/email";
 import { creerFicheDepuisDemande } from "@/lib/creationFiche";
+import { estProMax, ouvrirProMax } from "@/lib/proMax";
 
 /**
  * Active l'abonnement entreprise d'une session Stripe payée.
@@ -113,6 +114,8 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
   }
 
   await supabase.from("profiles").update({ claimed_company_id: companyId }).eq("id", userId);
+  // Pro Max : la réception des candidatures s'ouvre avec le paiement.
+  if (estProMax(sub)) await ouvrirProMax(companyId, sub.id);
   // Le passage à « active » ne réussit qu'une fois : il décide de l'e-mail.
   const { data: passee } = await revs.update({ statut: "active", activee_le: new Date().toISOString() })
     .eq("id", revId).eq("statut", "verifiee").select("id");

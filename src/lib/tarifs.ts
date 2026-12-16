@@ -25,6 +25,29 @@ export const ABONNEMENT = {
 export type Formule = keyof typeof ABONNEMENT;
 
 /**
+ * Pro Max : tout Pro, plus les candidatures reçues et traitées sur Workie
+ * (CV, lettres, suivi des candidats). 2026-12-16 : prix fixé à 49.90 CHF par
+ * mois, et un mois offert à l'année comme pour Pro (11 × 49.90 = 548.90).
+ */
+export const PRO_MAX = {
+  mensuel: { chf: 49.9, intervalle: "month" as const },
+  annuel: { chf: 548.9, intervalle: "year" as const },
+} as const;
+
+export type Niveau = "pro" | "pro_max";
+
+/** Le tarif d'un niveau, au mois ou à l'année. */
+export function tarif(niveau: Niveau, f: Formule) {
+  return niveau === "pro_max" ? PRO_MAX[f] : ABONNEMENT[f];
+}
+
+/** Ce que Stripe encaisse, en centimes. ABO_PRIX_TEST : prix réduit, à l'essai seulement. */
+export function montantFacture(chf: number): number {
+  const essai = Number(process.env.ABO_PRIX_TEST);
+  return Math.round((process.env.VERCEL_ENV !== "production" && essai >= 1 ? essai : chf) * 100);
+}
+
+/**
  * Un prix écrit à la suisse : « 16.90 », « 169 ». Jamais « 16,9 » : la
  * locale française des navigateurs met une virgule et tronque le zéro, alors
  * qu'un prix en francs s'écrit avec un point et deux décimales.
@@ -35,8 +58,8 @@ export function prixChf(chf: number): string {
 }
 
 /** « 16.90 CHF par mois » / « CHF 16.90 pro Monat ». */
-export function libellePrix(f: Formule, langue: "fr" | "de" = "fr"): string {
-  const p = prixChf(ABONNEMENT[f].chf);
+export function libellePrix(f: Formule, langue: "fr" | "de" = "fr", niveau: Niveau = "pro"): string {
+  const p = prixChf(tarif(niveau, f).chf);
   if (langue === "de") return f === "annuel" ? `CHF ${p} pro Jahr` : `CHF ${p} pro Monat`;
   return f === "annuel" ? `${p} CHF par an` : `${p} CHF par mois`;
 }

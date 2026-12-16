@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { activerAbonnementDepuisSession, activerCampagneDepuisSession } from "@/lib/activationAbonnement";
+import { alignerProMax, fermerProMax } from "@/lib/proMax";
 
 export async function POST(req: NextRequest) {
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
@@ -73,6 +74,9 @@ export async function POST(req: NextRequest) {
           subscription_cancel_at_period_end: sub.cancel_at_period_end ?? false,
         }).eq("id", companyId).eq("stripe_subscription_id", sub.id);
         if (error) console.error("[webhook] subscription.updated failed:", error.message);
+        // Pro Max suit l'abonnement en titre : passage, retour à Pro, impayé.
+        const { data: enTitre } = await supabase.from("companies").select("id").eq("id", companyId).eq("stripe_subscription_id", sub.id).maybeSingle();
+        if (enTitre) await alignerProMax(companyId, sub);
         break;
       }
 
@@ -93,6 +97,7 @@ export async function POST(req: NextRequest) {
         }).eq("id", companyId).eq("stripe_subscription_id", sub.id).select("id");
         if (error) console.error("[webhook] subscription.deleted failed:", error.message);
         if (!fermee?.length) break;
+        await fermerProMax(companyId);
 
         // L'accès se ferme : la revendication s'arrête et le compte est délié.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

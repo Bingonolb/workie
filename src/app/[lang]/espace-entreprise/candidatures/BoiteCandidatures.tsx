@@ -2,17 +2,21 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Mail, Phone } from "lucide-react";
+import { FileText, Mail, Phone, Search } from "lucide-react";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
-import { changerEtape, marquerOuverte, type CandidatureEntreprise } from "@/lib/actions/candidatures";
+import { changerEtape, marquerOuverte, enregistrerNote, type CandidatureEntreprise } from "@/lib/actions/candidatures";
 import { ETAPES } from "@/lib/etapesCandidature";
 import { PastilleEtape } from "@/components/candidatures/PastilleEtape";
 
-export function BoiteCandidatures({ liste }: { liste: CandidatureEntreprise[] }) {
+export function BoiteCandidatures({ liste, lectureSeule = false }: { liste: CandidatureEntreprise[]; lectureSeule?: boolean }) {
   const t = useT();
   const langue = useLangue();
   const router = useRouter();
   const [filtre, setFiltre] = useState("");
+  const [filtreEtape, setFiltreEtape] = useState("");
+  const [recherche, setRecherche] = useState("");
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [noteOk, setNoteOk] = useState<string | null>(null);
   const [ouverte, setOuverte] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -29,8 +33,22 @@ export function BoiteCandidatures({ liste }: { liste: CandidatureEntreprise[] })
     }
     return [...m.entries()].sort((a, b) => a[1].titre.localeCompare(b[1].titre));
   }, [liste, t]);
-  const visibles = filtre ? liste.filter(c => (c.offre?.id ?? `titre:${c.offreTitre ?? ""}`) === filtre) : liste;
-  const nouvelles = visibles.filter(c => c.etape === "recue").length;
+  const etapeDe = (c: CandidatureEntreprise) => choix[c.id] ?? c.etape;
+  const parOffre = filtre ? liste.filter(c => (c.offre?.id ?? `titre:${c.offreTitre ?? ""}`) === filtre) : liste;
+  const nouvelles = parOffre.filter(c => etapeDe(c) === "recue").length;
+  // Comptes par étape sur l'offre choisie : le filtre ne montre que ce qui existe.
+  const comptes = ETAPES.map(e => [e, parOffre.filter(c => etapeDe(c) === e).length] as const).filter(([, n]) => n > 0);
+  const terme = recherche.trim().toLocaleLowerCase();
+  const visibles = parOffre
+    .filter(c => !filtreEtape || etapeDe(c) === filtreEtape)
+    .filter(c => !terme || `${c.prenom} ${c.nom} ${c.email}`.toLocaleLowerCase().includes(terme));
+  const sauverNote = (c: CandidatureEntreprise) => demarrer(async () => {
+    setErreur(null); setNoteOk(null);
+    const r = await enregistrerNote(c.id, notes[c.id] ?? c.note ?? "");
+    if (r.error) { setErreur(r.error); return; }
+    setNoteOk(c.id);
+    router.refresh();
+  });
 
   if (liste.length === 0) {
     return <div className="bc-carte" style={{ padding: 28, textAlign: "center", color: "var(--text-muted)" }}>{t("cand.recuesVide")}<style>{STYLES}</style></div>;
@@ -65,9 +83,24 @@ export function BoiteCandidatures({ liste }: { liste: CandidatureEntreprise[] })
           {offres.map(([id, o]) => <option key={id} value={id}>{o.titre} ({o.n})</option>)}
         </select>
       )}
+      {comptes.length > 1 && (
+        <div className="bc-etapes" role="group" aria-label={t("cand.filtreEtape")}>
+          <button type="button" aria-pressed={!filtreEtape} onClick={() => setFiltreEtape("")}>{t("cand.toutesEtapes")} <span>{parOffre.length}</span></button>
+          {comptes.map(([e, n]) => (
+            <button key={e} type="button" aria-pressed={filtreEtape === e} onClick={() => setFiltreEtape(f => f === e ? "" : e)}>{t(`cand.etape_${e}`)} <span>{n}</span></button>
+          ))}
+        </div>
+      )}
+      {liste.length > 8 && (
+        <label className="bc-recherche">
+          <Search size={16} aria-hidden="true" />
+          <input type="search" value={recherche} onChange={e => setRecherche(e.target.value)} placeholder={t("cand.chercher")} aria-label={t("cand.chercher")} />
+        </label>
+      )}
       {erreur && <p role="alert" style={{ color: "#ef4444", fontSize: 13.5, margin: 0 }}>{erreur}</p>}
       {info && <p role="status" style={{ color: "var(--text-muted)", fontSize: 13.5, margin: 0 }}>{info}</p>}
-      <div className="bc-carte">
+      {visibles.length === 0 && <div className="bc-carte" style={{ padding: 22, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>{t("cand.aucunResultat")}</div>}
+      {visibles.length > 0 && <div className="bc-carte">
         {visibles.map(c => (
           <div key={c.id} className={(choix[c.id] ?? c.etape) === "recue" ? "bc-ligne bc-nouvelle" : "bc-ligne"}>
             <button type="button" className="bc-tete" onClick={() => setOuverte(o => o === c.id ? null : c.id)} aria-expanded={ouverte === c.id}>
@@ -82,7 +115,7 @@ export function BoiteCandidatures({ liste }: { liste: CandidatureEntreprise[] })
             {ouverte === c.id && (
               <div className="bc-detail">
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontSize: 13.5 }}>
-                  <a href={`mailto:${c.email}`} className="bc-contact"><Mail size={14} aria-hidden="true" /> {c.email}</a>
+                  <a href={`mailto:${c.email}?subject=${encodeURIComponent(t("cand.sujetReponse", { poste: c.offreTitre ?? "" }))}`} className="bc-contact" aria-label={`${t("cand.repondre")} : ${c.email}`}><Mail size={14} aria-hidden="true" /> {c.email}</a>
                   {c.telephone && <a href={`tel:${c.telephone.replace(/[^+0-9]/g, "")}`} className="bc-contact"><Phone size={14} aria-hidden="true" /> {c.telephone}</a>}
                 </div>
                 {c.message && (
@@ -102,16 +135,27 @@ export function BoiteCandidatures({ liste }: { liste: CandidatureEntreprise[] })
                   )}
                   <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-muted)" }}>
                     {t("cand.etape")}
-                    <select value={choix[c.id] ?? c.etape} disabled={enCours} onChange={e => etape(c, e.target.value)} className="bc-filtre" style={{ width: "auto" }}>
+                    <select value={choix[c.id] ?? c.etape} disabled={enCours || lectureSeule} onChange={e => etape(c, e.target.value)} className="bc-filtre" style={{ width: "auto" }}>
                       {ETAPES.map(e => <option key={e} value={e}>{t(`cand.etape_${e}`)}</option>)}
                     </select>
                   </label>
                 </div>
+                {(!lectureSeule || c.note) && (
+                  <div className="bc-note">
+                    <label htmlFor={`note-${c.id}`}>{t("cand.note")} <small>{t("cand.noteAide")}</small></label>
+                    <textarea id={`note-${c.id}`} rows={3} maxLength={2000} readOnly={lectureSeule}
+                      value={notes[c.id] ?? c.note ?? ""} onChange={e => { setNoteOk(null); setNotes(m => ({ ...m, [c.id]: e.target.value })); }} />
+                    {!lectureSeule && (notes[c.id] !== undefined && notes[c.id] !== (c.note ?? "")) && (
+                      <button type="button" className="btn btn-clair btn-sm bc-doc" disabled={enCours} onClick={() => sauverNote(c)}>{t("cand.noteEnregistrer")}</button>
+                    )}
+                    {noteOk === c.id && <p role="status" style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>{t("cand.noteOk")}</p>}
+                  </div>
+                )}
               </div>
             )}
           </div>
         ))}
-      </div>
+      </div>}
       <style>{STYLES}</style>
     </div>
   );
@@ -127,5 +171,18 @@ const STYLES = `
   .bc-detail { display: grid; gap: 14px; padding: 4px 18px 18px; }
   .bc-contact { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
   .bc-doc { min-height: 48px; }
+  .bc-etapes { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .bc-etapes::-webkit-scrollbar { display: none; }
+  .bc-etapes button { flex: none; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .bc-etapes button span { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .bc-etapes button[aria-pressed="true"] { background: var(--encre); color: var(--encre-texte); border-color: var(--encre); }
+  .bc-etapes button[aria-pressed="true"] span { color: inherit; opacity: .75; }
+  .bc-recherche { display: flex; align-items: center; gap: 8px; max-width: 420px; min-height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); }
+  .bc-recherche input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; outline: none; }
+  .bc-note { display: grid; gap: 6px; }
+  .bc-note label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .bc-note label small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+  .bc-note textarea { font: inherit; font-size: 15px; line-height: 1.5; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); width: 100%; box-sizing: border-box; resize: vertical; }
+  .bc-note .bc-doc { justify-self: start; }
   .bc-filtre { min-height: 48px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; width: 100%; max-width: 420px; }
 `;

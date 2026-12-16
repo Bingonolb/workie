@@ -52,8 +52,9 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
   const allSectors = [...new Set([...Object.keys(SECTOR_COLORS), ...dbSectors])].sort();
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: ligne } = candidaturesOuvertes ? await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("company_id").eq("company_id", company.id).maybeSingle() : { data: null };
+  const { data: ligne } = candidaturesOuvertes ? await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("company_id, origine").eq("company_id", company.id).maybeSingle() : { data: null };
   const pilote = !!ligne;
+  const paye = ligne?.origine === "abonnement";
 
   return (
     <main className="admin-page admin-fiche" style={{ maxWidth: 1080 }}>
@@ -67,7 +68,7 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
           </a>
         }
       />
-      {candidaturesOuvertes && <ReceptionCandidatures companyId={company.id} ouverte={pilote} />}
+      {candidaturesOuvertes && <ReceptionCandidatures companyId={company.id} ouverte={pilote} paye={paye} />}
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18 }} className="admin-fiche-carte">
         <AdminCompanyForm key={company.id} company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
       </div>

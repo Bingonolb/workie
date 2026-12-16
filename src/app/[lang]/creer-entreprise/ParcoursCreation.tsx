@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Check, ShieldCheck } from "lucide-react";
 import { fichesProches, demarrerCreation } from "@/lib/actions/creationEntreprise";
 import { verifierCodeRevendication, lancerAbonnement, type EtatRevendication } from "@/lib/actions/revendication";
-import { ABONNEMENT, prixChf, type Formule } from "@/lib/tarifs";
+import { ABONNEMENT, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
+import { ChoixNiveau } from "@/components/abonnement/ChoixNiveau";
 import { EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
@@ -50,7 +51,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
   const router = useRouter();
   const t = useT();
   const langue = useLangue();
-  const libelle = (f: Formule) => t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: prixChf(ABONNEMENT[f].chf) });
+  const libelle = (f: Formule, n: Niveau = "pro") => t(f === "annuel" ? "revend.libelleAnnuel" : "revend.libelleMensuel", { chf: prixChf(tarif(n, f).chf) });
   const [etat, setEtat] = useState<EtatRevendication>(etatInitial);
   const [erreur, setErreur] = useState<string | null>(null);
   const [compteExistant, setCompteExistant] = useState(false);
@@ -75,6 +76,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
   const [langues, setLangues] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [formule, setFormule] = useState<Formule>("annuel");
+  const [niveau, setNiveau] = useState<Niveau>("pro");
   const [enCours, demarrer] = useTransition();
   const formulaire = useRef<HTMLFormElement>(null);
   const lienConnexion = `/login?next=${encodeURIComponent("/creer-entreprise")}`;
@@ -106,7 +108,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
     if (etat.etape !== "paiement") return;
     setErreur(null);
     demarrer(async () => {
-      const r = await lancerAbonnement(etat.id, formule);
+      const r = await lancerAbonnement(etat.id, formule, niveau);
       if (r.error) setErreur(r.error);
       else if (r.url) window.location.assign(r.url);
     });
@@ -216,6 +218,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
           <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.55 }}>
             {riche(etatInitial.nom ? t("creation.publieeNom", { nom: etatInitial.nom }) : t("creation.publiee"))}
           </p>
+          <ChoixNiveau niveau={niveau} setNiveau={setNiveau} formule={formule} />
           <div role="radiogroup" aria-label={t("revend.formule")} style={{ display: "grid", gap: 10 }}>
             {(Object.keys(ABONNEMENT) as Formule[]).map(f => {
               const choisie = formule === f;
@@ -229,7 +232,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
                   }}>
                   <span>
                     <span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>{f === "annuel" ? t("revend.annuel") : t("revend.mensuel")}</span>
-                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{libelle(f)}</span>
+                    <span style={{ fontSize: 13, color: "var(--text-muted)" }}>{libelle(f, niveau)}</span>
                   </span>
                 </button>
               );

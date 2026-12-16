@@ -2,6 +2,7 @@ import { NavbarClient } from "@/components/NavbarClient";
 import { Footer } from "@/components/Footer";
 import { meta } from "@/i18n/meta";
 import { langueDeLaPage } from "@/i18n/page";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { Section, VersionFaitFoi, PiedJuridique, styleTitre, styleDate } from "@/components/juridique/Juridique";
 
 export const generateMetadata = () => meta({ titre: "juridique.confidentialiteTitre", description: "juridique.confidentialiteDescription", chemin: "/confidentialite" });
@@ -84,6 +85,7 @@ function ConfidentialiteFr() {
           <li><strong>Infomaniak</strong> : messagerie de contact@workie.ch, en Suisse</li>
         </ul>
         <p>Certains de ces prestataires sont établis hors de Suisse et de l&apos;UE. Ils sont contractuellement tenus de protéger vos données conformément à la LPD et au RGPD.</p>
+        {candidaturesOuvertes && <p><strong>Candidatures envoyées sur Workie.</strong> Quand vous postulez à une offre par Workie, nous transmettons à l&apos;entreprise concernée ce que vous saisissez (nom, e-mail, téléphone, message), votre CV et, si vous en joignez une, votre lettre de motivation. Seules les personnes qui gèrent la fiche de cette entreprise y ont accès ; Workie ne les lit pas, ne les analyse pas et ne les transmet à personne d&apos;autre. Chaque ouverture d&apos;un document est inscrite, et vous voyez dans « Mes candidatures » si l&apos;entreprise a ouvert votre dossier. Pour ces candidatures, l&apos;entreprise est responsable du traitement, et Workie le sous-traitant qui les héberge pour elle.</p>}
       </Section>
 
       <Section title="7. Cookies et stockage dans le navigateur">
@@ -102,6 +104,7 @@ function ConfidentialiteFr() {
           <li><strong>Compte supprimé</strong> : favoris, offres enregistrées, historique de consultation et adresse IP conservée contre les abus supprimés, au plus tard sous 30 jours, sauf obligation légale</li>
           <li><strong>Données du navigateur</strong> : conservées sur votre appareil jusqu&apos;à ce que vous les effaciez</li>
         </ul>
+        {candidaturesOuvertes && <p>Une candidature, avec son CV et sa lettre de motivation, est effacée automatiquement six mois après son envoi. Vous pouvez la retirer plus tôt depuis « Mes candidatures » : elle est alors effacée tout de suite, documents compris. Les documents sont conservés dans un espace privé, hébergé dans l&apos;Union européenne, sans aucun lien public.</p>}
       </Section>
 
       <Section title="9. Vos droits">
@@ -186,6 +189,7 @@ function ConfidentialiteDe() {
           <li><strong>Infomaniak</strong>: E-Mail-Postfach contact@workie.ch, in der Schweiz</li>
         </ul>
         <p>Einige dieser Dienstleister haben ihren Sitz ausserhalb der Schweiz und der EU. Sie sind vertraglich verpflichtet, Ihre Daten gemäss DSG und DSGVO zu schützen.</p>
+        {candidaturesOuvertes && <p><strong>Über Workie versandte Bewerbungen.</strong> Wenn Sie sich über Workie auf eine Stelle bewerben, übermitteln wir dem betreffenden Unternehmen Ihre Angaben (Name, E-Mail, Telefon, Nachricht), Ihren Lebenslauf und, falls beigelegt, Ihr Motivationsschreiben. Nur die Personen, die das Profil dieses Unternehmens verwalten, haben Zugang; Workie liest sie nicht, wertet sie nicht aus und gibt sie an niemanden weiter. Jedes Öffnen eines Dokuments wird protokolliert, und Sie sehen unter «Meine Bewerbungen», ob das Unternehmen Ihr Dossier geöffnet hat. Für diese Bewerbungen ist das Unternehmen Verantwortlicher und Workie der Auftragsbearbeiter, der sie für das Unternehmen speichert.</p>}
       </Section>
 
       <Section title="7. Cookies und Speicherung im Browser">
@@ -204,6 +208,7 @@ function ConfidentialiteDe() {
           <li><strong>Gelöschtes Konto</strong>: Favoriten, gespeicherte Stellen, Besuchsverlauf und die zum Schutz vor Missbrauch gespeicherte IP-Adresse werden spätestens innert 30 Tagen gelöscht, vorbehaltlich gesetzlicher Pflichten</li>
           <li><strong>Daten im Browser</strong>: bleiben auf Ihrem Gerät, bis Sie sie löschen</li>
         </ul>
+        {candidaturesOuvertes && <p>Eine Bewerbung wird mit Lebenslauf und Motivationsschreiben sechs Monate nach dem Versand automatisch gelöscht. Sie können sie unter «Meine Bewerbungen» früher zurückziehen: Sie wird dann sofort gelöscht, Dokumente inbegriffen. Die Dokumente werden in einem privaten Speicher in der Europäischen Union aufbewahrt, ohne öffentlichen Link.</p>}
       </Section>
 
       <Section title="9. Ihre Rechte">
