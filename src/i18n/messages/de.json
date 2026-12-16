@@ -435,6 +435,16 @@
     "campagnesActives": {
       "one": "Aktive Kampagne",
       "other": "Aktive Kampagnen"
+    },
+    "candDerniere": "Zuletzt: {poste} bei {entreprise}",
+    "candVoir": "Ansehen",
+    "candTotal": {
+      "one": "{n} Bewerbung",
+      "other": "{n} Bewerbungen"
+    },
+    "candEnCours": {
+      "one": "{n} offen",
+      "other": "{n} offen"
     }
   },
   "meta": {

@@ -34,6 +34,7 @@ type Donnees = {
   adsActives: number;
   adsTotal: number;
   pro?: { entreprise: string; slug: string; prenom: string | null; nom: string | null; fonction: string | null; email: string | null; telephone: string | null } | null;
+  candidatures?: { total: number; enCours: number; poste: string; entreprise: string; etape: string } | null;
 };
 
 /**
@@ -308,6 +309,7 @@ export function ProfilClient() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
         {d?.pro && <CartePro pro={d.pro} />}
+        {candidaturesOuvertes && d?.candidatures && <CarteCandidatures c={d.candidatures} />}
         {/* Reprendre où l'on en était.
             « Mes avis » occupait cette place. En retirant les avis, la page se
             vidait de sa seule colonne de gauche : elle porte désormais ce que
@@ -427,13 +429,6 @@ export function ProfilClient() {
                   une statistique. Mais en la retirant j'avais aussi retire la
                   porte : personne ne pouvait plus arriver a la regie depuis
                   son profil. Elle est ici, comme un reglage du compte. */}
-              {candidaturesOuvertes && (
-                <Link href="/mes-candidatures" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--text-muted)", fontWeight: 600, fontSize: 13.5, textDecoration: "none", width: "fit-content" }}>
-                  <FileText size={15} strokeWidth={2} aria-hidden="true" />
-                  {t("cand.mesTitre")}
-                </Link>
-              )}
-
               <Link
                 href="/profile/ads"
                 style={{
@@ -506,6 +501,33 @@ function telSuisse(n: string | null): string | null {
 }
 
 /** Les informations de la demande de gestion, en lecture seule. */
+/** Ses candidatures : n'existe qu'après la première, en tête du profil. */
+function CarteCandidatures({ c }: { c: NonNullable<Donnees["candidatures"]> }) {
+  const t = useT();
+  return (
+    <Link href="/mes-candidatures" className="carte-espace carte-cand">
+      <span className="carte-cand-icone" aria-hidden="true"><FileText size={18} /></span>
+      <span style={{ minWidth: 0, flex: 1, display: "grid", gap: 3 }}>
+        <span style={{ fontSize: 15, fontWeight: 750, color: "var(--text)" }}>{t("cand.mesTitre")}</span>
+        <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
+          {t("profil.candTotal", { n: c.total })}{c.enCours > 0 ? ` · ${t("profil.candEnCours", { n: c.enCours })}` : ""}
+        </span>
+        {c.poste && (
+          <span style={{ fontSize: 13, color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {t("profil.candDerniere", { poste: c.poste, entreprise: c.entreprise })} · <strong style={{ color: "var(--text)", fontWeight: 650 }}>{t(`cand.etape_${c.etape}` as "cand.etape_recue")}</strong>
+          </span>
+        )}
+      </span>
+      <ChevronRight size={18} aria-hidden="true" style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+      <style>{`
+        .carte-cand { display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-decoration: none; min-height: 48px; }
+        .carte-cand:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--border)); }
+        .carte-cand-icone { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand); }
+      `}</style>
+    </Link>
+  );
+}
+
 function CartePro({ pro }: { pro: NonNullable<Donnees["pro"]> }) {
   const t = useT();
   const lignes = [

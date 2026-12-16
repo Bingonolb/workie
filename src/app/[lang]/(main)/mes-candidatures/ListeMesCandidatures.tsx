@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Check, Eye } from "lucide-react";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { retirerCandidature, type CandidatureCandidat } from "@/lib/actions/candidatures";
+import { oublier, oublierPersistant, CLE_PROFIL } from "@/lib/cacheSession";
 import { urlOffre } from "@/lib/urlOffre";
 
 const SIX_MOIS_MS = 183 * 24 * 3600 * 1000;
@@ -51,7 +52,7 @@ export function ListeMesCandidatures({ liste }: { liste: CandidatureCandidat[] }
   const retirer = (id: string) => demarrer(async () => {
     setErreur(null);
     const r = await retirerCandidature(id);
-    if (r.error) setErreur(r.error); else { setConfirmer(null); router.refresh(); }
+    if (r.error) setErreur(r.error); else { setConfirmer(null); oublier(CLE_PROFIL); oublierPersistant(CLE_PROFIL); router.refresh(); }
   });
 
   return (

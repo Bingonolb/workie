@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
+import { oublier, oublierPersistant, CLE_PROFIL } from "@/lib/cacheSession";
 import Link from "next/link";
 import { FileText, CheckCircle2, ShieldCheck, X, RotateCcw } from "lucide-react";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
@@ -81,7 +82,13 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
   // Une coupure réseau ou un envoi refusé avant le serveur ne doit jamais
   // remplacer la page : le candidat garderait tout ce qu'il a saisi.
   const [etat, envoyer, enCours] = useActionState<EtatPostuler, FormData>(async (avant, donnees) => {
-    try { return await postuler(avant, donnees); } catch { return { error: t("postuler.eReseau") }; }
+    try {
+      const r = await postuler(avant, donnees);
+      // La carte « Mes candidatures » du profil apparaît dès la première :
+      // le profil gardé en mémoire ne la connaît pas encore.
+      if (r.ok) { oublier(CLE_PROFIL); oublierPersistant(CLE_PROFIL); }
+      return r;
+    } catch { return { error: t("postuler.eReseau") }; }
   }, {});
   const [manque, setManque] = useState<string | null>(null);
   const [cv, setCv] = useState<File | null>(null);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { getUser, createClient } from "@/lib/supabase/server";
 import { getUserFavoriteIds } from "@/lib/actions/favorites";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -85,9 +86,28 @@ export async function GET() {
       if (c) pro = { entreprise: c.name, slug: c.slug, prenom: r?.prenom ?? null, nom: r?.nom ?? null, fonction: r?.fonction ?? null, email: r?.email_pro ?? null, telephone: r?.telephone ?? null };
     }
 
+    // Ses candidatures envoyées sur Workie : la carte du profil n'apparaît
+    // qu'après la première, jamais vide.
+    let candidatures: { total: number; enCours: number; poste: string; entreprise: string; etape: string } | null = null;
+    if (candidaturesOuvertes) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: cands } = await (admin.from("candidatures" as any) as any)
+        .select("etape, offre_titre, cree_le, companies(name)").eq("candidat_id", user.id).order("cree_le", { ascending: false }).limit(200);
+      const liste = (cands ?? []) as { etape: string; offre_titre: string | null; companies: { name: string } | null }[];
+      if (liste.length) {
+        const d = liste[0];
+        candidatures = {
+          total: liste.length,
+          enCours: liste.filter(c => c.etape !== "retenue" && c.etape !== "non_retenue").length,
+          poste: d.offre_titre ?? "", entreprise: d.companies?.name ?? "", etape: d.etape,
+        };
+      }
+    }
+
     return NextResponse.json({
       authentifie: true,
       pro,
+      candidatures,
       // Identité du destinataire. Le client refuse d'afficher une réponse
       // qui ne lui appartient pas — voir cacheSession.
       compte: user.id,
