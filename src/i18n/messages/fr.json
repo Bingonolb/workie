@@ -1625,7 +1625,8 @@
     "decouvrirTexte": "Ambiance, salaires et avis des employés : faites-vous une idée de l'employeur avant de postuler.",
     "suisse": "Suisse",
     "source": "Offre publiée par {nom} sur son site officiel.",
-    "lireComplete": "Lire l'offre complète sur le site de {nom}"
+    "lireComplete": "Lire l'offre complète sur le site de {nom}",
+    "lireCompleteCourt": "Lire l'offre complète"
   },
   "metiers": {
     "logistique": "Logistique",
@@ -1752,7 +1753,10 @@
     "cvManquant": "Joignez votre CV pour envoyer.",
     "eTailleTotale": "Le CV et la lettre ensemble dépassent 4 Mo. Enregistrez l'un des deux en PDF plus léger.",
     "eEmailCompte": "Confirmez d'abord l'adresse e-mail de votre compte Workie (lien reçu à l'inscription), puis postulez.",
-    "eReseau": "L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez : vos réponses sont gardées."
+    "eReseau": "L'envoi n'a pas abouti. Vérifiez votre connexion et réessayez : vos réponses sont gardées.",
+    "lettreRequise": "Lettre de motivation",
+    "lettreManquante": "Ajoutez votre lettre de motivation : {entreprise} la demande pour ce poste.",
+    "eLettre": "Cette entreprise demande une lettre de motivation. Ajoutez-la en PDF."
   },
   "cand": {
     "mesTitre": "Mes candidatures",
@@ -1808,7 +1812,12 @@
     "noteOk": "Note enregistrée.",
     "recuesErreur": "Les candidatures n'ont pas pu être chargées. Rechargez la page dans un instant.",
     "adminMasque": "Vue admin : les coordonnées, les messages, les notes et les documents restent réservés à l'entreprise.",
-    "eRefusNonParti": "L'étape est enregistrée, mais l'e-mail de réponse n'a pas pu partir. Réessayez dans un instant, ou répondez au candidat par e-mail."
+    "eRefusNonParti": "L'étape est enregistrée, mais l'e-mail de réponse n'a pas pu partir. Réessayez dans un instant, ou répondez au candidat par e-mail.",
+    "lettreTitre": "Lettre de motivation",
+    "lettreFacultative": "Facultative",
+    "lettreObligatoire": "Obligatoire",
+    "lettreAide": "S'applique aux prochaines candidatures, pour toutes vos offres.",
+    "lettreErreur": "Le réglage n'a pas pu être enregistré. Réessayez."
   },
   "niveau": {
     "titre": "Votre formule",

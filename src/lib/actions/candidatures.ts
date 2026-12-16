@@ -11,7 +11,7 @@ import { ipVisiteur, limiteDepassee } from "@/lib/compteEntreprise";
 import { createHash } from "node:crypto";
 import { langueRequete, tRequete } from "@/i18n/requete";
 import { sendCandidatureRecue, sendCandidatureAlerte, sendCandidatureNonRetenue } from "@/lib/email";
-import { entrepriseRecoit, accesDepuis } from "@/lib/candidatures";
+import { entrepriseRecoit, accesDepuis, lettreRequise } from "@/lib/candidatures";
 import { gestionnairesDe } from "@/lib/gestionnaires";
 import { ETAPES, type Etape } from "@/lib/etapesCandidature";
 import { lirePdf, MAX_ENVOI, type ErreurPdf } from "@/lib/pdfCandidature";
@@ -106,6 +106,7 @@ export async function postuler(_avant: EtatPostuler, form: FormData): Promise<Et
     if ((cv && "taille" in cv ? cv.taille : 0) + (lettre && "taille" in lettre ? lettre.taille : 0) > MAX_ENVOI) return { error: t("postuler.eTailleTotale") };
     const reprendre = !cv && form.get("reprendre") === "1";
     if (!cv && !reprendre) return { error: t("postuler.eCv") };
+    if (!lettre && await lettreRequise(offre.companyId)) return { error: t("postuler.eLettre") };
 
 
     const { data: deja } = await table("candidatures").select("id").eq("offre_id", offre.id).eq("candidat_id", user.id).maybeSingle();
@@ -265,6 +266,15 @@ export async function candidaturesRecues(): Promise<CandidatureEntreprise[] | nu
 }
 
 /** L'entreprise écrit une note privée sur un dossier. La vue admin lit, n'écrit pas. */
+/** L'entreprise décide si la lettre de motivation est obligatoire. */
+export async function reglerLettre(requise: boolean): Promise<{ error?: string }> {
+  const t = await tRequete();
+  const fiche = await ficheGeree();
+  if (!fiche || fiche.vueAdmin) return { error: t("cand.lettreErreur") };
+  const { data, error } = await table("candidatures_ouvertes").update({ lettre_requise: requise === true }).eq("company_id", fiche.id).select("company_id");
+  return error || !data?.length ? { error: t("cand.lettreErreur") } : {};
+}
+
 export async function enregistrerNote(id: string, note: string): Promise<{ error?: string }> {
   const t = await tRequete();
   if (!UUID.test(id)) return { error: t("postuler.eGenerique") };

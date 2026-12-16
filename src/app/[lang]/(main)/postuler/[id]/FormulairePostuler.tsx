@@ -71,8 +71,8 @@ function ChampPdf({ nom, titre, choisir, aide, requis, fichier, setFichier, erre
   );
 }
 
-export function FormulairePostuler({ offre, entreprise, retour, initial, reprise }: {
-  offre: string; entreprise: string; retour: string;
+export function FormulairePostuler({ offre, entreprise, retour, initial, reprise, lettreObligatoire = false }: {
+  offre: string; entreprise: string; retour: string; lettreObligatoire?: boolean;
   initial: { prenom: string; nom: string; email: string };
   reprise: Reprise;
 }) {
@@ -124,6 +124,7 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
       e.preventDefault();
       setManque(null);
       if (!pret) { setManque(t("postuler.cvManquant")); return; }
+      if (lettreObligatoire && !lettre) { setManque(t("postuler.lettreManquante", { entreprise })); return; }
       if ((reprendre ? 0 : cv?.size ?? 0) + (lettre?.size ?? 0) > MAX) { setManque(t("postuler.eTailleTotale")); return; }
       const donnees = new FormData(e.currentTarget);
       if (reprendre) { donnees.delete("cv"); donnees.set("reprendre", "1"); }
@@ -139,7 +140,7 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
         </label>
       </div>
       <div className="fp-deux">
-        <label className="fp-champ"><span>{t("postuler.email")}</span>
+        <label className="fp-champ"><span>{t("postuler.email", { entreprise })}</span>
           <input name="email" type="email" required maxLength={254} defaultValue={initial.email} autoComplete="email" />
           <small className="fp-aide">{t("postuler.emailAide")}</small>
         </label>
@@ -168,7 +169,7 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
         </>
       )}
 
-      <ChampPdf nom="lettre" titre={t("postuler.lettre")} choisir={t("postuler.lettreChoisir")} aide={t("postuler.lettreAide")} requis={false}
+      <ChampPdf nom="lettre" titre={t(lettreObligatoire ? "postuler.lettreRequise" : "postuler.lettre")} choisir={t("postuler.lettreChoisir")} aide={t("postuler.lettreAide")} requis={lettreObligatoire}
         fichier={lettre} setFichier={setLettre} erreur={erreurLettre} setErreur={setErreurLettre} auChoix={masquer} />
 
       <label className="fp-champ">

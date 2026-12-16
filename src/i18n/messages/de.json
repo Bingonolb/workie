@@ -1625,7 +1625,8 @@
     "decouvrirTexte": "Arbeitsklima, Löhne und Bewertungen von Mitarbeitenden: Machen Sie sich ein Bild vom Arbeitgeber, bevor Sie sich bewerben.",
     "suisse": "Schweiz",
     "source": "Stelle von {nom} auf der offiziellen Website veröffentlicht.",
-    "lireComplete": "Vollständiges Inserat auf der Website von {nom} lesen"
+    "lireComplete": "Vollständiges Inserat auf der Website von {nom} lesen",
+    "lireCompleteCourt": "Vollständige Stelle lesen"
   },
   "metiers": {
     "logistique": "Logistik",
@@ -1752,7 +1753,10 @@
     "cvManquant": "Fügen Sie Ihren Lebenslauf bei, um zu senden.",
     "eTailleTotale": "Lebenslauf und Schreiben sind zusammen grösser als 4 MB. Speichern Sie eines davon als kleineres PDF.",
     "eEmailCompte": "Bestätigen Sie zuerst die E-Mail-Adresse Ihres Workie-Kontos (Link bei der Registrierung), dann bewerben Sie sich.",
-    "eReseau": "Der Versand hat nicht geklappt. Prüfen Sie Ihre Verbindung und versuchen Sie es nochmals: Ihre Angaben bleiben erhalten."
+    "eReseau": "Der Versand hat nicht geklappt. Prüfen Sie Ihre Verbindung und versuchen Sie es nochmals: Ihre Angaben bleiben erhalten.",
+    "lettreRequise": "Motivationsschreiben",
+    "lettreManquante": "Fügen Sie Ihr Motivationsschreiben bei: {entreprise} verlangt es für diese Stelle.",
+    "eLettre": "Dieses Unternehmen verlangt ein Motivationsschreiben. Fügen Sie es als PDF bei."
   },
   "cand": {
     "mesTitre": "Meine Bewerbungen",
@@ -1808,7 +1812,12 @@
     "noteOk": "Notiz gespeichert.",
     "recuesErreur": "Die Bewerbungen konnten nicht geladen werden. Laden Sie die Seite gleich nochmals.",
     "adminMasque": "Admin-Ansicht: Kontaktangaben, Nachrichten, Notizen und Unterlagen bleiben dem Unternehmen vorbehalten.",
-    "eRefusNonParti": "Der Schritt ist gespeichert, aber die Antwort-E-Mail konnte nicht versendet werden. Versuchen Sie es gleich nochmals oder antworten Sie der Person per E-Mail."
+    "eRefusNonParti": "Der Schritt ist gespeichert, aber die Antwort-E-Mail konnte nicht versendet werden. Versuchen Sie es gleich nochmals oder antworten Sie der Person per E-Mail.",
+    "lettreTitre": "Motivationsschreiben",
+    "lettreFacultative": "Freiwillig",
+    "lettreObligatoire": "Obligatorisch",
+    "lettreAide": "Gilt für die nächsten Bewerbungen, für alle Ihre Stellen.",
+    "lettreErreur": "Die Einstellung konnte nicht gespeichert werden. Versuchen Sie es erneut."
   },
   "niveau": {
     "titre": "Ihr Abonnement",

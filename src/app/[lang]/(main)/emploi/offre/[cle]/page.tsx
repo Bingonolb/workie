@@ -165,8 +165,8 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
           </Link>
           <p style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center", margin: "8px 0 0" }}>{t("postuler.boutonTexte", { nom })}</p>
           {o.source && lien && (
-            <a href={lien} target="_blank" rel="noopener nofollow" className="btn btn-clair btn-bloc" style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48 }}>
-              {t("pageOffre.lireComplete", { nom })} <ExternalLink size={15} aria-hidden="true" />
+            <a href={lien} target="_blank" rel="noopener nofollow" style={{ marginTop: 6, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, fontSize: 14, fontWeight: 600, color: "var(--text-muted)", textDecoration: "none" }}>
+              {t("pageOffre.lireCompleteCourt")} <ExternalLink size={15} aria-hidden="true" />
             </a>
           )}
         </div>

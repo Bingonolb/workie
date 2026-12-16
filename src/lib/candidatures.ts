@@ -15,6 +15,14 @@ export const entrepriseRecoit = cache(async (companyId: string | null | undefine
   return !!data;
 });
 
+/** Vrai si l'entreprise exige une lettre de motivation (son choix, dans sa boîte). */
+export const lettreRequise = cache(async (companyId: string | null | undefined): Promise<boolean> => {
+  if (!candidaturesOuvertes || !companyId) return false;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("lettre_requise").eq("company_id", companyId).maybeSingle();
+  return !!(data as { lettre_requise?: boolean } | null)?.lettre_requise;
+});
+
 /**
  * Vrai si l'onglet Candidatures doit s'afficher : la fiche reçoit, ou elle
  * garde des candidatures reçues avant la fin du pilote. Fermer la réception
@@ -31,8 +39,8 @@ export const boiteVisible = cache(async (companyId: string | null | undefined): 
 /** Le nombre de candidatures pas encore ouvertes, pour la pastille de l'onglet. */
 export const nouvellesCandidatures = cache(async (companyId: string | null | undefined): Promise<number> => {
   if (!candidaturesOuvertes || !companyId) return 0;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const depuis = await accesDepuis(companyId);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { count } = await (createAdminClient().from("candidatures" as any) as any).select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("etape", "recue").gte("cree_le", depuis ?? "1970-01-01");
   return count ?? 0;
 });

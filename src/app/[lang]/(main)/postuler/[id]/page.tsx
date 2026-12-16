@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/supabase/server";
-import { entrepriseRecoit } from "@/lib/candidatures";
+import { entrepriseRecoit, lettreRequise } from "@/lib/candidatures";
 import { candidaturesOuvertes } from "@/lib/ouverture";
 import { urlOffre } from "@/lib/urlOffre";
 import { meta } from "@/i18n/meta";
@@ -46,9 +46,10 @@ export default async function PagePostuler({ params }: { params: Promise<{ id: s
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: deja } = await (admin.from("candidatures" as any) as any).select("id").eq("offre_id", id).eq("candidat_id", user.id).maybeSingle();
-  const [{ data: profil }, reprise] = await Promise.all([
+  const [{ data: profil }, reprise, lettreObligatoire] = await Promise.all([
     admin.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle(),
     reprisePossible(),
+    lettreRequise(o.company_id),
   ]);
   const [prenom, ...reste] = String(profil?.full_name ?? "").trim().split(/\s+/);
 
@@ -77,6 +78,7 @@ export default async function PagePostuler({ params }: { params: Promise<{ id: s
           offre={o.id} entreprise={entreprise} retour={retour}
           initial={{ prenom: prenom ?? "", nom: reste.join(" "), email: profil?.email ?? user.email ?? "" }}
           reprise={reprise}
+          lettreObligatoire={lettreObligatoire}
         />
       )}
       <style>{`.carte-postuler { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }`}</style>
