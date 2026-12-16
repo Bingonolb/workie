@@ -40,7 +40,7 @@ function CguFr() {
 
       <Section title="1. Présentation de Workie">
         <p>Workie est un catalogue en ligne des entreprises suisses : ce qu&apos;elles font, où elles se trouvent, dans quelle langue on y travaille, et leurs offres d&apos;emploi. Workie est exploité depuis la Suisse.</p>
-        <p>Workie ne publie aucun avis, aucune note et aucun salaire. Les candidatures se font directement chez l&apos;employeur, sur son propre site.</p>
+        <p>Workie ne publie aucun avis, aucune note et aucun salaire. {candidaturesOuvertes ? "Les candidatures se font chez l'employeur, sur son site, ou sur Workie lorsque l'entreprise reçoit ses candidatures par Workie (formule Pro Max)." : "Les candidatures se font directement chez l'employeur, sur son propre site."}</p>
         <p>En accédant à la plateforme ou en créant un compte, vous acceptez les présentes CGU dans leur intégralité.</p>
       </Section>
 
@@ -121,7 +121,7 @@ function CguDe() {
 
       <Section title="1. Was ist Workie">
         <p>Workie ist ein Online-Verzeichnis der Schweizer Unternehmen: was sie tun, wo sie sind, in welcher Sprache dort gearbeitet wird, und ihre Stellenangebote. Workie wird aus der Schweiz betrieben.</p>
-        <p>Workie veröffentlicht keine Bewertungen, keine Noten und keine Löhne. Bewerbungen erfolgen direkt beim Arbeitgeber, auf dessen eigener Website.</p>
+        <p>Workie veröffentlicht keine Bewertungen, keine Noten und keine Löhne. {candidaturesOuvertes ? "Bewerbungen erfolgen beim Arbeitgeber auf dessen Website oder über Workie, wenn das Unternehmen Bewerbungen über Workie empfängt (Pro Max)." : "Bewerbungen erfolgen direkt beim Arbeitgeber, auf dessen eigener Website."}</p>
         <p>Mit dem Zugriff auf die Plattform oder der Erstellung eines Kontos akzeptieren Sie diese Nutzungsbedingungen vollständig.</p>
       </Section>
 

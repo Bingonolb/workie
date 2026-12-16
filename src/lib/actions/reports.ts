@@ -1,5 +1,6 @@
 "use server";
 
+import { effacerDocumentsDe } from "@/lib/candidatures";
 import { revalidateTag } from "next/cache";
 import { createClient, getNiveauAal } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -201,6 +202,7 @@ export async function deleteReportedContent(
     const { error } = await admin.from("companies").update({ is_verified: false }).eq("id", targetId);
     if (error) return { error: error.message };
   } else if (targetType === "profile") {
+    await effacerDocumentsDe(targetId);
     const { error } = await admin.auth.admin.deleteUser(targetId);
     if (error) return { error: error.message };
   } else {

@@ -18,7 +18,7 @@ export default async function PageCandidatures() {
         <h2 style={{ fontSize: 20, fontWeight: 800, margin: "0 0 4px" }}>{t("cand.recuesTitre")}</h2>
         <p style={{ fontSize: 13.5, color: "var(--text-muted)", margin: 0, lineHeight: 1.55, maxWidth: "68ch" }}>{t("cand.recuesTexte")}</p>
       </div>
-      <BoiteCandidatures liste={liste ?? []} lectureSeule={!!fiche.vueAdmin} />
+      <BoiteCandidatures liste={liste} lectureSeule={!!fiche.vueAdmin} />
       <p style={{ fontSize: 12.5, color: "var(--text-muted)", margin: 0 }}>{t("cand.conservation")}</p>
     </section>
   );

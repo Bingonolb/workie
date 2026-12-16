@@ -42,7 +42,7 @@ export function ListeMesCandidatures({ liste }: { liste: CandidatureCandidat[] }
     return (
       <div className="mc-carte" style={{ textAlign: "center", padding: 32 }}>
         <p style={{ color: "var(--text-muted)", margin: "0 0 14px" }}>{t("cand.vide")}</p>
-        <Link href="/explore" className="btn btn-encre">{t("cand.videLien")}</Link>
+        <Link href="/emploi" className="btn btn-encre">{t("cand.videLien")}</Link>
         <style>{STYLES}</style>
       </div>
     );
@@ -85,8 +85,8 @@ export function ListeMesCandidatures({ liste }: { liste: CandidatureCandidat[] }
             <div className="mc-confirmer" role="alert">
               <span>{t("cand.retirerConfirmer")}</span>
               <span style={{ display: "flex", gap: 8 }}>
-                <button type="button" className="btn btn-encre btn-sm" disabled={enCours} onClick={() => retirer(c.id)}>{t("cand.oui")}</button>
-                <button type="button" className="btn btn-fantome btn-sm" onClick={() => setConfirmer(null)}>{t("cand.non")}</button>
+                <button type="button" className="btn btn-encre" disabled={enCours} onClick={() => retirer(c.id)}>{t("cand.oui")}</button>
+                <button type="button" className="btn btn-fantome" onClick={() => setConfirmer(null)}>{t("cand.non")}</button>
               </span>
             </div>
           ) : (

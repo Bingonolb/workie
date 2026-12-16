@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { OffreAffichee } from "@/lib/offresTypes";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 
 /**
  * Une offre telle qu'elle s'affiche (carte d'Explorer, favoris, aperçu) : une
@@ -37,5 +38,19 @@ export async function offresParIds(ids: string[]): Promise<OffreAffichee[]> {
   // enregistrées : la fiche a disparu de Workie, ses offres avec.
   const { data } = await createAdminClient().from("job_offers").select(COLONNES_OFFRE).in("id", ids).eq("companies.masquee" as never, false as never);
   const rang = new Map(ids.map((id, i) => [id, i]));
-  return (data ?? []).map(versOffreAffichee).sort((a, b) => (rang.get(a.id) ?? 0) - (rang.get(b.id) ?? 0));
+  return marquerPilotes((data ?? []).map(versOffreAffichee).sort((a, b) => (rang.get(a.id) ?? 0) - (rang.get(b.id) ?? 0)));
+}
+
+/**
+ * Les offres des entreprises qui reçoivent sur Workie (Pro Max) : leur bouton
+ * mène au formulaire Workie. Partout où une offre s'affiche (Explorer,
+ * favoris, offres gardées), sans quoi la candidature contournerait Workie.
+ */
+export async function marquerPilotes<T extends { entreprise: { id: string } }>(offres: T[]): Promise<(T & { surWorkie?: boolean })[]> {
+  if (!candidaturesOuvertes || offres.length === 0) return offres;
+  const ids = [...new Set(offres.map(o => o.entreprise.id))];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("company_id").in("company_id", ids);
+  const pilotes = new Set(((data ?? []) as { company_id: string }[]).map(p => p.company_id));
+  return pilotes.size === 0 ? offres : offres.map(o => (pilotes.has(o.entreprise.id) ? { ...o, surWorkie: true } : o));
 }

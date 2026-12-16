@@ -52,6 +52,7 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
   let sub = await stripe.subscriptions.retrieve(subId) as any;
   // Une vieille session payée ne rouvre jamais un abonnement résilié ou impayé :
   // c'est l'abonnement qui doit être vivant, pas seulement le paiement passé.
+  // Une activation exige un abonnement payé : un impayé ne (ré)ouvre jamais une fiche.
   if (sub.status !== "active" && sub.status !== "trialing") return null;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,7 +67,12 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
   if (rev.statut === "active") {
     const id = (rev.company_id as string | null) ?? companyId;
     const { data: c } = id ? await supabase.from("companies").select("stripe_subscription_id").eq("id", id).maybeSingle() : { data: null };
-    if ((c as { stripe_subscription_id?: string | null } | null)?.stripe_subscription_id === sub.id) return id;
+    if ((c as { stripe_subscription_id?: string | null } | null)?.stripe_subscription_id === sub.id) {
+      // Rejoué : si la réception n'avait pas pu s'ouvrir au premier passage,
+      // elle s'ouvre maintenant (idempotent).
+      if (id && estProMax(sub)) await ouvrirProMax(id, sub.id, { sansEmail: true });
+      return id;
+    }
     // Un second paiement pour une demande déjà active.
     return echecApresPaiement(stripe, sub, revId, "demande déjà active", rev.email_pro);
   }
@@ -115,14 +121,14 @@ export async function activerAbonnementDepuisSession(stripe: Stripe, session: St
 
   await supabase.from("profiles").update({ claimed_company_id: companyId }).eq("id", userId);
   // Pro Max : la réception des candidatures s'ouvre avec le paiement.
-  if (estProMax(sub)) await ouvrirProMax(companyId, sub.id);
+  if (estProMax(sub)) await ouvrirProMax(companyId, sub.id, { sansEmail: true });
   // Le passage à « active » ne réussit qu'une fois : il décide de l'e-mail.
   const { data: passee } = await revs.update({ statut: "active", activee_le: new Date().toISOString() })
     .eq("id", revId).eq("statut", "verifiee").select("id");
   if (passee?.length) {
     const { data: c } = await supabase.from("companies").select("name, slug").eq("id", companyId).maybeSingle();
     const fiche = creation && c?.slug ? { slug: c.slug } : undefined;
-    await sendAbonnementActif(rev.email_pro, rev.prenom, c?.name ?? "Workie", rev.langue, fiche);
+    await sendAbonnementActif(rev.email_pro, rev.prenom, c?.name ?? "Workie", rev.langue, fiche, estProMax(sub));
   }
   return companyId;
 }

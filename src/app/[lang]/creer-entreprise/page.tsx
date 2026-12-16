@@ -10,12 +10,13 @@ import { creationOuverte } from "@/lib/ouverture";
 import { NavbarClient } from "@/components/NavbarClient";
 import { CANTONS_SAISIE, SECTORS } from "@/lib/types";
 import { ParcoursCreation } from "./ParcoursCreation";
+import { IntroCreation } from "./IntroCreation";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = () => meta({ titre: "creation.metaTitre", indexer: false });
 
-export default async function PageCreerEntreprise({ searchParams }: { searchParams: Promise<{ demande?: string }> }) {
-  const { demande } = await searchParams;
+export default async function PageCreerEntreprise({ searchParams }: { searchParams: Promise<{ demande?: string; formulaire?: string }> }) {
+  const { demande, formulaire } = await searchParams;
   if (!creationOuverte) notFound();
   const [user, secteurs, etat, t, langue] = await Promise.all([getUser(), getSecteursEnLigne(), etatCreation(demande), tServeur(), langueDeLaPage()]);
   // Les noms complets de saisie (« Saint-Gall », « Bâle-Campagne »), pas les
@@ -32,7 +33,11 @@ export default async function PageCreerEntreprise({ searchParams }: { searchPara
           {t("creation.retour")}
         </Link>
         <p style={{ marginTop: 18, fontSize: 10.5, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--brand)" }}>Workie Business</p>
-        <ParcoursCreation connecte={!!user} etatInitial={etat} secteurs={[...SECTORS]} enLigne={secteurs} cantons={cantons} />
+        {/* Une première visite commence par l'introduction ; une demande en
+            cours (code, attente, paiement) reprend directement son étape. */}
+        {etat.etape === "formulaire" && !demande && formulaire !== "1"
+          ? <IntroCreation />
+          : <ParcoursCreation connecte={!!user} etatInitial={etat} secteurs={[...SECTORS]} enLigne={secteurs} cantons={cantons} />}
       </main>
     </div>
   );

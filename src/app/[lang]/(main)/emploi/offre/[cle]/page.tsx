@@ -122,7 +122,7 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
     ...(typeEmploi(o.contract_type, o.taux_max).length ? { employmentType: typeEmploi(o.contract_type, o.taux_max) } : {}),
     hiringOrganization: { "@type": "Organization", name: nom, url: adresse(fiche, langue) },
     jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", ...(lieu ? { addressLocality: lieu } : {}), ...(o.entreprise.canton && o.entreprise.canton !== "CH" ? { addressRegion: o.entreprise.canton } : {}), addressCountry: "CH" } },
-    directApply: false,
+    directApply: surWorkie,
     url: adresse(chemin, langue),
   };
 
@@ -160,15 +160,20 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
 
       {surWorkie && (
         <div style={{ marginTop: 24 }}>
-          <Link href={`/postuler/${o.id}`} className="btn-marque btn-lg btn-bloc" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Link href={`/postuler/${o.id}`} className="btn btn-marque btn-lg btn-bloc" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
             {t("postuler.bouton")}
           </Link>
           <p style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center", margin: "8px 0 0" }}>{t("postuler.boutonTexte", { nom })}</p>
+          {o.source && lien && (
+            <a href={lien} target="_blank" rel="noopener nofollow" className="btn btn-clair btn-bloc" style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48 }}>
+              {t("pageOffre.lireComplete", { nom })} <ExternalLink size={15} aria-hidden="true" />
+            </a>
+          )}
         </div>
       )}
 
       {lien && !surWorkie && (
-        <a href={lien} target="_blank" rel="noopener nofollow" className="btn-encre btn-lg btn-bloc" style={{ marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+        <a href={lien} target="_blank" rel="noopener nofollow" className="btn btn-encre btn-lg btn-bloc" style={{ marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
           {t("pageOffre.postuler", { nom })} <ExternalLink size={16} aria-hidden="true" />
         </a>
       )}

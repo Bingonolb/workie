@@ -4,6 +4,7 @@ import { getUser } from "@/lib/supabase/server";
 import { ficheGeree } from "@/lib/actions/espaceEntreprise";
 import { limiteDepassee } from "@/lib/compteEntreprise";
 import { estPdf } from "@/lib/pdfCandidature";
+import { accesDepuis } from "@/lib/candidatures";
 
 /*
  * Le seul chemin par lequel un CV ou une lettre de motivation sort du stockage.
@@ -51,15 +52,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const table = (nom: string) => createAdminClient().from(nom as any) as any;
   const { data: c } = await table("candidatures")
-    .select("id, candidat_id, company_id, etape, lu_le, cv_chemin, cv_nom, lettre_chemin, lettre_nom").eq("id", id).maybeSingle();
+    .select("id, candidat_id, company_id, etape, lu_le, cree_le, cv_chemin, cv_nom, lettre_chemin, lettre_nom").eq("id", id).maybeSingle();
   // Même réponse qu'il n'existe pas ou qu'il ne soit pas à vous : rien ne s'énumère.
   if (!c) return refus(404);
 
-  let qualite: "candidat" | "entreprise" | "admin" | null = null;
+  let qualite: "candidat" | "entreprise" | null = null;
   if (c.candidat_id === user.id) qualite = "candidat";
   else {
     const fiche = await ficheGeree();
-    if (fiche && fiche.id === c.company_id) qualite = fiche.vueAdmin ? "admin" : "entreprise";
+    // L'équipe actuelle seulement, et jamais l'administration : les documents
+    // d'un candidat sont lus par lui et par l'entreprise à qui il les a
+    // envoyés, et par personne d'autre.
+    if (fiche && !fiche.vueAdmin && fiche.id === c.company_id) {
+      const depuis = await accesDepuis(c.company_id);
+      if (!depuis || new Date(c.cree_le).getTime() >= new Date(depuis).getTime()) qualite = "entreprise";
+    }
   }
   if (!qualite) return refus(404);
 

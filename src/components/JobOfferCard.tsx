@@ -288,9 +288,19 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
             {/* CTA : collé en bas de la fenêtre, toujours à portée du pouce. */}
             <div className="job-cta" style={{ position: "sticky", bottom: -28, margin: "0 -28px -28px", padding: "14px 28px calc(20px + env(safe-area-inset-bottom))", background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
             {job.surWorkie ? (
-              <Link href={`/postuler/${job.id}`} onClick={auClicPostuler} className="btn btn-marque btn-lg btn-bloc" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <>
+              {/* Ouvrir le formulaire n'est pas un départ vers le site de
+                  l'entreprise : rien n'est compté dans ses clics. */}
+              <Link href={`/postuler/${job.id}`} className="btn btn-marque btn-lg btn-bloc" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {t("postuler.bouton")}
               </Link>
+              {/* Offre reprise du site : Workie n'en montre qu'un résumé. */}
+              {job.source && job.apply_url && /^https?:\/\//.test(job.apply_url) && (
+                <a href={job.apply_url} target="_blank" rel="noopener noreferrer" onClick={auClicPostuler} className="btn btn-clair btn-bloc" style={{ marginTop: 8, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 48 }}>
+                  {t("pageOffre.lireComplete", { nom: companyName })} <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              )}
+              </>
             ) : job.apply_url ? (
               <a
                 href={job.apply_url}

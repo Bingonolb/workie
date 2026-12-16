@@ -6,7 +6,7 @@ import { useT } from "@/i18n/FournisseurLangue";
 import type { CleMessage } from "@/i18n/traduire";
 import { ABONNEMENT, PRO_MAX, prixChf, type Formule } from "@/lib/tarifs";
 import { candidaturesOuvertes } from "@/lib/ouverture";
-import { CLE_NIVEAU } from "@/components/abonnement/ChoixNiveau";
+import { retenirNiveau } from "@/components/abonnement/ChoixNiveau";
 
 /**
  * Les trois formules, présentées comme les grands services en ligne (Slack,
@@ -63,7 +63,7 @@ export function Formules() {
   const parMois = annuel ? Math.floor((ABONNEMENT.annuel.chf / 12) * 100) / 100 : ABONNEMENT.mensuel.chf;
   const parMoisMax = annuel ? Math.floor((PRO_MAX.annuel.chf / 12) * 100) / 100 : PRO_MAX.mensuel.chf;
   // Le niveau choisi ici est repris, coché, à l'étape du paiement.
-  const retenir = (n: "pro" | "pro_max") => { try { localStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ } };
+  const retenir = (n: "pro" | "pro_max") => retenirNiveau(n);
 
   const cartes: { id: Niveau; nom: string; accroche: string; prix: React.ReactNode; detail: string; points: CleMessage[]; avant?: string; action: React.ReactNode; vedette?: boolean; bientot?: boolean }[] = [
     {
@@ -98,7 +98,7 @@ export function Formules() {
       <style>{`
         .fo { max-width: 1120px; margin: 0 auto; }
         .fo-bascule { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); gap: 2px; }
-        .fo-bascule button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 650; padding: 9px 18px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+        .fo-bascule button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 650; padding: 9px 18px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
         .fo-bascule button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
         .fo-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 34px; align-items: stretch; }
         .fo-carte { position: relative; display: flex; flex-direction: column; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 28px 26px 26px; }

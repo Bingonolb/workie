@@ -5,24 +5,41 @@ import { useT } from "@/i18n/FournisseurLangue";
 import { candidaturesOuvertes } from "@/lib/ouverture";
 import { tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
 
-/** Clé (stockage local) posée par la page des tarifs quand on y choisit Pro Max. */
+/** Clé (stockage local) : la formule choisie sur la page des tarifs ou dans le formulaire. */
 export const CLE_NIVEAU = "workie_niveau";
+/** Un choix garde sa valeur 14 jours (le temps que la demande soit acceptée), pas plus. */
+const DUREE = 14 * 24 * 3600 * 1000;
+
+export function retenirNiveau(n: Niveau) {
+  try { localStorage.setItem(CLE_NIVEAU, JSON.stringify({ n, le: Date.now() })); } catch { /* navigation privée */ }
+}
+/** Effacé une fois le paiement lancé : un autre parcours, plus tard, repart de Pro. */
+export function oublierNiveau() {
+  try { localStorage.removeItem(CLE_NIVEAU); } catch { /* navigation privée */ }
+}
+function niveauRetenu(): Niveau | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE_NIVEAU) ?? "null") as { n?: string; le?: number } | null;
+    return v?.n === "pro_max" && typeof v.le === "number" && Date.now() - v.le < DUREE ? "pro_max" : null;
+  } catch { return null; }
+}
 
 /**
- * Pro ou Pro Max, au moment du paiement. Invisible là où les candidatures ne
- * sont pas ouvertes : Pro est alors la seule formule en vente.
+ * Pro ou Pro Max. Invisible là où les candidatures ne sont pas ouvertes : Pro
+ * est alors la seule formule en vente. Les prix s'affichent toujours au mois :
+ * la facturation (mois ou année) se choisit à côté, avec son total.
  */
-export function ChoixNiveau({ niveau, setNiveau, formule }: { niveau: Niveau; setNiveau: (n: Niveau) => void; formule: Formule }) {
+export function ChoixNiveau({ niveau, setNiveau, formule = "mensuel" }: { niveau: Niveau; setNiveau: (n: Niveau) => void; formule?: Formule }) {
   const t = useT();
   // Pro Max choisi sur la page des tarifs : il est déjà coché ici.
   useEffect(() => {
     if (!candidaturesOuvertes) return;
-    try { if (localStorage.getItem(CLE_NIVEAU) === "pro_max") setNiveau("pro_max"); } catch { /* navigation privée */ }
+    if (niveauRetenu() === "pro_max") setNiveau("pro_max");
   }, [setNiveau]);
   if (!candidaturesOuvertes) return null;
   const choisir = (n: Niveau) => {
     setNiveau(n);
-    try { localStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ }
+    retenirNiveau(n);
   };
   const ligne = (n: Niveau) => t(formule === "annuel" ? "niveau.prixAn" : "niveau.prixMois", { prix: prixChf(tarif(n, formule).chf) });
   return (

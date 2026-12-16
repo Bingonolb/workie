@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { randomBytes } from "node:crypto";
+import { deflateSync } from "node:zlib";
 import { lirePdf } from "@/lib/pdfCandidature";
 
 /*
@@ -34,13 +35,34 @@ describe("PDF de candidature", () => {
     expect(await lirePdf(fichier(pdf("x", "/OpenAction << /S /Launch /F (cmd.exe) >> ")))).toEqual({ erreur: "actif" });
   });
 
+  it("refuse les contournements par commentaire et par faux flux", async () => {
+    // Un commentaire qui imite un flux : le lecteur PDF voit l'action.
+    expect(await lirePdf(fichier(pdf("x").replace("trailer", "%stream\n5 0 obj<</OpenAction<</S/JavaScript/JS(app.alert(1))>>>>endobj\n%endstream\ntrailer")))).toEqual({ erreur: "actif" });
+    // Un commentaire qui coupe la marque en deux.
+    expect(await lirePdf(fichier(pdf("x", "/OpenAction << /S%x\n/JavaScript /JS 9 0 R >> ")))).toEqual({ erreur: "actif" });
+    // Actions automatiques, ouverture d'un autre fichier, signal envoyé à l'ouverture.
+    expect(await lirePdf(fichier(pdf("x", "/AA << /O 9 0 R >> ")))).toEqual({ erreur: "actif" });
+    expect(await lirePdf(fichier(pdf("x", "/OpenAction << /S /GoToR /F (x.pdf) >> ")))).toEqual({ erreur: "actif" });
+    expect(await lirePdf(fichier(pdf("x", "/OpenAction << /S /URI /URI (https://exemple.test/vu) >> ")))).toEqual({ erreur: "actif" });
+  });
+
+  it("lit les flux d'objets compressés", async () => {
+    const objStm = (contenu: string) => {
+      const z = deflateSync(Buffer.from(contenu, "latin1"));
+      return `\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${z.length} >>\nstream\n${z.toString("latin1")}\nendstream`;
+    };
+    const avec = (contenu: string) => pdf("x").replace("trailer", `5 0 obj${objStm(contenu)}\nendobj\ntrailer`);
+    expect(await lirePdf(fichier(avec("6 0 << /S /JavaScript /JS (app.alert(1)) >>")))).toEqual({ erreur: "actif" });
+    expect(await lirePdf(fichier(avec("6 0 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")))).toMatchObject({ nom: "cv.pdf" });
+  });
+
   it("refuse un fichier à la fois PDF et page web", async () => {
     expect(await lirePdf(fichier(pdf("x").replace("%PDF-1.4\n", "%PDF-1.4\n%<html><script>alert(1)</script>\n")))).toEqual({ erreur: "actif" });
   });
 
-  it("refuse ce qui n'est pas un PDF, et au-delà de 5 Mo", async () => {
+  it("refuse ce qui n'est pas un PDF, et au-delà de 4 Mo", async () => {
     expect(await lirePdf(fichier("Ceci n'est pas un PDF."))).toEqual({ erreur: "format" });
-    expect(await lirePdf(fichier(Buffer.concat([Buffer.from(pdf("x")), Buffer.alloc(5 * 1024 * 1024)])))).toEqual({ erreur: "taille" });
+    expect(await lirePdf(fichier(Buffer.concat([Buffer.from(pdf("x")), Buffer.alloc(4 * 1024 * 1024)])))).toEqual({ erreur: "taille" });
   });
 
   it("ne refuse jamais un CV dont les flux contiennent des octets quelconques", async () => {

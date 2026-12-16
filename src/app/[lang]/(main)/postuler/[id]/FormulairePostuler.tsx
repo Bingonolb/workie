@@ -6,7 +6,8 @@ import { FileText, CheckCircle2, ShieldCheck, X, RotateCcw } from "lucide-react"
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { postuler, type EtatPostuler } from "@/lib/actions/candidatures";
 
-const MAX = 5 * 1024 * 1024;
+// Mêmes limites que le serveur : 4 Mo par document, 4 Mo les deux ensemble.
+const MAX = 4 * 1024 * 1024;
 
 type Reprise = { cvNom: string; le: string; telephone: string | null } | null;
 
@@ -34,7 +35,9 @@ function ChampPdf({ nom, titre, choisir, aide, requis, fichier, setFichier, erre
     setErreur(null);
     auChoix();
     if (!f) { vider(); return; }
-    if ((f.type && f.type !== "application/pdf") || !/\.pdf$/i.test(f.name)) { setErreur(t(nom === "cv" ? "postuler.eCvFormat" : "postuler.eLettreFormat")); vider(); return; }
+    // Un PDF venu de Google Drive ou de « Fichiers » n'a pas toujours
+    // l'extension : son type suffit. Le serveur tranche sur le contenu.
+    if (f.type !== "application/pdf" && !/\.pdf$/i.test(f.name)) { setErreur(t(nom === "cv" ? "postuler.eCvFormat" : "postuler.eLettreFormat")); vider(); return; }
     if (f.size > MAX) { setErreur(t(nom === "cv" ? "postuler.eCvTaille" : "postuler.eLettreTaille")); vider(); return; }
     setFichier(f);
   };
@@ -58,7 +61,7 @@ function ChampPdf({ nom, titre, choisir, aide, requis, fichier, setFichier, erre
           <strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{fichier ? fichier.name : choisir}</strong>
           <small>{fichier ? `${poids(fichier.size, langue)} · ${t("postuler.cvChanger")}` : aide}</small>
         </span>
-        <input ref={champ} name={nom} type="file" accept="application/pdf,.pdf" required={requis} onChange={e => prendre(e.target.files?.[0] ?? null)} className="fp-cache" />
+        <input ref={champ} name={nom} type="file" accept="application/pdf,.pdf" aria-required={requis} onChange={e => prendre(e.target.files?.[0] ?? null)} className="fp-cache" />
       </label>
       {fichier && !requis && (
         <button type="button" className="fp-retirer" onClick={vider}><X size={14} aria-hidden="true" /> {t("postuler.retirerFichier")}</button>
@@ -75,7 +78,12 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
 }) {
   const t = useT();
   const langue = useLangue();
-  const [etat, envoyer, enCours] = useActionState<EtatPostuler, FormData>(postuler, {});
+  // Une coupure réseau ou un envoi refusé avant le serveur ne doit jamais
+  // remplacer la page : le candidat garderait tout ce qu'il a saisi.
+  const [etat, envoyer, enCours] = useActionState<EtatPostuler, FormData>(async (avant, donnees) => {
+    try { return await postuler(avant, donnees); } catch { return { error: t("postuler.eReseau") }; }
+  }, {});
+  const [manque, setManque] = useState<string | null>(null);
   const [cv, setCv] = useState<File | null>(null);
   const [lettre, setLettre] = useState<File | null>(null);
   const [erreurCv, setErreurCv] = useState<string | null>(null);
@@ -114,6 +122,9 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
     // effacer ce qui a été saisi) : le navigateur l'ouvrirait sinon.
     <form className="carte-postuler form-postuler" onDragOver={e => e.preventDefault()} onDrop={e => e.preventDefault()} onSubmit={e => {
       e.preventDefault();
+      setManque(null);
+      if (!pret) { setManque(t("postuler.cvManquant")); return; }
+      if ((reprendre ? 0 : cv?.size ?? 0) + (lettre?.size ?? 0) > MAX) { setManque(t("postuler.eTailleTotale")); return; }
       const donnees = new FormData(e.currentTarget);
       if (reprendre) { donnees.delete("cv"); donnees.set("reprendre", "1"); }
       startTransition(() => envoyer(donnees));
@@ -173,8 +184,9 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
         <span>{t("postuler.accord", { entreprise })} <Link href="/confidentialite" target="_blank">{t("postuler.confidentialite")}</Link></span>
       </label>
 
-      {erreurServeur && <p ref={blocErreur} role="alert" className="fp-erreur fp-erreur-bloc">{erreurServeur}</p>}
-      <button type="submit" className="btn btn-marque btn-lg btn-bloc" disabled={enCours || !pret}>
+      {(manque || erreurServeur) && <p ref={blocErreur} role="alert" className="fp-erreur fp-erreur-bloc">{manque ?? erreurServeur}</p>}
+      {/* Un seul bouton violet par parcours : « Postuler sur Workie », sur l'offre. */}
+      <button type="submit" className="btn btn-encre btn-lg btn-bloc" disabled={enCours}>
         {enCours ? t("postuler.envoi") : t("postuler.envoyer")}
       </button>
       <p className="fp-securite"><ShieldCheck size={15} aria-hidden="true" /> {t("postuler.securite", { entreprise })}</p>
@@ -193,7 +205,7 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
         .fp-fichier small { display: block; color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
         .fp-fichier:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
         .fp-cache { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-        .fp-retirer { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; background: none; border: none; padding: 0; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 500; text-decoration: underline; cursor: pointer; }
+        .fp-retirer { justify-self: start; display: inline-flex; align-items: center; gap: 5px; min-height: 48px; background: none; border: none; padding: 0; color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 500; text-decoration: underline; cursor: pointer; }
         .fp-retirer:hover { color: var(--text); }
         .fp-accord { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
         .fp-accord input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--brand); }

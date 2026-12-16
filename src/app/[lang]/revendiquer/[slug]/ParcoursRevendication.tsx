@@ -1,5 +1,6 @@
 "use client";
 
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import { nomSecteur } from "@/i18n/secteurs";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
 import { riche } from "@/i18n/riche";
 import { ABONNEMENT, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
-import { ChoixNiveau } from "@/components/abonnement/ChoixNiveau";
+import { ChoixNiveau, oublierNiveau } from "@/components/abonnement/ChoixNiveau";
 
 const carte: React.CSSProperties = {
   marginTop: 16, background: "var(--surface)", border: "1px solid var(--border)",
@@ -49,7 +50,8 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
   const [etat, setEtat] = useState<EtatRevendication>(etatInitial);
   const [erreur, setErreur] = useState<string | null>(null);
   const [code, setCode] = useState("");
-  const [formule, setFormule] = useState<Formule>("annuel");
+  // Au mois par défaut : c'est le prix montré jusqu'ici.
+  const [formule, setFormule] = useState<Formule>("mensuel");
   const [niveau, setNiveau] = useState<Niveau>("pro");
   const [enCours, demarrer] = useTransition();
 
@@ -83,7 +85,7 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
     demarrer(async () => {
       const r = await lancerAbonnement(etat.id, formule, niveau);
       if (r.error) setErreur(r.error);
-      else if (r.url) window.location.assign(r.url);
+      else if (r.url) { oublierNiveau(); window.location.assign(r.url); }
     });
   };
 
@@ -263,7 +265,9 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
           <Check size={16} aria-hidden="true" /> {t("revend.reussie")}
         </div>
         <h1 style={{ fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em" }}>{t("revend.choisirFormule")}</h1>
-        <ChoixNiveau niveau={niveau} setNiveau={setNiveau} formule={formule} />
+        {candidaturesOuvertes && <><p style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", margin: "4px 0 -2px" }}>{t("revend.etapeNiveau")}</p>
+          <ChoixNiveau niveau={niveau} setNiveau={setNiveau} />
+          <p style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", margin: "4px 0 -2px" }}>{t("revend.etapePeriode")}</p></>}
         <div role="radiogroup" aria-label={t("revend.formule")} style={{ display: "grid", gap: 10 }}>
           {(Object.keys(ABONNEMENT) as Formule[]).map(f => {
             const choisie = formule === f;
@@ -287,8 +291,8 @@ export function ParcoursRevendication({ companyId, slug, domaine, connecte, fich
           {t("revend.stripe")}
         </p>
         {alerte}
-        <button type="button" onClick={payer} className="btn btn-marque btn-bloc" disabled={enCours}>
-          {enCours ? t("revend.ouverture") : t("revend.activer")}
+        <button type="button" onClick={payer} className="btn btn-marque btn-lg btn-bloc" disabled={enCours}>
+          {enCours ? t("revend.ouverture") : t("revend.payer", { montant: prixChf(tarif(niveau, formule).chf) })}
         </button>
       </div>
     </>

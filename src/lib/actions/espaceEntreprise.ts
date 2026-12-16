@@ -6,7 +6,8 @@ import { SITE_URL } from "@/lib/siteUrl";
 import Stripe from "stripe";
 import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
-import { getUser, getNiveauAal } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/server";
+import { estAdminConfirme } from "@/lib/adminConfirme";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { LANGUES_SAISIE, EMPLOYEE_RANGES, cantonValide, CANTON_TOUTE_LA_SUISSE } from "@/lib/types";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
@@ -37,14 +38,6 @@ const COLONNES = "id, slug, name, sector, subsector, city, canton, description, 
 
 const COOKIE_VUE_ADMIN = "workie_vue_entreprise";
 
-/** Vrai si la session est celle de l'admin, code à 6 chiffres compris. */
-async function estAdminConfirme(userId: string): Promise<boolean> {
-  const [{ data }, niveau] = await Promise.all([
-    createAdminClient().from("profiles").select("role").eq("id", userId).maybeSingle(),
-    getNiveauAal(),
-  ]);
-  return data?.role === "admin" && niveau === "aal2";
-}
 
 /**
  * L'entreprise gérée par la personne connectée, si son abonnement est actif.
@@ -70,6 +63,12 @@ export async function ficheGeree(): Promise<(FicheGeree & { vueAdmin?: boolean }
   const { data } = await admin.from("companies").select(COLONNES).eq("id", p.claimed_company_id).maybeSingle();
   const c = data as (FicheGeree & { is_subscribed: boolean | null }) | null;
   if (!c?.is_subscribed) return null;
+  // L'accès tient à une demande active pour ce compte et cette fiche :
+  // l'administration qui l'annule coupe l'accès tout de suite (une RH qui
+  // quitte l'entreprise ne garde pas les candidatures).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: rev } = await (admin.from("revendications" as any) as any).select("id").eq("user_id", user.id).eq("company_id", c.id).eq("statut", "active").limit(1).maybeSingle();
+  if (!rev) return null;
   return c;
 }
 

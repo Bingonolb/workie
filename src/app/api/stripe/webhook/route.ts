@@ -4,7 +4,9 @@ import Stripe from "stripe";
 import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { activerAbonnementDepuisSession, activerCampagneDepuisSession } from "@/lib/activationAbonnement";
-import { alignerProMax, fermerProMax } from "@/lib/proMax";
+import { alignerProMax, fermerProMax, abonnementVivant } from "@/lib/proMax";
+import { gestionnairesDe } from "@/lib/gestionnaires";
+import { sendAbonnementFin } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   if (!process.env.STRIPE_SECRET_KEY || !process.env.STRIPE_WEBHOOK_SECRET) {
@@ -57,12 +59,14 @@ export async function POST(req: NextRequest) {
         break;
       }
       case "customer.subscription.updated": {
+        // Stripe ne garantit pas l'ordre des avis et les renvoie jusqu'à trois
+        // jours : on relit l'état actuel plutôt que l'instantané de l'avis.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const sub = event.data.object as any;
+        const sub = await stripe.subscriptions.retrieve((event.data.object as any).id) as any;
         const companyId = sub.metadata?.company_id;
         if (!companyId) break;
 
-        const active = sub.status === "active" || sub.status === "trialing";
+        const active = abonnementVivant(sub);
         const periodEnd: number = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? 0;
         const endsAt = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
 
@@ -73,7 +77,7 @@ export async function POST(req: NextRequest) {
           subscription_ends_at: endsAt,
           subscription_cancel_at_period_end: sub.cancel_at_period_end ?? false,
         }).eq("id", companyId).eq("stripe_subscription_id", sub.id);
-        if (error) console.error("[webhook] subscription.updated failed:", error.message);
+        if (error) throw new Error(`subscription.updated : ${error.message}`);
         // Pro Max suit l'abonnement en titre : passage, retour à Pro, impayé.
         const { data: enTitre } = await supabase.from("companies").select("id").eq("id", companyId).eq("stripe_subscription_id", sub.id).maybeSingle();
         if (enTitre) await alignerProMax(companyId, sub);
@@ -95,9 +99,15 @@ export async function POST(req: NextRequest) {
           stripe_subscription_id: null,
           subscription_ends_at: null,
         }).eq("id", companyId).eq("stripe_subscription_id", sub.id).select("id");
-        if (error) console.error("[webhook] subscription.deleted failed:", error.message);
+        if (error) throw new Error(`subscription.deleted : ${error.message}`);
         if (!fermee?.length) break;
-        await fermerProMax(companyId);
+        await fermerProMax(companyId, { sansEmail: true });
+        // Un seul e-mail, qui dit la vérité : tout l'abonnement s'arrête.
+        const [gens, { data: fiche }] = await Promise.all([
+          gestionnairesDe(companyId),
+          supabase.from("companies").select("name").eq("id", companyId).maybeSingle(),
+        ]);
+        await Promise.all(gens.map(g => sendAbonnementFin(g.email, g.prenom, fiche?.name ?? "Workie", g.langue)));
 
         // L'accès se ferme : la revendication s'arrête et le compte est délié.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -116,7 +126,9 @@ export async function POST(req: NextRequest) {
     }
   } catch (e) {
     console.error("[webhook] handler error:", e);
-    // Return 200 to Stripe anyway — avoid infinite retries for non-retriable errors
+    // Erreur passagère (base, Stripe) : Stripe relancera. Les traitements sont
+    // idempotents, une relance ne double rien.
+    return NextResponse.json({ error: "retry" }, { status: 500 });
   }
 
   return NextResponse.json({ received: true });

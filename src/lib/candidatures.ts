@@ -32,6 +32,33 @@ export const boiteVisible = cache(async (companyId: string | null | undefined): 
 export const nouvellesCandidatures = cache(async (companyId: string | null | undefined): Promise<number> => {
   if (!candidaturesOuvertes || !companyId) return 0;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { count } = await (createAdminClient().from("candidatures" as any) as any).select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("etape", "recue");
+  const depuis = await accesDepuis(companyId);
+  const { count } = await (createAdminClient().from("candidatures" as any) as any).select("id", { count: "exact", head: true }).eq("company_id", companyId).eq("etape", "recue").gte("cree_le", depuis ?? "1970-01-01");
   return count ?? 0;
 });
+
+/**
+ * Depuis quand l'équipe actuelle gère la fiche. Les dossiers plus anciens
+ * étaient adressés à une équipe précédente (abonnement terminé, fiche reprise
+ * par quelqu'un d'autre) : la nouvelle ne les voit pas.
+ */
+export async function accesDepuis(companyId: string): Promise<string | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (createAdminClient().from("revendications" as any) as any).select("activee_le").eq("company_id", companyId).eq("statut", "active").not("activee_le", "is", null).order("activee_le", { ascending: true }).limit(1).maybeSingle();
+  return (data?.activee_le as string | undefined) ?? null;
+}
+
+/**
+ * Efface tous les CV et lettres d'un compte (rangés sous son identifiant),
+ * avant la suppression du compte : sans quoi les fichiers resteraient jusqu'au
+ * nettoyage de nuit, après les lignes qui les désignaient.
+ */
+export async function effacerDocumentsDe(userId: string): Promise<void> {
+  const stockage = createAdminClient().storage.from("cv");
+  for (let tour = 0; tour < 20; tour++) {
+    const { data } = await stockage.list(userId, { limit: 1000 });
+    if (!data?.length) return;
+    const { error } = await stockage.remove(data.map(f => `${userId}/${f.name}`));
+    if (error) { console.error("[cv] effacement du compte incomplet :", error.message); return; }
+  }
+}

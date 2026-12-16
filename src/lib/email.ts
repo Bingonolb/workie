@@ -317,7 +317,8 @@ export async function sendRevendicationRefusee(email: string, prenom: string, en
 }
 
 /** Confirmation : l'abonnement est actif, l'espace entreprise est ouvert. */
-export async function sendAbonnementActif(email: string, prenom: string, entreprise: string, langueRecue?: unknown, creation?: { slug: string }): Promise<void> {
+/** `proMax` : un seul e-mail à l'activation, qui annonce aussi la réception des candidatures. */
+export async function sendAbonnementActif(email: string, prenom: string, entreprise: string, langueRecue?: unknown, creation?: { slug: string }, proMax = false): Promise<void> {
   if (!resend) return;
   const langue = langueDe(langueRecue);
   const t = await traducteur(langue);
@@ -330,7 +331,7 @@ export async function sendAbonnementActif(email: string, prenom: string, entrepr
         langue, t,
         titre: t(creation ? "mail.aboTitreCreation" : "mail.aboTitre"),
         accroche: t("mail.aboAccroche", { prenom: escapeHtml(prenom) }),
-        paragraphes: creation
+        paragraphes: [...(creation
           ? [
             t("mail.aboP1Creation", { entreprise: gras(entreprise) }),
             t("mail.aboEtapes"),
@@ -339,7 +340,7 @@ export async function sendAbonnementActif(email: string, prenom: string, entrepr
           : [
             t("mail.aboP1", { entreprise: gras(entreprise) }),
             t("mail.aboP2"),
-          ],
+          ]), ...(proMax ? [t("mail.maxP1", { entreprise: gras(entreprise) }), t("mail.maxP2")] : [])],
         cta: { libelle: t("mail.ouvrirEspace"), href: lien("/espace-entreprise?accueil=1", langue) },
         apres: t("mail.question"),
       }),
@@ -400,7 +401,7 @@ export async function sendCandidatureAlerte(email: string, poste: string, candid
       subject: t("mail.candAlerteSujet", { poste }),
       html: gabarit({
         langue, t, titre: t("mail.candAlerteTitre"),
-        accroche: t("mail.candAlerteTitre"),
+        accroche: t("mail.candAlerteAccroche"),
         paragraphes: [t("mail.candAlerteP1", { candidat: gras(candidat), poste: gras(poste) })],
         cta: { libelle: t("mail.candAlerteCta"), href: lien("/espace-entreprise/candidatures", langue) },
       }),
@@ -409,12 +410,13 @@ export async function sendCandidatureAlerte(email: string, poste: string, candid
 }
 
 /** Au candidat : une réponse, même négative, plutôt qu'un silence. */
-export async function sendCandidatureNonRetenue(email: string, prenom: string, poste: string, entreprise: string, langueRecue?: unknown): Promise<void> {
-  if (!resend) return;
+/** Rend vrai si l'e-mail est parti : un refus non envoyé ne doit pas passer pour envoyé. */
+export async function sendCandidatureNonRetenue(email: string, prenom: string, poste: string, entreprise: string, langueRecue?: unknown): Promise<boolean> {
+  if (!resend) return false;
   const langue = langueDe(langueRecue);
   const t = await traducteur(langue);
   try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: FROM, to: email,
       subject: t("mail.candNonSujet", { poste, entreprise }),
       html: gabarit({
@@ -424,10 +426,11 @@ export async function sendCandidatureNonRetenue(email: string, prenom: string, p
           t("mail.candNonP1", { poste: gras(poste), entreprise: gras(entreprise) }),
           t("mail.candNonP2"),
         ],
-        cta: { libelle: t("mail.candNonCta"), href: lien("/explore", langue) },
+        cta: { libelle: t("mail.candNonCta"), href: lien("/emploi", langue) },
       }),
     });
-  } catch { /* l'étape reste visible dans « Mes candidatures » */ }
+    return !error;
+  } catch { return false; }
 }
 
 /** Pro Max commence : les candidatures arrivent désormais sur Workie. */
@@ -447,7 +450,7 @@ export async function sendProMaxActif(email: string, prenom: string, entreprise:
           t("mail.maxP2"),
           t("mail.maxP3"),
         ],
-        cta: { libelle: t("mail.maxCta"), href: lien("/espace-entreprise/offres", langue) },
+        cta: { libelle: t("mail.maxCta"), href: lien("/espace-entreprise/candidatures", langue) },
         apres: t("mail.question"),
       }),
     });
@@ -471,4 +474,24 @@ export async function sendProMaxFin(email: string, prenom: string, entreprise: s
       }),
     });
   } catch { /* l'espace entreprise le dit aussi */ }
+}
+
+/** L'abonnement entier s'arrête : la fiche n'est plus gérée, l'espace se ferme. */
+export async function sendAbonnementFin(email: string, prenom: string, entreprise: string, langueRecue?: unknown): Promise<void> {
+  if (!resend) return;
+  const langue = langueDe(langueRecue);
+  const t = await traducteur(langue);
+  try {
+    await resend.emails.send({
+      from: FROM, to: email,
+      subject: t("mail.aboFinSujet"),
+      html: gabarit({
+        langue, t, titre: t("mail.aboFinTitre"),
+        accroche: prenom ? t("mail.bonjour", { prenom: escapeHtml(prenom) }) : t("mail.aboFinTitre"),
+        paragraphes: [t("mail.aboFinP1", { entreprise: gras(entreprise) }), t("mail.aboFinP2")],
+        cta: { libelle: t("mail.aboFinCta"), href: lien("/pour-les-entreprises", langue) },
+        apres: t("mail.question"),
+      }),
+    });
+  } catch { /* rien d'autre à faire : l'abonnement est terminé chez Stripe */ }
 }

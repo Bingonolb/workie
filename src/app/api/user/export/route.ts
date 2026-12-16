@@ -63,6 +63,16 @@ export async function GET() {
       (admin.from("offres_enregistrees" as any) as any).select("created_at, job_offers(title, apply_url, companies(name))").eq("user_id", user.id),
       admin.from("company_views").select("viewed_at, companies(name)").eq("user_id", user.id).order("viewed_at", { ascending: false }).limit(5000),
     ]);
+  // Les candidatures envoyées sur Workie (sans la note privée de l'entreprise),
+  // et qui a ouvert les documents.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: candidatures } = await (admin.from("candidatures" as any) as any)
+    .select("id, cree_le, maj_le, etape, prenom, nom, email, telephone, message, cv_nom, cv_taille, lettre_nom, lettre_taille, offre_titre, lu_le, companies(name)")
+    .eq("candidat_id", user.id).limit(500);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ids = ((candidatures ?? []) as any[]).map(c => c.id);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: lectures } = ids.length ? await (admin.from("cv_consultations" as any) as any).select("candidature_id, document, qualite, le").in("candidature_id", ids).limit(5000) : { data: [] };
 
   // Strip internal/sensitive columns from profile before export
   const profile = profileRes.data
@@ -126,6 +136,14 @@ export async function GET() {
     job_offer_clicks: ((clicsRes.data ?? []) as LigneClicOffreExport[]).map(c => ({ company: c.companies?.name, clicked_at: c.clique_le })),
     saved_job_offers: ((offresRes.data ?? []) as LigneOffreGardeeExport[]).map(o => ({ title: o.job_offers?.title, company: o.job_offers?.companies?.name, url: o.job_offers?.apply_url, saved_at: o.created_at })),
     company_pages_viewed: ((consultationsRes.data ?? []) as unknown as LigneConsultationExport[]).map(v => ({ company: v.companies?.name, viewed_at: v.viewed_at })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    job_applications: ((candidatures ?? []) as any[]).map(c => ({
+      company: c.companies?.name, job_title: c.offre_titre, sent_at: c.cree_le, updated_at: c.maj_le, stage: c.etape,
+      first_name: c.prenom, last_name: c.nom, email: c.email, phone: c.telephone, message: c.message,
+      cv_file: c.cv_nom, cv_bytes: c.cv_taille, letter_file: c.lettre_nom, letter_bytes: c.lettre_taille, first_read_by_company_at: c.lu_le,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      documents_opened: ((lectures ?? []) as any[]).filter(l => l.candidature_id === c.id).map(l => ({ document: l.document, by: l.qualite, at: l.le })),
+    })),
   };
 
   const filename = `workie-export-${new Date().toISOString().slice(0, 10)}.json`;

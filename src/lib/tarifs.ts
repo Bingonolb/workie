@@ -41,10 +41,20 @@ export function tarif(niveau: Niveau, f: Formule) {
   return niveau === "pro_max" ? PRO_MAX[f] : ABONNEMENT[f];
 }
 
-/** Ce que Stripe encaisse, en centimes. ABO_PRIX_TEST : prix réduit, à l'essai seulement. */
+/** À l'essai, avec ABO_PRIX_TEST : les abonnements sont encaissés à prix réduit. Jamais en production. */
+export function prixEnTest(): boolean {
+  return process.env.VERCEL_ENV !== "production" && Number(process.env.ABO_PRIX_TEST) >= 1;
+}
+
+/**
+ * Ce que Stripe encaisse, en centimes. À l'essai, ABO_PRIX_TEST est le prix
+ * de Pro au mois, et les autres prix gardent leur rapport (Pro Max coûte
+ * toujours plus, l'année toujours plus que le mois) : un passage à Pro Max se
+ * teste comme il se passera en production.
+ */
 export function montantFacture(chf: number): number {
-  const essai = Number(process.env.ABO_PRIX_TEST);
-  return Math.round((process.env.VERCEL_ENV !== "production" && essai >= 1 ? essai : chf) * 100);
+  if (!prixEnTest()) return Math.round(chf * 100);
+  return Math.max(50, Math.round(Number(process.env.ABO_PRIX_TEST) * (chf / ABONNEMENT.mensuel.chf) * 100));
 }
 
 /**

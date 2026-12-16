@@ -14,7 +14,7 @@ export default async function PageAbonnement() {
   const resilie = !!c.subscription_cancel_at_period_end;
   return (
     <div style={{ display: "grid", gap: 18 }}>
-    {niveau && <CarteNiveau niveau={niveau.niveau} formule={niveau.formule} pilote={niveau.pilote} aPayer={niveau.aPayer} />}
+    {niveau && <CarteNiveau {...niveau} />}
     <section className="carte-espace" style={{ maxWidth: 680 }}>
       <div className="carte-titre">
         <h2>{t("espace.aboTitre")}</h2>

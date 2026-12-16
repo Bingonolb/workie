@@ -17,6 +17,7 @@ function requete(nom: string) {
     select: () => q,
     update: (v: Ligne) => { maj = v; return q; },
     eq: (c: string, v: unknown) => { filtres.push(l => l[c] === v); return q; },
+    limit: () => q,
     maybeSingle: async () => ({ data: lignes()[0] ? { ...lignes()[0] } : null, error: null }),
     then: (ok: (r: { data: Ligne[]; error: null }) => unknown) => {
       const touchees = lignes();
@@ -47,6 +48,7 @@ beforeEach(() => {
   utilisateur = { id: PERSONNE };
   tables.entreprises_traductions = [{ company_id: MIENNE, langue: "de", subsector: "Immobilienentwicklung" }];
   tables.profiles = [{ id: PERSONNE, role: "user", claimed_company_id: MIENNE }];
+  tables.revendications = [{ id: "r1", user_id: PERSONNE, company_id: MIENNE, statut: "active" }];
   tables.companies = [
     { id: MIENNE, name: "Morinaj", sector: "Immobilier & Gérance", subsector: "Développement immobilier", city: "Pully", canton: "VD", is_subscribed: true, masquee: false },
     { id: AUTRE, name: "Autre", is_subscribed: true, masquee: false },
@@ -117,5 +119,13 @@ describe("identité de la fiche, modifiable par l'entreprise", () => {
   it("sous-catégorie changée : l'ancienne traduction est retirée", async () => {
     await espace.modifierFiche(formulaire({ subsector: "Promotion" }));
     expect(tables.entreprises_traductions[0].subsector).toBeNull();
+  });
+});
+
+describe("accès à l'espace entreprise", () => {
+  it("se ferme dès que l'administration retire l'accès (demande annulée)", async () => {
+    expect(await espace.ficheGeree()).not.toBeNull();
+    tables.revendications = [{ id: "r1", user_id: PERSONNE, company_id: MIENNE, statut: "annulee" }];
+    expect(await espace.ficheGeree()).toBeNull();
   });
 });

@@ -8,6 +8,8 @@ import Link from "next/link";
 import { getUser, createClient } from "@/lib/supabase/server";
 import { AdminTitre } from "../../AdminTitre";
 import { ReceptionCandidatures } from "../ReceptionCandidatures";
+import { GestionnairesFiche } from "../GestionnairesFiche";
+import { gestionnairesFiche } from "@/lib/actions/gestionnairesAdmin";
 import { candidaturesOuvertes } from "@/lib/ouverture";
 import { AdminCompanyForm } from "./AdminCompanyForm";
 import { ArrowLeft, ExternalLink } from "lucide-react";
@@ -54,6 +56,7 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: ligne } = candidaturesOuvertes ? await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("company_id, origine").eq("company_id", company.id).maybeSingle() : { data: null };
   const pilote = !!ligne;
+  const gens = (await gestionnairesFiche(company.id)) ?? [];
   const paye = ligne?.origine === "abonnement";
 
   return (
@@ -68,7 +71,8 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
           </a>
         }
       />
-      {candidaturesOuvertes && <ReceptionCandidatures companyId={company.id} ouverte={pilote} paye={paye} />}
+      {candidaturesOuvertes && <ReceptionCandidatures key={company.id} companyId={company.id} ouverte={pilote} paye={paye} />}
+      <GestionnairesFiche key={`g-${company.id}`} companyId={company.id} gens={gens} />
       <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18 }} className="admin-fiche-carte">
         <AdminCompanyForm key={company.id} company={company} sectors={allSectors} precedente={avant ?? null} suivante={apres ?? null} />
       </div>

@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { Check, ShieldCheck } from "lucide-react";
 import { fichesProches, demarrerCreation } from "@/lib/actions/creationEntreprise";
 import { verifierCodeRevendication, lancerAbonnement, type EtatRevendication } from "@/lib/actions/revendication";
-import { ABONNEMENT, PRO_MAX, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
+import { ABONNEMENT, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
 import { candidaturesOuvertes } from "@/lib/ouverture";
-import { ChoixNiveau } from "@/components/abonnement/ChoixNiveau";
+import { ChoixNiveau, oublierNiveau } from "@/components/abonnement/ChoixNiveau";
 import { EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { ChampsMotDePasse } from "@/components/ChampsMotDePasse";
@@ -76,7 +76,8 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
   const [secteur, setSecteur] = useState("");
   const [langues, setLangues] = useState<string[]>([]);
   const [code, setCode] = useState("");
-  const [formule, setFormule] = useState<Formule>("annuel");
+  // Au mois par défaut : c'est le prix montré jusqu'ici.
+  const [formule, setFormule] = useState<Formule>("mensuel");
   const [niveau, setNiveau] = useState<Niveau>("pro");
   const [enCours, demarrer] = useTransition();
   const formulaire = useRef<HTMLFormElement>(null);
@@ -111,7 +112,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
     demarrer(async () => {
       const r = await lancerAbonnement(etat.id, formule, niveau);
       if (r.error) setErreur(r.error);
-      else if (r.url) window.location.assign(r.url);
+      else if (r.url) { oublierNiveau(); window.location.assign(r.url); }
     });
   };
 
@@ -219,7 +220,9 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
           <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.55 }}>
             {riche(etatInitial.nom ? t("creation.publieeNom", { nom: etatInitial.nom }) : t("creation.publiee"))}
           </p>
-          <ChoixNiveau niveau={niveau} setNiveau={setNiveau} formule={formule} />
+          {candidaturesOuvertes && <><p style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", margin: "4px 0 -2px" }}>{t("revend.etapeNiveau")}</p>
+          <ChoixNiveau niveau={niveau} setNiveau={setNiveau} />
+          <p style={{ fontSize: 13, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", margin: "4px 0 -2px" }}>{t("revend.etapePeriode")}</p></>}
           <div role="radiogroup" aria-label={t("revend.formule")} style={{ display: "grid", gap: 10 }}>
             {(Object.keys(ABONNEMENT) as Formule[]).map(f => {
               const choisie = formule === f;
@@ -241,8 +244,8 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
           </div>
           <p style={{ fontSize: 12.5, color: "var(--text-muted)", lineHeight: 1.5 }}>{t("revend.stripe")}</p>
           {alerte}
-          <button type="button" onClick={payer} className="btn btn-marque btn-bloc" disabled={enCours}>
-            {enCours ? t("revend.ouverture") : t("creation.activerPublier")}
+          <button type="button" onClick={payer} className="btn btn-marque btn-lg btn-bloc" disabled={enCours}>
+            {enCours ? t("revend.ouverture") : t("creation.payerPublier", { montant: prixChf(tarif(niveau, formule).chf) })}
           </button>
         </div>
       </>
@@ -256,22 +259,6 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
       <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.6, marginTop: 6 }}>
         {t("creation.intro")}
       </p>
-      {/* Avant le formulaire : ce qui va se passer, et la porte vers la
-          revendication pour qui est déjà sur Workie. */}
-      <div style={{ ...carte, gap: 12, padding: "18px 20px" }}>
-        <p style={{ ...titreBloc, borderTop: "none", paddingTop: 0 }}>{t("creation.commentTitre")}</p>
-        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
-          {[t("creation.comment1"), t("creation.comment2"), candidaturesOuvertes ? t("creation.comment3Max", { pro: prixChf(ABONNEMENT.mensuel.chf), max: prixChf(PRO_MAX.mensuel.chf) }) : t("creation.comment3", { mois: prixChf(ABONNEMENT.mensuel.chf), an: prixChf(ABONNEMENT.annuel.chf) })].map((x, i) => (
-            <li key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14.5, lineHeight: 1.55 }}>
-              <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--encre)", color: "var(--encre-texte)", display: "grid", placeItems: "center", fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>{i + 1}</span>
-              <span>{x}</span>
-            </li>
-          ))}
-        </ol>
-        <p style={{ fontSize: 13.5, color: "var(--text-muted)", borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-          {t("creation.dejaSurWorkie")} <Link href="/pour-les-entreprises#trouver" style={{ color: "var(--brand)", fontWeight: 700 }}>{t("creation.revendiquerPlutot")} →</Link>
-        </p>
-      </div>
       <Progression actuelle={0} />
 
       {doublons && (

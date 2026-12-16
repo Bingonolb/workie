@@ -54,7 +54,7 @@ export default async function PagePostuler({ params }: { params: Promise<{ id: s
 
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: "24px 16px 120px" }}>
-      <Link href={retour} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", minHeight: 44, marginBottom: 4 }}>
+      <Link href={retour} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", minHeight: 48, marginBottom: 4 }}>
         <ChevronLeft size={15} aria-hidden="true" /> {o.title}
       </Link>
       <h1 style={{ fontSize: "clamp(24px, 5vw, 30px)", fontWeight: 850, letterSpacing: "-0.02em", margin: "0 0 6px" }}>{t("postuler.titre")}</h1>

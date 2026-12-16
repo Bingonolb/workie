@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { revaliderPage } from "@/lib/revaliderPage";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser, getIsAdmin, getNiveauAal } from "@/lib/supabase/server";
@@ -11,10 +11,10 @@ import { ipVisiteur, limiteDepassee } from "@/lib/compteEntreprise";
 import { createHash } from "node:crypto";
 import { langueRequete, tRequete } from "@/i18n/requete";
 import { sendCandidatureRecue, sendCandidatureAlerte, sendCandidatureNonRetenue } from "@/lib/email";
-import { entrepriseRecoit } from "@/lib/candidatures";
+import { entrepriseRecoit, accesDepuis } from "@/lib/candidatures";
 import { gestionnairesDe } from "@/lib/gestionnaires";
 import { ETAPES, type Etape } from "@/lib/etapesCandidature";
-import { lirePdf, type ErreurPdf } from "@/lib/pdfCandidature";
+import { lirePdf, MAX_ENVOI, type ErreurPdf } from "@/lib/pdfCandidature";
 import type { CleMessage } from "@/i18n/traduire";
 
 /*
@@ -29,7 +29,7 @@ import type { CleMessage } from "@/i18n/traduire";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const table = (nom: "candidatures" | "candidatures_ouvertes" | "cv_consultations") => createAdminClient().from(nom as any) as any;
+const table = (nom: "candidatures" | "candidatures_ouvertes" | "cv_consultations" | "journal_admin") => createAdminClient().from(nom as any) as any;
 
 /** L'admin, code à 6 chiffres compris : seul à voir les chiffres Pro Max et à ouvrir un pilote. */
 async function adminConfirme(): Promise<boolean> {
@@ -74,6 +74,8 @@ export async function postuler(_avant: EtatPostuler, form: FormData): Promise<Et
     if (!candidaturesOuvertes) return { error: t("postuler.eFerme") };
     const user = await getUser();
     if (!user) return { error: t("postuler.eConnexion") };
+    // Les e-mails de Workie ne partent qu'à une adresse confirmée.
+    if (!user.email || !user.email_confirmed_at) return { error: t("postuler.eEmailCompte") };
 
     const offre = await offreOuverte(String(form.get("offre") ?? ""));
     if (!offre) return { error: t("postuler.eOffre") };
@@ -84,17 +86,24 @@ export async function postuler(_avant: EtatPostuler, form: FormData): Promise<Et
     const telephone = ligne(form.get("telephone"), 40) || null;
     const message = nettoyer(form.get("message"), 2000) || null;
     if (!prenom || !nom) return { error: t("postuler.eNom") };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: t("postuler.eEmail") };
+    // Strict : cette adresse finit dans un lien « mailto: » chez l'entreprise,
+    // où « ?bcc=… » ajouterait un destinataire caché.
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email) || email.includes("%")) return { error: t("postuler.eEmail") };
     if (telephone && !/^[+0-9 ().-]{6,40}$/.test(telephone)) return { error: t("postuler.eTelephone") };
     if (form.get("accord") !== "on") return { error: t("postuler.eAccord") };
 
     const ip = ipVisiteur(await headers());
-    if (await limiteDepassee([[`postuler:compte:${user.id}`, 30], [`postuler:ip:${empreinteIp(ip)}`, 60]])) return { error: t("postuler.eLimite") };
+    // Par compte, par adresse IP, et par entreprise : quelques comptes ne
+    // peuvent ni remplir le stockage ni noyer la boîte d'une entreprise.
+    if (await limiteDepassee([[`postuler:compte:${user.id}`, 30], [`postuler:ip:${empreinteIp(ip)}`, 60], [`postuler:fiche:${offre.companyId}`, 150]])) return { error: t("postuler.eLimite") };
 
     const cv = await lirePdf(form.get("cv"));
     if (cv && "erreur" in cv) return { error: t(ERREUR_CV[cv.erreur]) };
     const lettre = await lirePdf(form.get("lettre"));
     if (lettre && "erreur" in lettre) return { error: t(ERREUR_LETTRE[lettre.erreur]) };
+    // Une fonction Vercel refuse toute requête au-delà de 4,5 Mo : les deux
+    // documents ensemble restent sous MAX_ENVOI (le navigateur le vérifie aussi).
+    if ((cv && "taille" in cv ? cv.taille : 0) + (lettre && "taille" in lettre ? lettre.taille : 0) > MAX_ENVOI) return { error: t("postuler.eTailleTotale") };
     const reprendre = !cv && form.get("reprendre") === "1";
     if (!cv && !reprendre) return { error: t("postuler.eCv") };
 
@@ -139,7 +148,7 @@ export async function postuler(_avant: EtatPostuler, form: FormData): Promise<Et
     }
 
     await Promise.all([
-      sendCandidatureRecue(user.email ?? email, prenom, offre.titre, offre.entreprise, langue),
+      sendCandidatureRecue(user.email, prenom, offre.titre, offre.entreprise, langue),
       destinatairesEntreprise(offre.companyId).then(liste => Promise.all(liste.map(d => sendCandidatureAlerte(d.email, offre.titre, `${prenom} ${nom}`, d.langue)))),
     ]);
     // Pas de revalidatePath ici : il rafraîchirait aussi cette page, qui
@@ -181,14 +190,14 @@ export async function mesCandidatures(): Promise<CandidatureCandidat[]> {
   const user = await getUser();
   if (!user) return [];
   const { data } = await table("candidatures")
-    .select("id, etape, cree_le, maj_le, lu_le, cv_nom, lettre_nom, offre_titre, job_offers(id, title, is_active), companies(name, slug)")
+    .select("id, etape, cree_le, maj_le, lu_le, cv_nom, lettre_nom, offre_titre, job_offers(id, title, is_active, expires_at), companies(name, slug)")
     .eq("candidat_id", user.id).order("cree_le", { ascending: false }).limit(200);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const lignes = (data ?? []) as any[];
   return lignes.map(c => ({
     id: c.id, etape: c.etape, cree_le: c.cree_le, maj_le: c.maj_le, cv_nom: c.cv_nom, lettre_nom: c.lettre_nom ?? null,
     lu_le: c.lu_le ?? null,
-    offre: c.job_offers?.is_active ? { id: c.job_offers.id, titre: c.job_offers.title } : null,
+    offre: c.job_offers?.is_active && (!c.job_offers.expires_at || new Date(c.job_offers.expires_at).getTime() > Date.now()) ? { id: c.job_offers.id, titre: c.job_offers.title } : null,
     offreTitre: c.job_offers?.title ?? c.offre_titre ?? null,
     entreprise: c.companies ? { nom: c.companies.name, slug: c.companies.slug } : null,
   }));
@@ -204,12 +213,14 @@ export async function retirerCandidature(id: string): Promise<{ error?: string }
   const { error } = await table("candidatures").delete().eq("id", id).eq("candidat_id", user.id);
   if (error) return { error: t("postuler.eGenerique") };
   await createAdminClient().storage.from("cv").remove([c.cv_chemin, c.lettre_chemin].filter(Boolean));
-  revalidatePath("/mes-candidatures");
+  revaliderPage("/mes-candidatures");
   return {};
 }
 
 export type CandidatureEntreprise = {
-  id: string; etape: Etape; cree_le: string; prenom: string; nom: string; email: string;
+  id: string; etape: Etape; cree_le: string; prenom: string; nom: string;
+  /** Absent en vue admin : coordonnées, message et note restent à l'entreprise. */
+  email: string | null;
   telephone: string | null; message: string | null; cv_nom: string; lettre_nom: string | null;
   offre: { id: string; titre: string } | null; offreTitre: string | null;
   /** Le refus est déjà parti : le choisir à nouveau n'écrit plus au candidat. */
@@ -218,17 +229,34 @@ export type CandidatureEntreprise = {
   note: string | null;
 };
 
-/** Les candidatures reçues par la fiche gérée (ou vue par un admin). */
+/**
+ * Les candidatures reçues par la fiche gérée. En vue admin (support) : les
+ * noms, les offres et les étapes seulement ; jamais les coordonnées, les
+ * messages, les notes ni les documents. Chaque affichage admin est inscrit au
+ * journal.
+ */
 export async function candidaturesRecues(): Promise<CandidatureEntreprise[] | null> {
   const fiche = await ficheGeree();
   if (!fiche) return null;
-  const { data } = await table("candidatures")
-    .select("id, etape, cree_le, prenom, nom, email, telephone, message, cv_nom, lettre_nom, offre_titre, refus_envoye, note_interne, job_offers(id, title)")
-    .eq("company_id", fiche.id).order("cree_le", { ascending: false }).limit(500);
+  const admin = !!fiche.vueAdmin;
+  const colonnes = admin
+    ? "id, etape, cree_le, prenom, nom, cv_nom, lettre_nom, offre_titre, refus_envoye, job_offers(id, title)"
+    : "id, etape, cree_le, prenom, nom, email, telephone, message, cv_nom, lettre_nom, offre_titre, refus_envoye, note_interne, job_offers(id, title)";
+  let requete = table("candidatures").select(colonnes).eq("company_id", fiche.id);
+  if (!admin) {
+    const depuis = await accesDepuis(fiche.id);
+    if (depuis) requete = requete.gte("cree_le", depuis);
+  }
+  const { data, error } = await requete.order("cree_le", { ascending: false }).limit(500);
+  if (error) return null;
+  if (admin) {
+    const user = await getUser();
+    await table("journal_admin").insert({ admin_id: user?.id, action: "candidatures.voir_boite", cible: fiche.id, details: { n: data?.length ?? 0 }, origine: "service_role" });
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map(c => ({
-    id: c.id, etape: c.etape, cree_le: c.cree_le, prenom: c.prenom, nom: c.nom, email: c.email,
-    telephone: c.telephone, message: c.message, cv_nom: c.cv_nom, lettre_nom: c.lettre_nom ?? null,
+    id: c.id, etape: c.etape, cree_le: c.cree_le, prenom: c.prenom, nom: c.nom, email: c.email ?? null,
+    telephone: c.telephone ?? null, message: c.message ?? null, cv_nom: c.cv_nom, lettre_nom: c.lettre_nom ?? null,
     offre: c.job_offers ? { id: c.job_offers.id, titre: c.job_offers.title } : null,
     offreTitre: c.job_offers?.title ?? c.offre_titre ?? null,
     refusEnvoye: !!c.refus_envoye,
@@ -243,8 +271,9 @@ export async function enregistrerNote(id: string, note: string): Promise<{ error
   const fiche = await ficheGeree();
   if (!fiche || fiche.vueAdmin) return { error: t("postuler.eGenerique") };
   const texte = String(note ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, 2000) || null;
-  const { error } = await table("candidatures").update({ note_interne: texte }).eq("id", id).eq("company_id", fiche.id);
-  return error ? { error: t("postuler.eGenerique") } : {};
+  const depuis = await accesDepuis(fiche.id);
+  const { data, error } = await table("candidatures").update({ note_interne: texte }).eq("id", id).eq("company_id", fiche.id).gte("cree_le", depuis ?? "1970-01-01").select("id");
+  return error || !data?.length ? { error: t("postuler.eGenerique") } : {};
 }
 
 /** L'entreprise fait avancer une candidature. « Non retenue » prévient le candidat. */
@@ -256,10 +285,11 @@ export async function changerEtape(id: string, etape: string): Promise<{ error?:
   if (!fiche || fiche.vueAdmin) return { error: t("postuler.eGenerique") };
   const { data: c } = await table("candidatures")
     .select("id, etape, email, prenom, langue, candidat_id, offre_titre, job_offers(title)")
-    .eq("id", id).eq("company_id", fiche.id).maybeSingle();
+    .eq("id", id).eq("company_id", fiche.id).gte("cree_le", (await accesDepuis(fiche.id)) ?? "1970-01-01").maybeSingle();
   if (!c) return { error: t("postuler.eGenerique") };
-  if (c.etape === etape) return {};
-  const { error } = await table("candidatures").update({ etape, maj_le: new Date().toISOString() }).eq("id", id).eq("company_id", fiche.id);
+  // « Non retenue » déjà choisie mais réponse pas partie : on la renvoie.
+  if (c.etape === etape && etape !== "non_retenue") return {};
+  const { error } = c.etape === etape ? { error: null } : await table("candidatures").update({ etape, maj_le: new Date().toISOString() }).eq("id", id).eq("company_id", fiche.id);
   if (error) return { error: t("postuler.eGenerique") };
   // Un « non » se dit toujours, et une seule fois : jamais un silence.
   // La marque est posée avant l'envoi, sous condition : deux clics rapides ou
@@ -270,9 +300,17 @@ export async function changerEtape(id: string, etape: string): Promise<{ error?:
     // Le refus part à l'adresse vérifiée du compte, pas à celle saisie dans
     // le formulaire : Workie n'écrit jamais à une adresse que personne n'a confirmée.
     const { data: compte } = marque ? await createAdminClient().auth.admin.getUserById(c.candidat_id) : { data: null };
-    if (marque && compte?.user?.email) await sendCandidatureNonRetenue(compte.user.email, c.prenom, c.job_offers?.title ?? c.offre_titre ?? "", fiche.name, c.langue);
+    const parti = marque && compte?.user?.email && compte.user.email_confirmed_at
+      ? await sendCandidatureNonRetenue(compte.user.email, c.prenom, c.job_offers?.title ?? c.offre_titre ?? "", fiche.name, c.langue)
+      : false;
+    // Pas parti : la marque est retirée, pour qu'un nouvel essai réécrive au
+    // candidat, et l'entreprise le sait.
+    if (marque && !parti) {
+      await table("candidatures").update({ refus_envoye: false }).eq("id", id);
+      return { error: t("cand.eRefusNonParti") };
+    }
   }
-  revalidatePath("/espace-entreprise/candidatures");
+  revaliderPage("/espace-entreprise/candidatures");
   return {};
 }
 
@@ -287,9 +325,10 @@ export async function marquerOuverte(id: string): Promise<void> {
   const fiche = await ficheGeree();
   if (!fiche || fiche.vueAdmin) return;
   const maintenant = new Date().toISOString();
-  await table("candidatures").update({ lu_le: maintenant }).eq("id", id).eq("company_id", fiche.id).is("lu_le", null);
-  await table("candidatures").update({ etape: "examen", maj_le: maintenant }).eq("id", id).eq("company_id", fiche.id).eq("etape", "recue");
-  revalidatePath("/espace-entreprise", "layout");
+  const depuis = (await accesDepuis(fiche.id)) ?? "1970-01-01";
+  await table("candidatures").update({ lu_le: maintenant }).eq("id", id).eq("company_id", fiche.id).gte("cree_le", depuis).is("lu_le", null);
+  await table("candidatures").update({ etape: "examen", maj_le: maintenant }).eq("id", id).eq("company_id", fiche.id).gte("cree_le", depuis).eq("etape", "recue");
+  revaliderPage("/espace-entreprise", "layout");
 }
 
 /** Admin : ouvrir ou fermer la réception des candidatures pour une fiche (pilotes). */
@@ -303,8 +342,8 @@ export async function basculerReception(companyId: string, ouvrir: boolean): Pro
     ? (ligne ? { error: null } : await table("candidatures_ouvertes").insert({ company_id: companyId, origine: "pilote" }))
     : await table("candidatures_ouvertes").delete().eq("company_id", companyId).eq("origine", "pilote");
   if (error && error.code !== "23505") return { error: error.message };
-  revalidatePath(`/admin/company/${companyId}`);
-  revalidatePath("/admin/pro-max");
+  revaliderPage(`/admin/company/${companyId}`);
+  revaliderPage("/admin/pro-max");
   // Le bouton « Postuler » des offres change de destination : fiche, pages
   // d'offres et cache des offres suivent tout de suite.
   revalidateTag("companies", {});
@@ -330,7 +369,8 @@ export async function statsProMax(): Promise<StatsProMax | null> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const d = data as any;
   return {
-    candidatures: n(d.candidatures), semaine: n(d.semaine), parEtape: d.parEtape ?? {},
+    candidatures: n(d.candidatures), semaine: n(d.semaine),
+    parEtape: Object.fromEntries(Object.entries(d.parEtape ?? {}).map(([k, v]) => [k, n(v)])),
     fichiers: n(d.fichiers), octets: n(d.octets), lettres: n(d.lettres), plusAncienne: d.plusAncienne ?? null,
     orphelins: n(d.orphelins), sansFichier: n(d.sansFichier), lectures: n(d.lectures),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

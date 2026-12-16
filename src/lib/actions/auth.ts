@@ -1,5 +1,6 @@
 "use server";
 
+import { effacerDocumentsDe } from "@/lib/candidatures";
 import { redirect } from "next/navigation";
 import { SITE_URL } from "@/lib/siteUrl";
 import { createClient } from "@/lib/supabase/server";
@@ -272,6 +273,9 @@ export async function deleteAccount(): Promise<{ error?: string }> {
   if ((campagnesEnCours ?? 0) > 0) {
     return { error: t("auth.errCampagne") };
   }
+
+  // Les CV et lettres de ses candidatures partent avec le compte, tout de suite.
+  await effacerDocumentsDe(user.id);
 
   // La photo de profil est publique : elle part avec le compte.
   const { data: fichiers } = await admin.storage.from("avatars").list(user.id);

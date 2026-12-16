@@ -10,8 +10,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { domaineOfficiel, domainePartage, emailDuDomaine, emailValide } from "@/lib/domaineEntreprise";
 import { echapperIlike, ipVisiteur, limiteDepassee, motDePasseDuCompte } from "@/lib/compteEntreprise";
 import { sendCodeRevendication, sendDemandeRecue, sendRevendicationAValider } from "@/lib/email";
-import { ABONNEMENT, tarif, montantFacture, type Formule, type Niveau } from "@/lib/tarifs";
-import { candidaturesOuvertes } from "@/lib/ouverture";
+import { ABONNEMENT, tarif, montantFacture, prixEnTest, type Formule, type Niveau } from "@/lib/tarifs";
+import { proMaxEnVente } from "@/lib/venteProMax";
 import { categorieEnAttente } from "@/lib/categorieAttente";
 import { langueRequete, tRequete } from "@/i18n/requete";
 
@@ -341,8 +341,8 @@ export async function lancerAbonnement(id: string, formule: Formule, niveauDeman
     const user = await getUser();
     if (!user || !UUID.test(id) || !Object.hasOwn(ABONNEMENT, formule)) return { error: t("revend.eDemande") };
     if (!process.env.STRIPE_SECRET_KEY) return { error: t("revend.ePaiementIndispo") };
-    // Pro Max ne se vend que là où les candidatures sont ouvertes.
-    const niveau: Niveau = niveauDemande === "pro_max" && candidaturesOuvertes ? "pro_max" : "pro";
+    // Pro Max ne se vend que là où il est montré aux candidats.
+    const niveau: Niveau = niveauDemande === "pro_max" && proMaxEnVente() ? "pro_max" : "pro";
     if (niveauDemande !== niveau) return { error: t("revend.eDemande") };
 
     const { data } = await table().select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
@@ -363,6 +363,9 @@ export async function lancerAbonnement(id: string, formule: Formule, niveauDeman
     const meta: Record<string, string> = creation
       ? { type: "creation_entreprise", revendication_id: r.id, user_id: user.id, niveau }
       : { type: "abonnement_entreprise", company_id: c.id, revendication_id: r.id, user_id: user.id, niveau };
+    // Marque des abonnements encaissés au prix de test : ils ne passent jamais
+    // d'un niveau à l'autre au vrai prix, et inversement.
+    if (prixEnTest()) meta.prix_test = "1";
     // Un seul paiement possible par demande. La page de paiement précédente,
     // si elle existe : déjà payée, on active au lieu d'encaisser une seconde
     // fois ; encore ouverte, on l'expire, pour qu'un deuxième onglet ne puisse
@@ -397,7 +400,8 @@ export async function lancerAbonnement(id: string, formule: Formule, niveauDeman
       client_reference_id: creation ? r.id : c.id,
       metadata: meta,
       subscription_data: { metadata: meta },
-      allow_promotion_codes: true,
+      // Les codes promo sont faits pour Pro : ils ne rendent pas Pro Max gratuit.
+      allow_promotion_codes: niveau === "pro",
       billing_address_collection: "required",
       success_url: `${base}/espace-entreprise?bienvenue=1&session={CHECKOUT_SESSION_ID}`,
       cancel_url: creation ? `${base}/creer-entreprise` : `${base}/revendiquer/${c.slug}`,
