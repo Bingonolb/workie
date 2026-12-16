@@ -5,7 +5,7 @@ import { useT } from "@/i18n/FournisseurLangue";
 import { candidaturesOuvertes } from "@/lib/ouverture";
 import { tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
 
-/** Clé de session posée par la page des tarifs quand on y choisit Pro Max. */
+/** Clé (stockage local) posée par la page des tarifs quand on y choisit Pro Max. */
 export const CLE_NIVEAU = "workie_niveau";
 
 /**
@@ -17,12 +17,12 @@ export function ChoixNiveau({ niveau, setNiveau, formule }: { niveau: Niveau; se
   // Pro Max choisi sur la page des tarifs : il est déjà coché ici.
   useEffect(() => {
     if (!candidaturesOuvertes) return;
-    try { if (sessionStorage.getItem(CLE_NIVEAU) === "pro_max") setNiveau("pro_max"); } catch { /* navigation privée */ }
+    try { if (localStorage.getItem(CLE_NIVEAU) === "pro_max") setNiveau("pro_max"); } catch { /* navigation privée */ }
   }, [setNiveau]);
   if (!candidaturesOuvertes) return null;
   const choisir = (n: Niveau) => {
     setNiveau(n);
-    try { sessionStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ }
+    try { localStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ }
   };
   const ligne = (n: Niveau) => t(formule === "annuel" ? "niveau.prixAn" : "niveau.prixMois", { prix: prixChf(tarif(n, formule).chf) });
   return (

@@ -1558,7 +1558,11 @@
     "procheTitre": "Votre entreprise est peut-être déjà sur Workie :",
     "procheAction": "Revendiquer",
     "doublonIde": "Ce numéro IDE appartient déjà à cette fiche : revendiquez-la. Une erreur ? Écrivez-nous à contact@workie.ch.",
-    "eIdeConnu": "Ce numéro IDE est déjà connu de Workie. Écrivez-nous à contact@workie.ch : nous vous donnons la main sur la fiche."
+    "eIdeConnu": "Ce numéro IDE est déjà connu de Workie. Écrivez-nous à contact@workie.ch : nous vous donnons la main sur la fiche.",
+    "comment3Max": "Vous choisissez Pro ({pro} CHF par mois) ou Pro Max ({max} CHF par mois, candidatures comprises), au mois ou à l'année : la fiche est publiée aussitôt.",
+    "rienFactureMax": "Rien n'est publié ni facturé à cette étape. Vous choisirez Pro ou Pro Max, au mois ou à l'année, une fois la fiche acceptée.",
+    "formuleTitre": "Votre formule",
+    "formuleAide": "Vous pourrez encore changer, et choisir entre mois et année, au moment du paiement."
   },
   "mdpChamp": {
     "confirmer": "Confirmez le mot de passe",

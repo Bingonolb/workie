@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Check, ShieldCheck } from "lucide-react";
 import { fichesProches, demarrerCreation } from "@/lib/actions/creationEntreprise";
 import { verifierCodeRevendication, lancerAbonnement, type EtatRevendication } from "@/lib/actions/revendication";
-import { ABONNEMENT, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
+import { ABONNEMENT, PRO_MAX, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { ChoixNiveau } from "@/components/abonnement/ChoixNiveau";
 import { EMPLOYEE_RANGES, LANGUES_SAISIE } from "@/lib/types";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
@@ -260,7 +261,7 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
       <div style={{ ...carte, gap: 12, padding: "18px 20px" }}>
         <p style={{ ...titreBloc, borderTop: "none", paddingTop: 0 }}>{t("creation.commentTitre")}</p>
         <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
-          {[t("creation.comment1"), t("creation.comment2"), t("creation.comment3", { mois: prixChf(ABONNEMENT.mensuel.chf), an: prixChf(ABONNEMENT.annuel.chf) })].map((x, i) => (
+          {[t("creation.comment1"), t("creation.comment2"), candidaturesOuvertes ? t("creation.comment3Max", { pro: prixChf(ABONNEMENT.mensuel.chf), max: prixChf(PRO_MAX.mensuel.chf) }) : t("creation.comment3", { mois: prixChf(ABONNEMENT.mensuel.chf), an: prixChf(ABONNEMENT.annuel.chf) })].map((x, i) => (
             <li key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start", fontSize: 14.5, lineHeight: 1.55 }}>
               <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--encre)", color: "var(--encre-texte)", display: "grid", placeItems: "center", fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>{i + 1}</span>
               <span>{x}</span>
@@ -383,10 +384,17 @@ export function ParcoursCreation({ connecte, etatInitial, secteurs, enLigne, can
         {!connecte && (
           <ChampsMotDePasse libelle={t("revend.motDePasse")} aide={t("revend.motDePasseAide")} styleChamp={champ} styleEtiquette={etiquette} />
         )}
+        {candidaturesOuvertes && (
+          <div style={{ display: "grid", gap: 8 }}>
+            <p style={{ ...titreBloc }}>{t("creation.formuleTitre")}</p>
+            <ChoixNiveau niveau={niveau} setNiveau={setNiveau} formule="mensuel" />
+            <span style={{ fontSize: 12.5, color: "var(--text-muted)" }}>{t("creation.formuleAide")}</span>
+          </div>
+        )}
         {alerte}
         <button type="submit" className="btn btn-encre btn-bloc" disabled={enCours}>{enCours ? t("revend.envoi") : t("revend.recevoirCode")}</button>
         <p style={{ fontSize: 12.5, color: "var(--text-muted)", textAlign: "center", lineHeight: 1.5 }}>
-          {t("creation.rienFacture", { mois: libelle("mensuel"), an: libelle("annuel") })}
+          {candidaturesOuvertes ? t("creation.rienFactureMax") : t("creation.rienFacture", { mois: libelle("mensuel"), an: libelle("annuel") })}
         </p>
         {!connecte && (
           <p style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>

@@ -1558,7 +1558,11 @@
     "procheTitre": "Ihr Unternehmen ist vielleicht schon auf Workie:",
     "procheAction": "Übernehmen",
     "doublonIde": "Diese UID gehört bereits zu diesem Profil: Übernehmen Sie es. Ein Fehler? Schreiben Sie uns an contact@workie.ch.",
-    "eIdeConnu": "Diese UID ist Workie bereits bekannt. Schreiben Sie uns an contact@workie.ch: Wir übergeben Ihnen das Profil."
+    "eIdeConnu": "Diese UID ist Workie bereits bekannt. Schreiben Sie uns an contact@workie.ch: Wir übergeben Ihnen das Profil.",
+    "comment3Max": "Sie wählen Pro (CHF {pro} pro Monat) oder Pro Max (CHF {max} pro Monat, mit Bewerbungen), monatlich oder jährlich: Das Profil wird sofort veröffentlicht.",
+    "rienFactureMax": "In diesem Schritt wird nichts veröffentlicht oder verrechnet. Sie wählen Pro oder Pro Max, monatlich oder jährlich, sobald das Profil angenommen ist.",
+    "formuleTitre": "Ihr Abo",
+    "formuleAide": "Bei der Zahlung können Sie noch wechseln und zwischen monatlich und jährlich wählen."
   },
   "mdpChamp": {
     "confirmer": "Passwort bestätigen",

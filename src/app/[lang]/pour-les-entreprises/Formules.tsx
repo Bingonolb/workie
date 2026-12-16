@@ -63,7 +63,7 @@ export function Formules() {
   const parMois = annuel ? Math.floor((ABONNEMENT.annuel.chf / 12) * 100) / 100 : ABONNEMENT.mensuel.chf;
   const parMoisMax = annuel ? Math.floor((PRO_MAX.annuel.chf / 12) * 100) / 100 : PRO_MAX.mensuel.chf;
   // Le niveau choisi ici est repris, coché, à l'étape du paiement.
-  const retenir = (n: "pro" | "pro_max") => { try { sessionStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ } };
+  const retenir = (n: "pro" | "pro_max") => { try { localStorage.setItem(CLE_NIVEAU, n); } catch { /* navigation privée */ } };
 
   const cartes: { id: Niveau; nom: string; accroche: string; prix: React.ReactNode; detail: string; points: CleMessage[]; avant?: string; action: React.ReactNode; vedette?: boolean; bientot?: boolean }[] = [
     {
