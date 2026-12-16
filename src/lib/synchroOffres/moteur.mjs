@@ -1383,6 +1383,14 @@ const LECTEURS = {
 
 // ─── Synchronisation d'une entreprise ────────────────────────────────
 const CHAMPS = ["langue", "metier", "title", "location", "contract_type", "taux_min", "taux_max", "apply_url"];
+// Les deux fermetures qui attendent une confirmation la nuit suivante : le
+// message d'erreur de la première nuit sert de mémoire.
+const PREMIERE_NUIT_VIDE = "flux vide, première nuit";
+const PREMIERE_NUIT_MASSIVE = "fermeture massive, première nuit";
+/** La première nuit a eu lieu il y a au moins 16 h : une passe manuelle juste après ne la confirme pas. */
+const confirmee = (src, marque) => String(src.derniere_erreur ?? "").startsWith(marque)
+  && !!src.derniere_synchro && Date.now() - new Date(src.derniere_synchro).getTime() > 16 * 3600 * 1000;
+
 async function synchroniser(src, essai) {
   const { company_id, outil, params } = src;
   const entreprise = src.companies.name;
@@ -1412,6 +1420,11 @@ async function synchroniser(src, essai) {
   // Garde-fou : un flux qui revient soudain vide alors qu'il portait plusieurs
   // offres est plus souvent cassé que réellement vidé. On ne ferme rien.
   if (brutes.length === 0 && actives >= 3) throw new Error(`flux vide alors que ${actives} offres sont en ligne : rien n'est fermé, à vérifier`);
+  // Un flux vide pour une ou deux offres : on ne ferme qu'à la seconde nuit
+  // vide de suite. Une page en panne un soir ne vide plus une petite fiche.
+  if (brutes.length === 0 && actives > 0 && !confirmee(src, PREMIERE_NUIT_VIDE)) {
+    throw new Error(`${PREMIERE_NUIT_VIDE} : ${actives} offre(s) en ligne, rien n'est fermé avant une seconde lecture vide`);
+  }
 
   const maintenant = new Date().toISOString();
   const bilan = { lues: 0, ajoutees: [], modifiees: [], fermees: [], inchangees: 0 };
@@ -1529,10 +1542,16 @@ async function synchroniser(src, essai) {
   // une passe. Rien n'est fermé.
   const ouvertesRestantes = [...parRef.values()].filter(e => e.is_active).length;
   if (bilan.lues === 0 && ouvertesRestantes >= 3) throw new Error(`aucune offre retenue sur ${brutes.length} lues alors que ${ouvertesRestantes} sont en ligne : rien n'est fermé, à vérifier`);
-  for (const ex of parRef.values()) {
-    if (!ex.is_active) continue;
+  const aFermer = [...parRef.values()].filter(ex => ex.is_active
     // Offre présente dans la liste mais page illisible : on ne la ferme pas.
-    if (brutes.some(b => b._illisible && String(b.ref) === ex.source_ref)) continue;
+    && !brutes.some(b => b._illisible && String(b.ref) === ex.source_ref));
+  // Garde-fou ter : une lecture partielle (page tronquée, pagination arrêtée
+  // trop tôt) ne doit pas fermer la moitié des offres d'un coup. Plus de la
+  // moitié et au moins 10 : on attend la nuit suivante pour confirmer.
+  if (aFermer.length >= 10 && aFermer.length > actives / 2 && !confirmee(src, PREMIERE_NUIT_MASSIVE)) {
+    throw new Error(`${PREMIERE_NUIT_MASSIVE} : ${aFermer.length} offres sur ${actives} à fermer, rien n'est fermé avant une seconde lecture`);
+  }
+  for (const ex of aFermer) {
     bilan.fermees.push(ex.title);
     if (!essai) await db.from("job_offers").update({ is_active: false, synced_at: maintenant }).eq("id", ex.id);
   }
@@ -1547,9 +1566,10 @@ async function synchroniser(src, essai) {
  * premier ; passé `budgetMs`, aucune nouvelle entreprise n'est commencée et la
  * passe suivante reprend là. Rend un bilan lisible.
  *
- * @param {{ client: any, essai?: boolean, complet?: boolean, filtre?: string, budgetMs?: number, journal?: (ligne: string) => void }} options
+ * `uneFoisParNuit` (passes automatiques) : ne relit pas une source lue depuis moins de 20 h.
+ * @param {{ client: any, essai?: boolean, complet?: boolean, filtre?: string, budgetMs?: number, uneFoisParNuit?: boolean, journal?: (ligne: string) => void }} options
  */
-export async function synchroniserTout({ client, essai = false, complet: relireTout = false, filtre, budgetMs = Infinity, journal = () => {} }) {
+export async function synchroniserTout({ client, essai = false, complet: relireTout = false, filtre, budgetMs = Infinity, uneFoisParNuit = false, journal = () => {} }) {
   db = client;
   complet = relireTout;
   const debut = Date.now();
@@ -1557,13 +1577,20 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
   // la passe se termine avant les 300 s de la fonction.
   finPasse = Number.isFinite(budgetMs) ? debut + budgetMs + 45_000 : Infinity;
   const { data: sources, error } = await db.from("sources_offres")
-    .select("company_id,outil,params,derniere_synchro,phrases_communes,companies(name,city)")
+    .select("company_id,outil,params,derniere_synchro,derniere_erreur,phrases_communes,companies(name,city)")
     .eq("actif", true)
     .order("derniere_synchro", { ascending: true, nullsFirst: true });
   if (error) throw new Error(error.message);
   // Plusieurs noms possibles, séparés par « | ».
   const noms = (filtre ?? "").toLowerCase().split("|").map(x => x.trim()).filter(Boolean);
-  const choisies = sources.filter(s => !noms.length || noms.some(n => s.companies.name.toLowerCase().includes(n)));
+  // Passe automatique : chaque employeur n'est lu qu'une fois par nuit. Les
+  // passes suivantes ne reprennent que ce qui n'a pas pu l'être. Relire tout
+  // cinq fois par nuit faisait bloquer Workie par certains serveurs (Umantis,
+  // 403 sur ses 29 clients le 16 décembre).
+  const ilYa20h = Date.now() - 20 * 3600 * 1000;
+  const choisies = sources.filter(s => noms.length
+    ? noms.some(n => s.companies.name.toLowerCase().includes(n))
+    : !uneFoisParNuit || relireTout || !s.derniere_synchro || new Date(s.derniere_synchro).getTime() < ilYa20h);
 
   const resultats = [];
   let i = 0;
@@ -1571,7 +1598,10 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
   // Plusieurs entreprises peuvent partager le même serveur (Workday regroupe
   // ses clients sur wd1, wd3, wd5…). Sur un serveur partagé, une seule
   // entreprise à la fois : dix requêtes simultanées y valent un refus (429).
-  const serveur = s => s.outil === "workday" ? s.params.hote.split(".").slice(1).join(".") : `${s.outil}:${JSON.stringify(s.params)}`;
+  // Umantis sert tous ses clients depuis les mêmes serveurs : un à la fois aussi.
+  const serveur = s => s.outil === "workday" ? s.params.hote.split(".").slice(1).join(".")
+    : s.outil === "umantis" ? "umantis"
+    : `${s.outil}:${JSON.stringify(s.params)}`;
   const occupes = new Set();
   await Promise.all(Array.from({ length: Math.min(EN_PARALLELE, choisies.length) }, async () => {
     while (i < choisies.length) {
@@ -1589,7 +1619,11 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
       } catch (e) {
         resultats.push({ entreprise: s.companies.name, outil: s.outil, erreur: e.message });
         journal(`⚠ ${s.companies.name} : ${e.message}`);
-        if (!essai) await db.from("sources_offres").update({ derniere_synchro: new Date().toISOString(), derniere_erreur: e.message.slice(0, 500) }).eq("company_id", s.company_id);
+        // Coupée par la fin du temps : elle n'a pas été lue, elle reste en tête
+        // de file pour la passe suivante. Les autres erreurs attendent la nuit
+        // suivante, pour ne pas marteler un serveur qui refuse.
+        const coupee = e.message.startsWith("passe terminée");
+        if (!essai) await db.from("sources_offres").update({ ...(coupee ? {} : { derniere_synchro: new Date().toISOString() }), derniere_erreur: e.message.slice(0, 500) }).eq("company_id", s.company_id);
       } finally { occupes.delete(serveur(s)); }
     }
   }));

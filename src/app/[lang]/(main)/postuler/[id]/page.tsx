@@ -9,6 +9,7 @@ import { urlOffre } from "@/lib/urlOffre";
 import { meta } from "@/i18n/meta";
 import { tServeur } from "@/i18n/page";
 import { FormulairePostuler } from "./FormulairePostuler";
+import { reprisePossible } from "@/lib/actions/candidatures";
 
 export const dynamic = "force-dynamic";
 export const generateMetadata = () => meta({ titre: "postuler.titre", indexer: false });
@@ -45,12 +46,15 @@ export default async function PagePostuler({ params }: { params: Promise<{ id: s
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: deja } = await (admin.from("candidatures" as any) as any).select("id").eq("offre_id", id).eq("candidat_id", user.id).maybeSingle();
-  const { data: profil } = await admin.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle();
+  const [{ data: profil }, reprise] = await Promise.all([
+    admin.from("profiles").select("full_name, email").eq("id", user.id).maybeSingle(),
+    reprisePossible(),
+  ]);
   const [prenom, ...reste] = String(profil?.full_name ?? "").trim().split(/\s+/);
 
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: "24px 16px 120px" }}>
-      <Link href={retour} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", marginBottom: 14 }}>
+      <Link href={retour} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "var(--text-muted)", textDecoration: "none", minHeight: 44, marginBottom: 4 }}>
         <ChevronLeft size={15} aria-hidden="true" /> {o.title}
       </Link>
       <h1 style={{ fontSize: "clamp(24px, 5vw, 30px)", fontWeight: 850, letterSpacing: "-0.02em", margin: "0 0 6px" }}>{t("postuler.titre")}</h1>
@@ -72,6 +76,7 @@ export default async function PagePostuler({ params }: { params: Promise<{ id: s
         <FormulairePostuler
           offre={o.id} entreprise={entreprise} retour={retour}
           initial={{ prenom: prenom ?? "", nom: reste.join(" "), email: profil?.email ?? user.email ?? "" }}
+          reprise={reprise}
         />
       )}
       <style>{`.carte-postuler { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }`}</style>

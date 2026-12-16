@@ -427,6 +427,13 @@ export function ProfilClient() {
                   une statistique. Mais en la retirant j'avais aussi retire la
                   porte : personne ne pouvait plus arriver a la regie depuis
                   son profil. Elle est ici, comme un reglage du compte. */}
+              {candidaturesOuvertes && (
+                <Link href="/mes-candidatures" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--text-muted)", fontWeight: 600, fontSize: 13.5, textDecoration: "none", width: "fit-content" }}>
+                  <FileText size={15} strokeWidth={2} aria-hidden="true" />
+                  {t("cand.mesTitre")}
+                </Link>
+              )}
+
               <Link
                 href="/profile/ads"
                 style={{
@@ -438,13 +445,6 @@ export function ProfilClient() {
                 <Megaphone size={15} strokeWidth={2} aria-hidden="true" />
                 {t("profil.mesPublicites")}
               </Link>
-
-              {candidaturesOuvertes && (
-                <Link href="/mes-candidatures" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--text-muted)", fontWeight: 600, fontSize: 13.5, textDecoration: "none", width: "fit-content" }}>
-                  <FileText size={15} strokeWidth={2} aria-hidden="true" />
-                  {t("cand.mesTitre")}
-                </Link>
-              )}
 
               <Link href="/ranking" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--text-muted)", fontWeight: 600, fontSize: 13.5, textDecoration: "none", width: "fit-content" }}>
                 <TrendingUp size={15} strokeWidth={2} aria-hidden="true" />

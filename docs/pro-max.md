@@ -30,14 +30,21 @@ l'administration ne l'a pas ouverte comme pilote, fiche par fiche.
 
 Ce qui existe :
 
-- **Ouverture par fiche.** Dans l'admin, sur la page d'une entreprise : « Candidatures sur Workie (pilote Pro Max) ».
-- **Côté candidat.** Sur une offre d'entreprise pilote, le bouton « Postuler sur Workie » remplace le lien externe. Le formulaire demande prénom, nom, e-mail, téléphone (facultatif), un message (facultatif), le CV en PDF (5 Mo au plus) et l'accord explicite. Une page « Mes candidatures », reliée depuis le profil, montre l'étape de chaque candidature, rouvre le CV et permet de la retirer (le CV est effacé avec).
-- **Côté entreprise.** Un onglet « Candidatures » dans l'espace entreprise : la liste, un filtre par offre, le CV par lien signé valable cinq minutes, le contact et le message, et les étapes Reçue, En examen, Entretien, Retenue, Non retenue. Ouvrir le CV passe automatiquement la candidature de « Reçue » à « En examen ».
-- **E-mails.** Accusé de réception au candidat, alerte aux personnes qui gèrent la fiche, et un refus poli envoyé une seule fois quand la candidature passe à « Non retenue ».
-- **Effacement automatique.** Une tâche de nuit (`/api/cron/purge-candidatures`, 2 h 15) efface les candidatures et leurs CV six mois après leur dernière mise à jour, ainsi que les CV restés seuls (offre, fiche ou compte supprimés).
-- **Protections.** Tables et stockage fermés à tous les comptes : seul le serveur lit et écrit, après avoir vérifié qui demande. Contrôle du vrai contenu PDF (pas seulement le nom du fichier), une seule candidature par offre et par compte, limites d'envoi par compte et par adresse IP.
+- **Ouverture par fiche.** Dans l'admin, onglet « Pro Max » : les entreprises ouvertes, leurs chiffres, la recherche d'une fiche à ouvrir, « Vue entreprise » et « Fermer ». Aussi sur la page d'une entreprise : « Candidatures sur Workie (pilote Pro Max) ». Fermer arrête la réception ; l'entreprise garde l'accès aux dossiers déjà reçus jusqu'à leur effacement.
+- **Côté candidat.** Sur une offre d'entreprise pilote, « Postuler sur Workie » remplace le lien externe. Le formulaire demande prénom, nom, e-mail de contact, téléphone (facultatif), message (facultatif), le CV en PDF et, si on veut, une lettre de motivation en PDF (5 Mo chacun), par toucher ou glisser-déposer, et l'accord explicite. Le CV de la dernière candidature peut être repris sans le renvoyer (une copie : chaque candidature s'efface seule). « Mes candidatures » (depuis le profil) montre le suivi en quatre temps (Envoyée, En examen, Entretien, Réponse), la date à laquelle l'entreprise a ouvert le dossier, la date d'effacement, rouvre CV et lettre, et permet de retirer (documents effacés avec).
+- **Côté entreprise.** Onglet « Candidatures » : la liste, les nouvelles signalées, un filtre par offre (offres fermées ou supprimées comprises, l'intitulé est gardé), contact, message, CV et lettre, et les étapes Reçue, En examen, Entretien, Retenue, Non retenue. Ouvrir le dossier depuis Workie le passe « En examen ».
+- **E-mails.** Accusé de réception, alerte aux personnes qui gèrent la fiche, refus poli envoyé une seule fois. Les e-mails au candidat partent à l'adresse **vérifiée de son compte**, jamais à l'adresse saisie : Workie n'écrit pas à une adresse que personne n'a confirmée.
+- **Effacement automatique.** Tâche de nuit (`/api/cron/purge-candidatures`, 2 h 15) : candidatures, CV et lettres **six mois après l'envoi**, quoi que fasse l'entreprise ensuite (changer l'étape ne prolonge rien) ; fichiers restés seuls ; journal des lectures au-delà d'un an.
 
-Testé en local en 375 px, de bout en bout, avec des comptes d'essai supprimés ensuite : dépôt, refus d'un faux PDF, CV illisible par un visiteur ou par un autre compte, lecture par le candidat et par l'entreprise, changement d'étape, refus envoyé une seule fois, retrait.
+### Comment un CV est protégé
+
+- **Aucun lien public, aucun lien signé.** Un document ne sort du stockage que par `/api/cv/<id>`, qui revérifie la session à chaque lecture : le candidat, les comptes de la fiche (abonnement actif), ou l'admin confirmé par son code. Même réponse « introuvable » qu'un dossier n'existe pas ou ne soit pas à vous : rien ne se devine.
+- **Servi sans aucun droit.** `Content-Security-Policy: sandbox` (le fichier s'ouvre comme une origine vide, sans accès à la session de workie.ch), `nosniff`, `no-store`, `noindex`, `no-referrer`. La règle d'en-têtes générale du site ne s'applique pas à ce chemin, sinon elle écraserait ces en-têtes (c'est arrivé, corrigé). Chrome affiche le PDF normalement.
+- **Fichiers piégés refusés à l'envoi.** Vrai PDF (`%PDF-`), pas de JavaScript (y compris écrit en hexadécimal), d'ouverture de programme, de fichier glissé dedans, de formulaire XFA, ni de page web déguisée. La recherche ignore le contenu des flux compressés, sinon un CV sur trois de 5 Mo était refusé à tort (`src/__tests__/pdf-candidature.test.ts`).
+- **Journal des lectures** (`cv_consultations`) : qui, quand, à quel titre (candidat, entreprise, admin), quel document. Gardé un an, même après le retrait. Une relecture dans les 10 minutes n'est pas recomptée. 400 lectures par jour et par compte au plus.
+- **Tables, stockage et fonctions fermés** aux comptes et aux visiteurs ; seul le serveur y accède.
+
+Testé le 16 décembre 2026 en local, en 375 px, par cinq rôles (codeur, relecteur, candidat, RH, pirate) : dépôts, refus de chaque fichier piégé, reprise du CV, lettre, lecture par le candidat et l'entreprise, accès refusé à un autre compte, au visiteur, au stockage et aux tables en direct, route du nettoyage fermée, page admin fermée aux autres comptes.
 
 Ce qui manque encore :
 

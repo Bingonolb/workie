@@ -160,7 +160,7 @@ function Formulaire({ offre, onFini }: { offre: Offre | null; onFini: () => void
     </form>
   );
 }
-export function GestionOffres({ offres, maintenant }: { offres: Offre[]; maintenant: number }) {
+export function GestionOffres({ offres, maintenant, recoit = false }: { offres: Offre[]; maintenant: number; /** Candidatures reçues sur Workie (Pro Max). */ recoit?: boolean }) {
   const router = useRouter();
   const t = useT();
   const langue = useLangue();
@@ -169,7 +169,7 @@ export function GestionOffres({ offres, maintenant }: { offres: Offre[]; mainten
   const [enCours, demarrer] = useTransition();
 
   const supprimer = (o: Offre) => {
-    if (!window.confirm(t("offresForm.confirmerRetrait", { titre: o.title }))) return;
+    if (!window.confirm(t(recoit ? "offresForm.confirmerRetraitPilote" : "offresForm.confirmerRetrait", { titre: o.title }))) return;
     demarrer(async () => { await retirerOffre(o.id); router.refresh(); });
   };
 
@@ -187,7 +187,7 @@ export function GestionOffres({ offres, maintenant }: { offres: Offre[]; mainten
             <button type="button" className="btn btn-encre btn-sm" onClick={() => setEdition("nouvelle")}><Plus size={15} aria-hidden="true" /> {t("offresForm.ajouter")}</button>
           )}
         </div>
-        <p style={{ padding: "14px 22px 4px", fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.55, maxWidth: 600 }}>{t("offresForm.intro")}</p>
+        <p style={{ padding: "14px 22px 4px", fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.55, maxWidth: 600 }}>{t(recoit ? "offresForm.introPilote" : "offresForm.intro")}</p>
 
         {offres.length === 0 ? (
           <div style={{ textAlign: "center", padding: "30px 22px 34px" }}>

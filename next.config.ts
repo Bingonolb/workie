@@ -50,8 +50,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      // 20MB was excessive; max realistic: cover image (5MB) + logo (2MB)
-      bodySizeLimit: "8mb",
+      // Le plus gros envoi : une candidature, CV et lettre de 5 Mo chacun.
+      bodySizeLimit: "12mb",
       // workie.ch redirige vers www.workie.ch, mais des onglets ouverts sur
       // l'adresse sans « www » envoient encore cette origine : sans cette
       // liste, leurs actions (favori, flamme) étaient refusées.
@@ -70,7 +70,9 @@ const nextConfig: NextConfig = {
     return [{ source: "/jobs", destination: "/explore", permanent: true }];
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // /api/cv pose ses propres en-têtes, plus stricts (« sandbox ») : la règle
+    // générale les écraserait, elle ne s'y applique donc pas.
+    return [{ source: "/((?!api/cv/).*)", headers: securityHeaders }];
   },
   images: {
     dangerouslyAllowSVG: true,

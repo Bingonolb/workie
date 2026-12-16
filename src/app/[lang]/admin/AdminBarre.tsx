@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { cheminSansLangue } from "@/i18n/chemin";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 
 /**
  * L'en-tête commun à toutes les pages d'administration.
@@ -17,6 +18,7 @@ import { cheminSansLangue } from "@/i18n/chemin";
  */
 const ONGLETS = [
   { href: "/admin", libelle: "Entreprises", actif: (p: string) => p === "/admin" || p.startsWith("/admin/company") },
+  ...(candidaturesOuvertes ? [{ href: "/admin/pro-max", libelle: "Pro Max", actif: (p: string) => p.startsWith("/admin/pro-max") }] : []),
   { href: "/admin/revendications", libelle: "Demandes", actif: (p: string) => p.startsWith("/admin/revendications") },
   { href: "/admin/utilisateurs", libelle: "Utilisateurs", actif: (p: string) => p.startsWith("/admin/utilisateurs") },
   { href: "/admin/signalements", libelle: "Signalements", actif: (p: string) => p.startsWith("/admin/signalements") },

@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ erreur: "non autorisé" }, { status: 401 });
   }
   try {
-    const bilan = await synchroniserTout({ client: createAdminClient(), budgetMs: BUDGET_MS, journal: (l: string) => console.log(l) });
+    const bilan = await synchroniserTout({ client: createAdminClient(), budgetMs: BUDGET_MS, uneFoisParNuit: true, journal: (l: string) => console.log(l) });
     // Les fiches lisent leurs offres depuis un cache : on le vide pour que les
     // nouvelles offres apparaissent sans attendre.
     if (bilan.ajoutees || bilan.modifiees || bilan.fermees) revalidateTag("companies", {});

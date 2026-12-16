@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { candidaturesRecues } from "@/lib/actions/candidatures";
 import { ficheGeree } from "@/lib/actions/espaceEntreprise";
-import { entrepriseRecoit } from "@/lib/candidatures";
+import { boiteVisible } from "@/lib/candidatures";
 import { tServeur } from "@/i18n/page";
 import { BoiteCandidatures } from "./BoiteCandidatures";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 /** Les candidatures reçues sur Workie (fiches pilotes Pro Max). */
 export default async function PageCandidatures() {
   const fiche = await ficheGeree();
-  if (!fiche || !(await entrepriseRecoit(fiche.id))) notFound();
+  if (!fiche || !(await boiteVisible(fiche.id))) notFound();
   const [liste, t] = await Promise.all([candidaturesRecues(), tServeur()]);
   return (
     <section style={{ display: "grid", gap: 14 }}>

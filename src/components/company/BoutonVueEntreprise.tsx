@@ -11,12 +11,12 @@ import { entrerVueEntreprise } from "@/lib/actions/espaceEntreprise";
  * Il ne reste jamais muet : si la session n'a pas encore validé le code à 6
  * chiffres, il y envoie, puis ramène ici ; toute autre erreur s'affiche.
  */
-export function BoutonVueEntreprise({ companyId }: { companyId: string }) {
+export function BoutonVueEntreprise({ companyId, variante = "photo" }: { companyId: string; /** « photo » sur une bannière, « clair » sur un fond uni. */ variante?: "photo" | "clair" }) {
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   return (
     <span style={{ position: "relative", display: "inline-flex" }}>
-      <button type="button" className="btn btn-photo" disabled={enCours} aria-label="Voir l'espace entreprise de cette fiche"
+      <button type="button" className={variante === "clair" ? "btn btn-clair btn-sm" : "btn btn-photo"} disabled={enCours} aria-label="Voir l'espace entreprise de cette fiche"
         onClick={() => demarrer(async () => {
           setErreur(null);
           const r = await entrerVueEntreprise(companyId);

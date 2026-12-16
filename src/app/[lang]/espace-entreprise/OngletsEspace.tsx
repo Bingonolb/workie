@@ -15,7 +15,7 @@ const ONGLETS = [
   { href: "/espace-entreprise/publicites", label: "espace.ongletPub" },
 ] as const;
 
-export function OngletsEspace({ slug, candidatures = false }: { slug: string; candidatures?: boolean }) {
+export function OngletsEspace({ slug, candidatures = false, nouvelles = 0 }: { slug: string; candidatures?: boolean; nouvelles?: number }) {
   const chemin = cheminSansLangue(usePathname());
   const t = useT();
   const barre = useRef<HTMLElement>(null);
@@ -37,7 +37,12 @@ export function OngletsEspace({ slug, candidatures = false }: { slug: string; ca
             display: "inline-flex", alignItems: "center", minHeight: 50, padding: "0 14px", fontSize: 14, fontWeight: actif ? 700 : 550, whiteSpace: "nowrap",
             color: actif ? "var(--text)" : "var(--text-muted)", textDecoration: "none",
             boxShadow: actif ? "inset 0 -2px 0 var(--brand)" : "none",
-          }}>{t(o.label)}</Link>
+          }}>
+            {t(o.label)}
+            {o.href === "/espace-entreprise/candidatures" && nouvelles > 0 && (
+              <span aria-label={nouvelles > 1 ? t("cand.nouvelles", { n: nouvelles }) : t("cand.nouvelle")} style={{ marginLeft: 6, minWidth: 20, height: 20, padding: "0 6px", borderRadius: 999, background: "var(--brand)", color: "#fff", fontSize: 11.5, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>{nouvelles > 99 ? "99+" : nouvelles}</span>
+            )}
+          </Link>
         );
       })}
       <Link href={`/entreprise/${slug}`} target="_blank" style={{
