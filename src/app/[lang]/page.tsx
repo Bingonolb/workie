@@ -21,8 +21,23 @@ import { langueDeLaPage, tServeur } from "@/i18n/page";
 
 export const revalidate = 300; // ISR — redirect for logged-in users handled in middleware
 
+/**
+ * Une lecture ratée (base occupée pendant une construction qui prérend des
+ * centaines de pages, délai dépassé) est réessayée deux fois avant d'abandonner :
+ * une seule erreur passagère ne doit ni afficher « 0 », ni faire échouer la
+ * mise en ligne.
+ */
+async function avecEssais<T>(lire: () => Promise<T>): Promise<T> {
+  for (let essai = 1; ; essai++) {
+    try { return await lire(); } catch (e) {
+      if (essai >= 3) throw e;
+      await new Promise(r => setTimeout(r, 800 * essai));
+    }
+  }
+}
+
 const getLandingCounts = unstable_cache(
-  async () => {
+  () => avecEssais(async () => {
     const admin = createAdminClient();
     const enLigne = await getSecteursEnLigne();
     const [{ count: companyCount, error: e1 }, { count: reviewCount, error: e2 }, { count: offresCount, error: e3 }] = await Promise.all([
@@ -42,7 +57,7 @@ const getLandingCounts = unstable_cache(
     // vide : retenu tel quel, il affichait « 0 offres » jusqu'au prochain
     // calcul. On lève l'erreur : rien n'est mis en cache, et la page garde
     // ses derniers bons chiffres.
-    if (e1 || e2 || e3 || offresCount == null || companyCount == null) throw new Error(`chiffres de l'accueil illisibles : ${(e1 ?? e2 ?? e3)?.message ?? "compte vide"}`);
+    if (e1 || e2 || e3 || offresCount == null || companyCount == null) throw new Error(`chiffres de l'accueil illisibles : ${[e1, e2, e3].filter(Boolean).map(e => `${e!.code ?? ""} ${e!.message || e!.details || "sans message"}`).join(" / ") || "compte vide"}`);
     // Cantons réellement couverts : « CH » (présence nationale) ne compte pas.
     const cantons = new Set<string>();
     for (let de = 0; ; de += 1000) {
@@ -51,7 +66,7 @@ const getLandingCounts = unstable_cache(
       if (!data || data.length < 1000) break;
     }
     return { companies: companyCount ?? 0, reviews: reviewCount ?? 0, offres: offresCount ?? 0, cantons: cantons.size };
-  },
+  }),
   ["landing-counts-v4"],
   { revalidate: 300, tags: ["landing-counts-v2", "companies"] }
 );
