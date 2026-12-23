@@ -624,7 +624,7 @@ function SwipeCard({ company, flameIds, overlayDir, overlayOpacity }: {
           {/* Aucun salaire affiché (décision du 2026-11-16). */}
         </div>
         {company.description && (
-          <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+          <p className="swipe-texte" style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {company.description}
           </p>
         )}

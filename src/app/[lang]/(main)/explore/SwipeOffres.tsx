@@ -229,7 +229,7 @@ function CarteSwipeOffre({ o, direction, intensite, gardee }: { o: OffreAffichee
           </div>
         )}
         <div style={{ position: "absolute", bottom: 16, left: 20, right: 20 }}>
-          <p style={{ fontSize: 13, color: "rgba(255,255,255,0.8)", marginBottom: 4 }}>{e.subsector || nomSecteur(e.sector, langue)}</p>
+          <p className="swipe-texte" style={{ fontSize: 13, color: "rgba(255,255,255,0.8)", marginBottom: 4 }}>{e.subsector || nomSecteur(e.sector, langue)}</p>
           <p style={{ fontSize: 24, fontWeight: 900, color: "#fff", letterSpacing: "-0.02em", lineHeight: 1.15, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.title}</p>
         </div>
       </div>
@@ -238,7 +238,7 @@ function CarteSwipeOffre({ o, direction, intensite, gardee }: { o: OffreAffichee
           {lieu && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13.5, fontWeight: 600, color: "var(--text)", marginRight: 4 }}><MapPin size={14} aria-hidden="true" />{lieu}</span>}
           {faits.map(f => <span key={f} style={{ fontSize: 13, fontWeight: 700, lineHeight: 1, padding: "6px 8px", borderRadius: 7, background: "var(--surface2)", color: "var(--text)" }}>{f}</span>)}
         </div>
-        {o.apercu && <p className="swipe-apercu" style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.apercu}</p>}
+        {o.apercu && <p className="swipe-apercu swipe-texte" style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.apercu}</p>}
       </div>
     </div>
   );
