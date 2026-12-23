@@ -31,6 +31,9 @@ function ChampPdf({ nom, titre, choisir, aide, requis, fichier, setFichier, erre
   const langue = useLangue();
   const champ = useRef<HTMLInputElement>(null);
   const [survol, setSurvol] = useState(false);
+  // Retiré par le formulaire (document refusé par le serveur) : le champ du
+  // navigateur doit se vider aussi, sinon le même fichier repartirait.
+  useEffect(() => { if (!fichier && champ.current) champ.current.value = ""; }, [fichier]);
   const vider = () => { setFichier(null); if (champ.current) champ.current.value = ""; };
   const prendre = (f: File | null) => {
     setErreur(null);
@@ -79,6 +82,8 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
 }) {
   const t = useT();
   const langue = useLangue();
+  const [cv, setCv] = useState<File | null>(null);
+  const [lettre, setLettre] = useState<File | null>(null);
   // Une coupure réseau ou un envoi refusé avant le serveur ne doit jamais
   // remplacer la page : le candidat garderait tout ce qu'il a saisi.
   const [etat, envoyer, enCours] = useActionState<EtatPostuler, FormData>(async (avant, donnees) => {
@@ -87,12 +92,13 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
       // La carte « Mes candidatures » du profil apparaît dès la première :
       // le profil gardé en mémoire ne la connaît pas encore.
       if (r.ok) { oublier(CLE_PROFIL); oublierPersistant(CLE_PROFIL); }
+      // Un document refusé ne reste pas affiché comme s'il était accepté.
+      if (r.champ === "cv") setCv(null);
+      if (r.champ === "lettre") setLettre(null);
       return r;
     } catch { return { error: t("postuler.eReseau") }; }
   }, {});
   const [manque, setManque] = useState<string | null>(null);
-  const [cv, setCv] = useState<File | null>(null);
-  const [lettre, setLettre] = useState<File | null>(null);
   const [erreurCv, setErreurCv] = useState<string | null>(null);
   const [erreurLettre, setErreurLettre] = useState<string | null>(null);
   const [reprendre, setReprendre] = useState(!!reprise);
@@ -103,7 +109,7 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
   const blocErreur = useRef<HTMLParagraphElement>(null);
   const erreurServeur = etat.error && erreurVue !== etat ? etat.error : null;
   useEffect(() => { if (erreurServeur) blocErreur.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [erreurServeur]);
-  const masquer = () => setErreurVue(etat);
+  const masquer = () => { setErreurVue(etat); setManque(null); };
 
   if (etat.ok) {
     return (
@@ -172,7 +178,7 @@ export function FormulairePostuler({ offre, entreprise, retour, initial, reprise
         <>
           <ChampPdf nom="cv" titre={t("postuler.cv")} choisir={t("postuler.cvChoisir")} aide={t("postuler.cvAide")} requis
             fichier={cv} setFichier={setCv} erreur={erreurCv} setErreur={setErreurCv} auChoix={masquer} />
-          {reprise && <button type="button" className="fp-retirer" style={{ marginTop: -8 }} onClick={() => { setReprendre(true); setCv(null); setErreurCv(null); }}><RotateCcw size={14} aria-hidden="true" /> {t("postuler.reprendre")}</button>}
+          {reprise && <button type="button" className="fp-retirer" style={{ marginTop: -8 }} onClick={() => { setReprendre(true); setCv(null); setErreurCv(null); masquer(); }}><RotateCcw size={14} aria-hidden="true" /> {t("postuler.reprendre")}</button>}
         </>
       )}
 

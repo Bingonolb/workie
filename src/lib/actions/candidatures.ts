@@ -65,7 +65,8 @@ async function offreOuverte(offreId: string) {
   return { id: o.id as string, titre: o.title as string, companyId: o.company_id as string, entreprise: o.companies.name as string };
 }
 
-export type EtatPostuler = { error?: string; ok?: boolean };
+/** `champ` : le document refusé, que le formulaire doit retirer. */
+export type EtatPostuler = { error?: string; ok?: boolean; champ?: "cv" | "lettre" };
 
 /** Envoyer une candidature : un CV en PDF, quelques lignes, l'accord du candidat. */
 export async function postuler(_avant: EtatPostuler, form: FormData): Promise<EtatPostuler> {
@@ -98,9 +99,9 @@ export async function postuler(_avant: EtatPostuler, form: FormData): Promise<Et
     if (await limiteDepassee([[`postuler:compte:${user.id}`, 30], [`postuler:ip:${empreinteIp(ip)}`, 60], [`postuler:fiche:${offre.companyId}`, 150]])) return { error: t("postuler.eLimite") };
 
     const cv = await lirePdf(form.get("cv"));
-    if (cv && "erreur" in cv) return { error: t(ERREUR_CV[cv.erreur]) };
+    if (cv && "erreur" in cv) return { error: t(ERREUR_CV[cv.erreur]), champ: "cv" };
     const lettre = await lirePdf(form.get("lettre"));
-    if (lettre && "erreur" in lettre) return { error: t(ERREUR_LETTRE[lettre.erreur]) };
+    if (lettre && "erreur" in lettre) return { error: t(ERREUR_LETTRE[lettre.erreur]), champ: "lettre" };
     // Une fonction Vercel refuse toute requête au-delà de 4,5 Mo : les deux
     // documents ensemble restent sous MAX_ENVOI (le navigateur le vérifie aussi).
     if ((cv && "taille" in cv ? cv.taille : 0) + (lettre && "taille" in lettre ? lettre.taille : 0) > MAX_ENVOI) return { error: t("postuler.eTailleTotale") };
