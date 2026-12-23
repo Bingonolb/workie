@@ -1,17 +1,21 @@
-import { ficheGeree, synchroniserAbonnement } from "@/lib/actions/espaceEntreprise";
+import { ficheGeree } from "@/lib/actions/espaceEntreprise";
+import { synchroniserAbonnement } from "@/lib/synchroAbonnement";
 import { BoutonPortail } from "./BoutonPortail";
 import { CarteNiveau } from "./CarteNiveau";
 import { etatNiveau } from "@/lib/actions/niveauAbonnement";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 
 export default async function PageAbonnement() {
-  const avant = await ficheGeree();
-  if (avant) await synchroniserAbonnement(avant.id);
-  const [c, t, langue, niveau] = await Promise.all([ficheGeree(), tServeur(), langueDeLaPage(), etatNiveau()]);
+  const c = await ficheGeree();
+  // Relire la fiche ici rendrait la même réponse : Next garde la première
+  // lecture pendant tout l'affichage. Les dates viennent donc de Stripe.
+  const lu = c ? await synchroniserAbonnement(c.id) : null;
+  const [t, langue, niveau] = await Promise.all([tServeur(), langueDeLaPage(), etatNiveau()]);
   if (!c) return null;
-  const fin = c.subscription_ends_at ? new Date(c.subscription_ends_at).toLocaleDateString(langue === "de" ? "de-CH" : "fr-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }) : null;
+  const finLe = lu ? lu.fin : c.subscription_ends_at;
+  const fin = finLe ? new Date(finLe).toLocaleDateString(langue === "de" ? "de-CH" : "fr-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }) : null;
 
-  const resilie = !!c.subscription_cancel_at_period_end;
+  const resilie = lu ? lu.resilie : !!c.subscription_cancel_at_period_end;
   return (
     <div style={{ display: "grid", gap: 18 }}>
     {niveau && <CarteNiveau {...niveau} />}

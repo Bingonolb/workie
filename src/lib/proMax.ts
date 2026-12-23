@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { niveauDuProduit } from "@/lib/produitStripe";
 import { gestionnairesDe } from "@/lib/gestionnaires";
 import { sendProMaxActif, sendProMaxFin, sendAlerteAdmin } from "@/lib/email";
 import { revalidateTag } from "next/cache";
@@ -17,9 +18,18 @@ import { revaliderPage } from "@/lib/revaliderPage";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const table = () => createAdminClient().from("candidatures_ouvertes" as any) as any;
 
-/** L'abonnement Stripe est-il un Pro Max ? Le niveau est écrit dans ses métadonnées. */
+/**
+ * L'abonnement Stripe est-il un Pro Max ? Ce qui est facturé fait foi : après
+ * un changement de formule, le produit est à nous et son identifiant dit le
+ * niveau. Un abonnement tout juste né du paiement porte un produit créé par
+ * Stripe : ses métadonnées répondent alors.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const estProMax = (sub: any): boolean => sub?.metadata?.niveau === "pro_max";
+export const estProMax = (sub: any): boolean => {
+  const p = sub?.items?.data?.[0]?.price?.product;
+  const niveau = niveauDuProduit(typeof p === "string" ? p : p?.id);
+  return (niveau ?? sub?.metadata?.niveau) === "pro_max";
+};
 
 /** Un abonnement qui donne accès : actif, à l'essai, ou impayé en cours de relance. Règle unique du site. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

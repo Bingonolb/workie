@@ -1,37 +1,52 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Inbox } from "lucide-react";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
-import { changerNiveau } from "@/lib/actions/niveauAbonnement";
-import { PRO_MAX, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
+import { changerAbonnement } from "@/lib/actions/niveauAbonnement";
+import { PRO_MAX, tarif, prixChf, type Formule, type Niveau } from "@/lib/tarifs";
 
 /**
  * Pro ou Pro Max, dans l'écran Abonnement. Passer à Pro Max se confirme en
  * voyant le montant encaissé aujourd'hui ; revenir à Pro est un simple lien,
  * confirmé lui aussi : on ne pousse pas le doigt vers ce qui retire un service.
  */
-type Props = { niveau: Niveau; formule: Formule; pilote: boolean; aPayer: number | null; prorata: number; finLe: string | null; sansOffre: boolean; modifiable: boolean };
+type Props = { niveau: Niveau; formule: Formule; pilote: boolean; enVente: boolean; aPayer: number | null; aPayerAnnuel: number | null; prorata: number; finLe: string | null; sansOffre: boolean; modifiable: boolean };
 
-export function CarteNiveau({ niveau, formule, pilote, aPayer, prorata, finLe, sansOffre, modifiable }: Props) {
+export function CarteNiveau({ niveau, formule, pilote, enVente, aPayer, aPayerAnnuel, prorata, finLe, sansOffre, modifiable }: Props) {
   const t = useT();
   const langue = useLangue();
   const router = useRouter();
-  const [confirmer, setConfirmer] = useState<Niveau | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [confirmer, setConfirmer] = useState<Niveau | Formule | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string; lien?: string; depuis?: string } | null>(null);
   const [enCours, demarrer] = useTransition();
   const prix = t(formule === "annuel" ? "niveau.prixAn" : "niveau.prixMois", { prix: prixChf(PRO_MAX[formule].chf) });
 
-  const changer = (vers: Niveau) => demarrer(async () => {
+  const autre: Formule = formule === "mensuel" ? "annuel" : "mensuel";
+  const prixFormule = (f: Formule) => t(f === "annuel" ? "niveau.prixAn" : "niveau.prixMois", { prix: prixChf(tarif(niveau, f).chf) });
+
+  const changer = (vers: { niveau?: Niveau; formule?: Formule }) => demarrer(async () => {
     setMessage(null);
-    const r = await changerNiveau(vers, prorata);
-    if (r.error) { setMessage({ ok: false, texte: r.error }); return; }
+    const r = await changerAbonnement(vers, prorata);
+    if (r.confirmation) { setConfirmer(null); setMessage({ ok: true, texte: t("niveau.banque"), lien: r.confirmation, depuis: `${niveau}-${formule}` }); return; }
+    if (r.error) { setMessage({ ok: false, texte: r.error }); router.refresh(); return; }
     setConfirmer(null);
-    setMessage({ ok: true, texte: t(vers === "pro_max" ? "niveau.ok" : "niveau.okPro") });
+    setMessage({ ok: true, texte: t(vers.formule ? (vers.formule === "annuel" ? "niveau.okAn" : "niveau.okMois") : vers.niveau === "pro_max" ? "niveau.ok" : "niveau.okPro") });
     router.refresh();
   });
+
+  // La confirmation se donne dans un autre onglet : au retour, l'écran se met à jour.
+  // Une fois la formule changée, le lien n'a plus lieu d'être.
+  const confirmee = !!message?.lien && message.depuis !== `${niveau}-${formule}`;
+  const lien = confirmee ? undefined : message?.lien;
+  useEffect(() => {
+    if (!lien) return;
+    const revenir = () => { if (document.visibilityState === "visible") router.refresh(); };
+    document.addEventListener("visibilitychange", revenir);
+    return () => document.removeEventListener("visibilitychange", revenir);
+  }, [lien, router]);
 
   const actif = niveau === "pro_max" || pilote;
 
@@ -55,13 +70,13 @@ export function CarteNiveau({ niveau, formule, pilote, aPayer, prorata, finLe, s
               <div className="cn-confirme">
                 <p className="cn-texte" style={{ color: "var(--text)" }}><strong>{t("niveau.revenirTitre")}</strong> {pilote ? t("niveau.revenirPilote") : t("niveau.revenirConfirmer")}</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                  <button type="button" className="btn btn-encre cn-btn" disabled={enCours} onClick={() => changer("pro")}>{t("niveau.revenirOui")}</button>
+                  <button type="button" className="btn btn-encre cn-btn" disabled={enCours} onClick={() => changer({ niveau: "pro" })}>{t("niveau.revenirOui")}</button>
                   <button type="button" className="btn btn-fantome cn-btn" disabled={enCours} onClick={() => setConfirmer(null)}>{t("niveau.annuler")}</button>
                 </div>
               </div>
             )}
           </>
-        ) : (
+        ) : enVente && (
           <>
             <div>
               <h3 className="cn-titre">{t("niveau.passerTitre")}</h3>
@@ -80,11 +95,11 @@ export function CarteNiveau({ niveau, formule, pilote, aPayer, prorata, finLe, s
             ) : !modifiable ? (
               <p className="cn-prix">{t("niveau.eIndispo")}</p>
             ) : (<>
-            <p className="cn-prix">{aPayer !== null ? t("niveau.aPayer", { montant: prixChf(aPayer), prix }) : t("niveau.aPayerInconnu", { prix })}</p>
+            <p className="cn-prix">{aPayer === 0 ? t("niveau.aPayerCredit", { prix }) : aPayer !== null ? t("niveau.aPayer", { montant: prixChf(aPayer), prix }) : t("niveau.aPayerInconnu", { prix })}</p>
             {confirmer === "pro_max" ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                <button type="button" className="btn btn-marque cn-btn" disabled={enCours} onClick={() => changer("pro_max")}>
-                  {aPayer !== null ? t("niveau.confirmer", { montant: prixChf(aPayer) }) : t("niveau.confirmerSans")}
+                <button type="button" className="btn btn-marque cn-btn" disabled={enCours} onClick={() => changer({ niveau: "pro_max" })}>
+                  {aPayer ? t("niveau.confirmer", { montant: prixChf(aPayer) }) : t("niveau.confirmerSans")}
                 </button>
                 <button type="button" className="btn btn-fantome cn-btn" disabled={enCours} onClick={() => setConfirmer(null)}>{t("niveau.annuler")}</button>
               </div>
@@ -94,7 +109,38 @@ export function CarteNiveau({ niveau, formule, pilote, aPayer, prorata, finLe, s
             </>)}
           </>
         )}
-        {message && <p role={message.ok ? "status" : "alert"} className="cn-message" style={{ color: message.ok ? "var(--text)" : "#ef4444" }}>{message.texte}</p>}
+        {modifiable && (
+          <div className="cn-rythme">
+            <div className="cn-rythme-ligne">
+              <p className="cn-texte">{t("niveau.rythme", { prix: prixFormule(formule) })}</p>
+              {confirmer !== autre && (
+                <button type="button" className="cn-lien" disabled={enCours} onClick={() => { setMessage(null); setConfirmer(autre); }}>{t(autre === "annuel" ? "niveau.versAn" : "niveau.versMois")}</button>
+              )}
+            </div>
+            {confirmer === autre && (
+              <div className="cn-confirme">
+                <p className="cn-texte" style={{ color: "var(--text)" }}>
+                  {autre === "mensuel" ? t("niveau.versMoisTexte", { prix: prixFormule("mensuel") })
+                    : aPayerAnnuel === 0 ? t("niveau.aPayerCredit", { prix: prixFormule("annuel") })
+                    : aPayerAnnuel !== null ? t("niveau.versAnTexte", { montant: prixChf(aPayerAnnuel), prix: prixFormule("annuel") })
+                    : t("niveau.versAnInconnu", { prix: prixFormule("annuel") })}
+                </p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                  <button type="button" className="btn btn-encre cn-btn" disabled={enCours} onClick={() => changer({ formule: autre })}>
+                    {autre === "annuel" && aPayerAnnuel ? t("niveau.confirmer", { montant: prixChf(aPayerAnnuel) }) : t(autre === "annuel" ? "niveau.versAn" : "niveau.versMois")}
+                  </button>
+                  <button type="button" className="btn btn-fantome cn-btn" disabled={enCours} onClick={() => setConfirmer(null)}>{t("niveau.annuler")}</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {message && (
+          <div role={message.ok ? "status" : "alert"} className="cn-message" style={{ color: message.ok ? "var(--text)" : "#ef4444" }}>
+            <p style={{ margin: 0 }}>{confirmee ? t("niveau.banqueOk") : message.texte}</p>
+            {lien && <a href={lien} target="_blank" rel="noopener noreferrer" className="btn btn-encre cn-btn" style={{ marginTop: 10 }}>{t("niveau.banqueBouton")}</a>}
+          </div>
+        )}
       </div>
       <style>{`
         .cn-pastille { font-size: 12px; font-weight: 750; padding: 3px 10px; border-radius: 999px; background: var(--surface2); color: var(--text); }
@@ -109,6 +155,8 @@ export function CarteNiveau({ niveau, formule, pilote, aPayer, prorata, finLe, s
         .cn-lien { min-height: 48px; background: none; border: none; padding: 0; font: inherit; font-size: 13.5px; color: var(--text-muted); text-decoration: underline; cursor: pointer; }
         .cn-lien:hover { color: var(--text); }
         .cn-message { font-size: 13.5px; margin: 0; }
+        .cn-rythme { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+        .cn-rythme-ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 18px; }
         .cn-confirme { display: grid; gap: 10px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); }
       `}</style>
     </section>
