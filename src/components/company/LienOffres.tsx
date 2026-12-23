@@ -2,7 +2,7 @@
 
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
-import { Globe } from "lucide-react";
+import { ArrowUpRight, Globe } from "lucide-react";
 
 /**
  * Le lien vers les offres d'emploi. Au clic, un signal part en arrière-plan
@@ -24,10 +24,10 @@ export function LienOffres({ href, companyId }: { href: string; companyId: strin
   };
 
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="lien-site" onClick={signaler} onAuxClick={signaler}>
-      <Globe size={14} aria-hidden="true" />
+    <a href={href} target="_blank" rel="noopener noreferrer" className="bloc-offres-site" onClick={signaler} onAuxClick={signaler}>
+      <Globe size={17} aria-hidden="true" />
       {t("fiche.siteInternet")}
-      <span aria-hidden="true" className="lien-site-fleche">↗</span>
+      <ArrowUpRight size={17} aria-hidden="true" className="bout" />
     </a>
   );
 }

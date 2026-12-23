@@ -4,7 +4,7 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 import { nomCanton } from "@/i18n/cantons";
@@ -57,22 +57,19 @@ export function ListeOffres({ jobs, total, companyName, companyId }: { jobs: Off
     if (history.state?.offresFiche) history.back(); else setOuvert(false);
   }, []);
 
-  if (total <= SEUIL) {
-    return <>
-      <h3 className="jo-titre-bloc">{t("fiche.offresEmploi")}<span className="jo-nombre">{total}</span></h3>
-      {jobs.map(job => <JobOfferCard key={job.id} job={job} companyName={companyName} companyId={companyId} />)}
-      <style>{STYLES}</style>
-    </>;
-  }
+  const toutVoir = total > SEUIL;
+  const titre = <><span className="bloc-offres-titre">{t("fiche.offresEmploi")}</span><span className="bloc-offres-nombre">{total}</span></>;
   return (
     <>
-      <h3 style={{ margin: 0 }}>
-        <button type="button" className="btn btn-encre jo-tout-voir" onClick={ouvrir} aria-label={t("fiche.voirOffres", { n: total })}>
-          {t("fiche.offresEmploi")}<span className="jo-nombre">{total}</span><ChevronRight size={18} aria-hidden="true" />
-        </button>
-      </h3>
+      <h2 style={{ margin: 0 }}>
+        {toutVoir ? (
+          <button type="button" className="bloc-offres-tete" onClick={ouvrir} aria-label={t("fiche.voirOffres", { n: total })}>
+            {titre}<span className="bloc-offres-fleche"><ArrowRight size={19} strokeWidth={2.2} aria-hidden="true" /></span>
+          </button>
+        ) : <span className="bloc-offres-tete">{titre}</span>}
+      </h2>
       <div className="jo-liste">
-        {jobs.slice(0, APERCU).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
+        {(toutVoir ? jobs.slice(0, APERCU) : jobs).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
       </div>
       {ouvert && <PanneauOffres apercu={jobs} total={total} companyName={companyName} companyId={companyId} fermer={fermer} />}
       <style>{STYLES}</style>
@@ -355,11 +352,6 @@ function MenuFiltre({ tous, elements, actif, choisir, droite = false }: {
 }
 
 const STYLES = `
-  .jo-titre-bloc { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--text); }
-  .jo-nombre { font-size: 12.5px; font-weight: 700; border-radius: 50px; padding: 2px 8px; background: var(--surface3); color: var(--text); }
-  .jo-tout-voir { width: 100%; min-height: 50px; justify-content: flex-start; gap: 9px; padding: 0 14px 0 16px; font-size: 15.5px; }
-  .jo-tout-voir .jo-nombre { background: color-mix(in srgb, var(--encre-texte) 20%, transparent); color: inherit; }
-  .jo-tout-voir svg { margin-left: auto; }
   .jo-liste { display: flex; flex-direction: column; margin-bottom: 14px; }
   .jo-ligne {
     display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
@@ -474,7 +466,7 @@ const STYLES = `
     .jo-choix .jo-menu { left: auto; right: 0; transform-origin: top right; z-index: 20; }
     .jo-fermer { grid-column: 4; grid-row: 1; margin-right: var(--jo-bord); }
     .jo-volets { grid-column: 1 / -1; grid-row: 2; height: 100%; display: grid; grid-template-columns: minmax(380px, 2fr) 3fr; grid-template-rows: minmax(0, 1fr); gap: 24px; padding: 0 var(--jo-bord); border-top: 1px solid var(--border); box-sizing: border-box; }
-    .jo-panneau-liste { height: 100%; box-sizing: border-box; border-top: 0; padding: 16px 8px 32px 0; scrollbar-width: thin; }
+    .jo-panneau-liste { height: 100%; box-sizing: border-box; border-top: 0; padding: 16px 8px 32px 0; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
     .jo-panneau-liste .jo-liste { gap: 4px; }
     .jo-panneau-liste .jo-ligne { box-sizing: border-box; border: 1px solid transparent; border-radius: 14px; padding: 16px 18px; }
     .jo-panneau-liste .jo-ligne:hover { background: var(--surface2); }

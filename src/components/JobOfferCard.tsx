@@ -279,7 +279,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
           <span className="jo-ligne-texte">
             <span className="jo-ligne-titre">{job.title}</span>
             <span className="jo-ligne-meta">
-              {[job.location, job.contract_type, taux].filter(Boolean).join(" · ")}
+              {[job.location, job.contract_type && libelleContrat(t, job.contract_type), taux].filter(Boolean).join(" · ")}
             </span>
           </span>
           <ChevronRight size={18} aria-hidden="true" className="jo-ligne-fleche" />

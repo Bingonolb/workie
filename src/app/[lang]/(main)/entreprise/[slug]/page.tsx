@@ -148,24 +148,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 function BlocOffresEmploi({ t, url, companyId, companyName, jobs, total, slug, revendicable, className, style }: { t: Traduire; url: string | null; companyId: string; companyName: string; jobs: Parameters<typeof JobOfferCard>[0]["job"][]; total: number; slug?: string | null; revendicable?: boolean; className?: string; style?: React.CSSProperties }) {
   const href = url ? (/^https?:\/\//.test(url) ? url : `https://${url}`) : null;
   return (
-    <div className={className} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px", ...style }}>
-      {/* Avec des offres, le titre vient de la liste : au-delà de six, il est
-          le bouton qui les ouvre toutes. */}
-      {total === 0 && <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>{t("fiche.offresEmploi")}</h3>}
-      {total > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: href ? 14 : 0 }}>
-          <ListeOffres jobs={jobs} total={total} companyName={companyName} companyId={companyId} />
-        </div>
-      )}
+    <section className={`bloc-offres ${className ?? ""}`} style={style}>
+      {/* Une seule pièce : le titre ouvre toutes les offres, les lignes vont
+          d'un bord à l'autre, le site de l'employeur ferme le bloc. */}
+      {total > 0
+        ? <ListeOffres jobs={jobs} total={total} companyName={companyName} companyId={companyId} />
+        : <h2 className="bloc-offres-tete"><span className="bloc-offres-titre">{t("fiche.offresEmploi")}</span></h2>}
       {href && <LienOffres href={href} companyId={companyId} />}
       {/* Discret : on le trouve quand on le cherche, il ne détourne pas le
           candidat de ce qu'il est venu faire. */}
       {revendicable && slug && (
-        <Link href={`/revendiquer/${slug}`} style={{ display: "block", marginTop: 14, fontSize: 12.5, color: "var(--text-muted)", textDecoration: "underline" }}>
+        <Link href={`/revendiquer/${slug}`} style={{ display: "block", padding: "0 20px 16px", fontSize: 12.5, color: "var(--text-muted)", textDecoration: "underline" }}>
           {t("fiche.representez")}
         </Link>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -387,7 +384,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         }
       `}</style>
       <main className="page-main-sm">
-        <div className="company-grid two-col" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 32, alignItems: "start" }}>
+        <div className="company-grid two-col" style={{ display: "grid", gridTemplateColumns: "1fr 340px", gap: 28, alignItems: "start" }}>
           {/* Left column */}
           <div>
             {/* Les offres d'abord, avant « À propos », sur téléphone comme sur
@@ -398,8 +395,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             )}
 
             {company.description && (
-              <div className="about-mobile" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px", marginBottom: 32, display: "none" }}>
-                <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("fiche.aPropos")}</h3>
+              <div className="about-mobile" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: "20px", marginBottom: 32, display: "none" }}>
+                <h2 className="bloc-offres-titre" style={{ marginBottom: 10 }}>{t("fiche.aPropos")}</h2>
                 <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.7 }}>{company.description}</p>
               </div>
             )}
@@ -465,8 +462,8 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
             )}
 
             {company.description && (
-              <div className="about-desktop" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px" }}>
-                <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("fiche.aPropos")}</h3>
+              <div className="about-desktop" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: "20px" }}>
+                <h2 className="bloc-offres-titre" style={{ marginBottom: 10 }}>{t("fiche.aPropos")}</h2>
                 <p style={{ fontSize: 14.5, color: "var(--text-muted)", lineHeight: 1.7 }}>{company.description}</p>
               </div>
             )}
