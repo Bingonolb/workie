@@ -209,7 +209,10 @@
       "other": "{n} Stellenangebote"
     },
     "fermer": "Schliessen",
-    "rechercherParmi": "In {n} Stellen suchen",
+    "rechercherParmi": {
+      "one": "Stelle suchen",
+      "other": "In {n} Stellen suchen"
+    },
     "rechercherOffre": "Stelle suchen",
     "effacerRecherche": "Suche löschen",
     "toutes": "Alle",
@@ -306,9 +309,7 @@
     "recentes": "Zuletzt gesucht",
     "toutEffacer": "Alle löschen",
     "titre": "Unternehmen suchen",
-    "offresPour": "Stellen für «{q}» anzeigen",
-    "populaires": "Gefragte Berufe",
-    "metiers": "Verkäufer,Pflegefachperson,Buchhaltung,Entwickler,Koch,Logistiker,Praktikum,Lehrstelle"
+    "offresPour": "Stellen für «{q}» anzeigen"
   },
   "auth": {
     "google": "Weiter mit Google",

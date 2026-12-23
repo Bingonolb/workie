@@ -891,6 +891,8 @@ export function ExploreClient({
   // Un métier tapé dans la vue Entreprises : la liste des offres, déjà filtrée.
   const versOffres = (q: string) => { if (!q.trim()) return; setEntreprises(""); setRechercheOffres(q.trim()); changerVueListe("offres"); };
 
+  const champEntreprises = <ChampRechercheOffres mode="entreprises" q="" onQ={versOffres} onTags={l => { setRechercheOffres(""); changerTags(l); changerVueListe("offres"); }} />;
+
   const selecteur = <SelecteurVue vue={vueListe} onChange={changerVueListe} />;
 
   if (view === "swipe") {
@@ -899,7 +901,6 @@ export function ExploreClient({
     if (vueListe === "offres") {
       return (
         <div className="vue-swipe">
-          <div className="ligne-swipe">
           <ExploreFilters
             sectors={secteurs}
             cantons={CANTONS}
@@ -909,10 +910,8 @@ export function ExploreClient({
             avant={selecteur}
             offres
             collante={false}
+            apres={<ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} tags={tags} onTags={changerTags} />}
           />
-          {/* Même recherche que la liste des offres ; le paquet repart de zéro quand elle change. */}
-          <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} tags={tags} onTags={changerTags} />
-          </div>
           <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${metier}|${entreprises}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, metier, entreprises, q: rechercheOffres }} onCompris={setComprisSwipe} onNoms={noterNoms} />
         </div>
       );
@@ -931,6 +930,7 @@ export function ExploreClient({
           }}
           onClear={() => applyFilters("", "", "", sort)}
           avant={selecteur}
+          apres={champEntreprises}
         />
         <SwipeView
           key={`${sector}-${canton}-${langue}`}
@@ -977,7 +977,7 @@ export function ExploreClient({
         onFilter={handleFilter}
         onClear={handleClear}
         avant={selecteur}
-        apres={<ChampRechercheOffres mode="entreprises" q="" onQ={versOffres} onTags={l => { setRechercheOffres(""); changerTags(l); changerVueListe("offres"); }} />}
+        apres={champEntreprises}
       />
 
       {/* Le bandeau « 1020 entreprises disponibles » a été retiré.

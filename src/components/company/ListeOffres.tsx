@@ -14,9 +14,9 @@ const NOMS_CANTONS = new Map([...CANTONS_SAISIE, CANTON_LIECHTENSTEIN].map(c => 
 
 type Offre = Parameters<typeof JobOfferCard>[0]["job"];
 
-// Jusqu'à SEUIL offres : les cartes, comme avant. Au-delà (Rolex en a plus de
-// deux cents), une liste compacte des premières, et toutes les autres dans un
-// panneau avec recherche et filtres par métier et par canton.
+// Jusqu'à SEUIL offres, la fiche les montre toutes ; au-delà (Rolex en a près
+// de deux cents), les premières seulement. Dans les deux cas le titre ouvre la
+// même page plein écran : le geste ne dépend pas du nombre d'offres.
 const SEUIL = 6;
 const APERCU = 4;
 const PAR_TRANCHE = 60;
@@ -25,7 +25,7 @@ const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 /**
  * `jobs` : les premières offres, envoyées avec la page. `total` : le nombre
- * réel. Au-delà de SEUIL, le panneau charge toutes les offres à son ouverture
+ * réel. Le panneau charge toutes les offres à son ouverture
  * (Coop en a près de deux mille : les mettre dans la page l'alourdissait d'un
  * mégaoctet pour chaque visiteur).
  */
@@ -57,19 +57,16 @@ export function ListeOffres({ jobs, total, companyName, companyId }: { jobs: Off
     if (history.state?.offresFiche) history.back(); else setOuvert(false);
   }, []);
 
-  const toutVoir = total > SEUIL;
   const titre = <><span className="bloc-offres-titre">{t("fiche.offresEmploi")}</span><span className="bloc-offres-nombre">{total}</span></>;
   return (
     <>
       <h2 style={{ margin: 0 }}>
-        {toutVoir ? (
-          <button type="button" className="bloc-offres-tete" onClick={ouvrir} aria-label={t("fiche.voirOffres", { n: total })}>
-            {titre}<span className="bloc-offres-fleche"><ArrowRight size={19} strokeWidth={2.2} aria-hidden="true" /></span>
-          </button>
-        ) : <span className="bloc-offres-tete">{titre}</span>}
+        <button type="button" className="bloc-offres-tete" onClick={ouvrir} aria-label={t("fiche.voirOffres", { n: total })}>
+          {titre}<span className="bloc-offres-fleche"><ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" /></span>
+        </button>
       </h2>
       <div className="jo-liste">
-        {(toutVoir ? jobs.slice(0, APERCU) : jobs).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
+        {jobs.slice(0, total > SEUIL ? APERCU : SEUIL).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
       </div>
       {ouvert && <PanneauOffres apercu={jobs} total={total} companyName={companyName} companyId={companyId} fermer={fermer} />}
       <style>{STYLES}</style>
@@ -242,7 +239,7 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
         {/* Pendant le chargement, la rangée est déjà là, ses deux boutons
             au repos : rien ne surgit ni ne pousse la liste quand les offres
             arrivent. Elle ne disparaît que si aucun tri n'a de sens. */}
-        {etat === "charge" ? (
+        {etat === "charge" && total > SEUIL ? (
           <div className="jo-choix" aria-hidden="true">
             <span className="jo-menu-bouton attente">{t("fiche.tousMetiers")}<ChevronDown size={15} className="jo-menu-chevron" /></span>
             <span className="jo-menu-bouton attente">{t("fiche.tousCantons")}<ChevronDown size={15} className="jo-menu-chevron" /></span>
@@ -264,8 +261,8 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
 
         <div className="jo-volets">
         <div className="jo-panneau-liste" aria-busy={etat === "charge"}>
-          {etat === "charge" && <p className="jo-etat">{t("fiche.chargementOffres", { n: total })}</p>}
-          {etat === "erreur" && <p className="jo-etat">{t("fiche.erreurOffres")}</p>}
+          {etat === "charge" && total > jobs.length && <p className="jo-etat">{t("fiche.chargementOffres", { n: total })}</p>}
+          {etat === "erreur" && total > jobs.length && <p className="jo-etat">{t("fiche.erreurOffres")}</p>}
           {visibles.length ? (
             <div className="jo-liste">
               {visibles.slice(0, montrees).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} surClic={large ? () => setChoisie(job.id) : undefined} actif={large && job.id === courante?.id} />)}
@@ -457,32 +454,38 @@ const STYLES = `
   @media (min-width: 1000px) {
     .jo-panneau { --jo-bord: 32px; display: grid; grid-template-columns: auto minmax(240px, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); align-items: center; column-gap: 20px; }
     .jo-panneau-tete { display: contents; }
-    .jo-panneau-tete > div { padding: 18px 0 18px var(--jo-bord); }
-    .jo-panneau-titre { font-size: 26px; white-space: nowrap; }
-    .jo-recherche { grid-column: 2; grid-row: 1; height: 48px; margin: 0; }
-    .jo-recherche input { font-size: 16px; }
+    .jo-panneau-tete > div { padding: 12px 0 12px var(--jo-bord); }
+    .jo-panneau-sur { font-size: 11px; margin-bottom: 2px; }
+    .jo-panneau-titre { font-size: 20px; font-weight: 800; white-space: nowrap; }
+    .jo-panneau-sur-total { font-size: 14px; }
+    .jo-recherche { grid-column: 2; grid-row: 1; height: 40px; margin: 0; padding: 0 14px; border-radius: 11px; }
+    .jo-recherche input { font-size: 14.5px; }
     .jo-choix { grid-column: 3; grid-row: 1; padding: 0; min-height: 0; }
-    .jo-menu-bouton { height: 48px; border-radius: 14px; white-space: nowrap; }
+    .jo-menu-bouton { height: 40px; padding: 0 12px 0 14px; border-radius: 11px; font-size: 13.5px; white-space: nowrap; }
     .jo-choix .jo-menu { left: auto; right: 0; transform-origin: top right; z-index: 20; }
-    .jo-fermer { grid-column: 4; grid-row: 1; margin-right: var(--jo-bord); }
-    .jo-volets { grid-column: 1 / -1; grid-row: 2; height: 100%; display: grid; grid-template-columns: minmax(380px, 2fr) 3fr; grid-template-rows: minmax(0, 1fr); gap: 24px; padding: 0 var(--jo-bord); border-top: 1px solid var(--border); box-sizing: border-box; }
+    .jo-fermer { grid-column: 4; grid-row: 1; width: 40px; height: 40px; margin-right: var(--jo-bord); }
+    .jo-volets { grid-column: 1 / -1; grid-row: 2; height: 100%; display: grid; grid-template-columns: minmax(420px, 9fr) 11fr; grid-template-rows: minmax(0, 1fr); gap: 20px; padding: 0 var(--jo-bord); border-top: 1px solid var(--border); box-sizing: border-box; }
     .jo-panneau-liste { height: 100%; box-sizing: border-box; border-top: 0; padding: 16px 8px 32px 0; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
-    .jo-panneau-liste .jo-liste { gap: 4px; }
-    .jo-panneau-liste .jo-ligne { box-sizing: border-box; border: 1px solid transparent; border-radius: 14px; padding: 16px 18px; }
+    .jo-panneau-liste .jo-liste { gap: 2px; }
+    .jo-panneau-liste .jo-ligne { box-sizing: border-box; border: 1px solid transparent; border-radius: 12px; padding: 12px 14px 12px 16px; }
     .jo-panneau-liste .jo-ligne:hover { background: var(--surface2); }
+    /* Contour vers l'intérieur : le cadre qui défile coupait son bord gauche. */
+    .jo-panneau-liste .jo-ligne:focus-visible { outline-offset: -2px; border-radius: 12px; }
     .jo-panneau-liste .jo-ligne.actif { background: var(--surface); border-color: var(--border2); }
     .jo-panneau-liste .jo-ligne.actif .jo-ligne-titre { color: var(--brand); }
-    .jo-panneau-liste .jo-ligne-titre { font-size: 16.5px; }
+    .jo-panneau-liste .jo-ligne-titre { font-size: 15px; }
+    .jo-panneau-liste .jo-ligne-texte { gap: 3px; }
+    .jo-panneau-liste .jo-ligne-meta { font-size: 13px; }
     .jo-volet-offre { height: 100%; box-sizing: border-box; padding: 16px 0 24px; min-width: 0; }
-    .job-detail { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 32px 40px 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; animation: joFondu .15s ease; }
-    .job-detail h2 { font-size: 28px !important; }
-    .job-detail .jo-badge { font-size: 13px !important; padding: 5px 12px !important; }
-    .job-detail .jo-texte, .job-detail li, .job-detail dl { font-size: 16.5px !important; max-width: 860px; }
-    .job-detail .jo-h3 { font-size: 18px !important; }
-    .job-detail .jo-date { font-size: 13px !important; }
-    .job-detail .jo-signet { width: 48px !important; height: 48px !important; flex: none; }
-    .job-detail .job-cta { margin: 0 -40px -28px !important; padding: 16px 40px !important; }
-    .job-detail .job-cta > a { max-width: 420px; }
+    .job-detail { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 26px 32px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; animation: joFondu .15s ease; }
+    .job-detail h2 { font-size: 22px !important; font-weight: 800 !important; text-wrap: balance; }
+    .job-detail .jo-badge { font-size: 12.5px !important; padding: 4px 11px !important; }
+    .job-detail .jo-texte, .job-detail li, .job-detail dl { font-size: 15px !important; line-height: 1.65 !important; max-width: 760px; }
+    .job-detail .jo-h3 { font-size: 16px !important; }
+    .job-detail .jo-date { font-size: 12.5px !important; }
+    .job-detail .jo-signet { width: 40px !important; height: 40px !important; flex: none; }
+    .job-detail .job-cta { margin: 0 -32px -24px !important; bottom: -24px !important; padding: 14px 32px !important; }
+    .job-detail .job-cta > a { max-width: 260px; min-height: 0 !important; height: 42px; box-sizing: border-box; padding: 0 20px !important; border-radius: 11px !important; font-size: 14px !important; font-weight: 700 !important; box-shadow: none !important; }
   }
 
   @media (max-width: 640px) {

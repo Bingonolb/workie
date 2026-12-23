@@ -182,10 +182,9 @@ export function ChampRechercheOffres({ mode = "offres", q, onQ, compris = null, 
     return () => clearTimeout(m);
   });
 
-  const metiers = texte ? [] : t("recherche.metiers").split(",");
   const propositions = offres && texte && !diese ? mots.filter(m => normaliser(m.mot).startsWith(normaliser(dernier)) && normaliser(m.mot) !== normaliser(dernier)) : [];
   const rienTrouve = !offres && !!texte && aJour && !entreprises.length;
-  const montrer = ouvert && (metiers.length > 0 || propositions.length > 0 || entreprises.length > 0 || (!!texte && (!offres || (!aJour && normaliser(texte).length >= 2))));
+  const montrer = ouvert && ((!offres && !texte && recentes.length > 0) || propositions.length > 0 || entreprises.length > 0 || (!!texte && (!offres || (!aJour && normaliser(texte).length >= 2))));
 
   return (
     <div className="recherche-offres">
@@ -233,10 +232,6 @@ export function ChampRechercheOffres({ mode = "offres", q, onQ, compris = null, 
                   <span>{r.name}</span><small>{nomVille(r.city, langue)}</small>
                 </button>
               ))}
-            </>}
-            {metiers.length > 0 && <>
-              <p className="titre">{t("recherche.populaires")}</p>
-              <div className="puces">{metiers.map(m => <button key={m} type="button" onClick={() => chercher(m)}>{m}</button>)}</div>
             </>}
             {!offres && texte.length >= 2 && (
               <button type="button" className="ligne" onClick={() => {
@@ -316,7 +311,5 @@ const STYLES = `
   .recherche-offres-props .titre { font-size: 12.5px; font-weight: 700; color: var(--text-muted); padding: 6px 8px 8px; margin: 0; }
   .recherche-offres-props .titre button { float: right; border: 0; background: none; padding: 8px; margin: -8px; font: inherit; color: var(--text-muted); }
   .recherche-offres-props .vide { font-size: 14px; color: var(--text-muted); padding: 12px; margin: 0; }
-  .recherche-offres-props .puces { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
-  .recherche-offres-props .puces button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; }
   .recherche-offres-compris { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 2px 0; font-size: 13.5px; color: var(--text-muted); line-height: 1.45; }
 `;

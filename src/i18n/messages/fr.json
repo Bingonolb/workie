@@ -209,7 +209,10 @@
       "other": "{n} offres d'emploi"
     },
     "fermer": "Fermer",
-    "rechercherParmi": "Rechercher parmi {n} offres",
+    "rechercherParmi": {
+      "one": "Rechercher une offre",
+      "other": "Rechercher parmi {n} offres"
+    },
     "rechercherOffre": "Rechercher une offre",
     "effacerRecherche": "Effacer la recherche",
     "toutes": "Toutes",
@@ -306,9 +309,7 @@
     "recentes": "Récentes",
     "toutEffacer": "Tout effacer",
     "titre": "Rechercher une entreprise",
-    "offresPour": "Offres d'emploi pour « {q} »",
-    "populaires": "Métiers recherchés",
-    "metiers": "Vendeur,Infirmier,Comptable,Développeur,Cuisinier,Logisticien,Stage,Apprentissage"
+    "offresPour": "Offres d'emploi pour « {q} »"
   },
   "auth": {
     "google": "Continuer avec Google",
