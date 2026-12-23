@@ -40,18 +40,14 @@ const getLandingCounts = unstable_cache(
   () => avecEssais(async () => {
     const admin = createAdminClient();
     const enLigne = await getSecteursEnLigne();
-    const [{ count: companyCount, error: e1 }, { count: reviewCount, error: e2 }, { count: offresCount, error: e3 }] = await Promise.all([
+    const [{ count: companyCount, error: e1 }, { count: reviewCount, error: e2 }, { data: offresCount, error: e3 }] = await Promise.all([
       admin.from("companies").select("*", { count: "exact", head: true }).eq("masquee" as never, false as never).in("sector", enLigne),
       admin.from("reviews").select("*", { count: "exact", head: true }),
-      // Exactement les offres qu'Explorer montre : même vue (actives, non
-      // expirées), mêmes secteurs en ligne. Compter job_offers directement
-      // donnait un autre chiffre qu'Explorer (les offres expirées en plus).
-      (() => {
-        let q = admin.from("offres_explorer" as "job_offers").select("id, companies!inner(sector)", { count: "exact", head: true })
-          .in("companies.sector", enLigne);
-        if (!offresSynchro) q = q.is("source", null);
-        return q;
-      })(),
+      // Exactement les offres qu'Explorer montre (mêmes règles que la vue
+      // offres_explorer), comptées directement en base. Passer par la vue
+      // joignait l'entreprise ligne à ligne : 1,5 s en moyenne, plus que le
+      // délai de la base pendant une construction, qui échouait alors.
+      admin.rpc("compter_offres_explorer" as never, { avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: number | null; error: { code?: string; message?: string; details?: string } | null }>,
     ]);
     // Une requête qui échoue (base froide, délai dépassé) renvoie un compte
     // vide : retenu tel quel, il affichait « 0 offres » jusqu'au prochain
