@@ -149,10 +149,9 @@ function BlocOffresEmploi({ t, url, companyId, companyName, jobs, total, slug, r
   const href = url ? (/^https?:\/\//.test(url) ? url : `https://${url}`) : null;
   return (
     <div className={className} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px", ...style }}>
-      <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}>
-        {t("fiche.offresEmploi")}
-        {total > 0 && <span style={{ fontSize: 12.5, fontWeight: 700, background: "var(--surface3)", color: "var(--text)", borderRadius: 50, padding: "2px 8px" }}>{total}</span>}
-      </h3>
+      {/* Avec des offres, le titre vient de la liste : au-delà de six, il est
+          le bouton qui les ouvre toutes. */}
+      {total === 0 && <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 12 }}>{t("fiche.offresEmploi")}</h3>}
       {total > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: href ? 14 : 0 }}>
           <ListeOffres jobs={jobs} total={total} companyName={companyName} companyId={companyId} />
@@ -391,7 +390,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
         <div className="company-grid two-col" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 32, alignItems: "start" }}>
           {/* Left column */}
           <div>
-            {/* À propos — mobile only (before stats) */}
+            {/* Les offres d'abord, avant « À propos », sur téléphone comme sur
+                ordinateur : c'est ce qu'on vient chercher, sans défiler. Sur
+                téléphone les colonnes s'empilent, d'où cette copie du bloc. */}
+            {(company.website_url || offres.length > 0) && (
+              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} className="liens-mobile" style={{ marginBottom: 20, display: "none" }} />
+            )}
+
             {company.description && (
               <div className="about-mobile" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px", marginBottom: 32, display: "none" }}>
                 <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("fiche.aPropos")}</h3>
@@ -399,13 +404,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               </div>
             )}
 
-            {/* Sur téléphone les colonnes s'empilent, et ce bloc, qui vit dans
-                la colonne de droite, se retrouvait tout en bas de la page,
-                après les avis. Or c'est ce qu'on vient y chercher : il remonte
-                donc ici, et la version de droite est masquée à cette taille. */}
-            {(company.website_url || offres.length > 0) && (
-              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} className="liens-mobile" style={{ marginBottom: 32, display: "none" }} />
-            )}
 
             {/* Key stats — seules les données réellement disponibles sont
                 affichées. Le salaire moyen ne provient que des avis publiés ;
@@ -462,6 +460,10 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
 
           {/* Right sidebar */}
           <div className="company-sidebar" style={{ position: "sticky", top: 80, display: "flex", flexDirection: "column", gap: 16 }}>
+            {(company.website_url || offres.length > 0) && (
+              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} className="liens-desktop" />
+            )}
+
             {company.description && (
               <div className="about-desktop" style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px" }}>
                 <h3 style={{ fontSize: 14, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>{t("fiche.aPropos")}</h3>
@@ -469,9 +471,6 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               </div>
             )}
 
-            {(company.website_url || offres.length > 0) && (
-              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} className="liens-desktop" />
-            )}
 
             {/* Le bloc « Tags » a été retiré.
 

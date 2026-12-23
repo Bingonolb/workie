@@ -4,7 +4,7 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 import { nomCanton } from "@/i18n/cantons";
@@ -58,13 +58,19 @@ export function ListeOffres({ jobs, total, companyName, companyId }: { jobs: Off
   }, []);
 
   if (total <= SEUIL) {
-    return <>{jobs.map(job => <JobOfferCard key={job.id} job={job} companyName={companyName} companyId={companyId} />)}</>;
+    return <>
+      <h3 className="jo-titre-bloc">{t("fiche.offresEmploi")}<span className="jo-nombre">{total}</span></h3>
+      {jobs.map(job => <JobOfferCard key={job.id} job={job} companyName={companyName} companyId={companyId} />)}
+      <style>{STYLES}</style>
+    </>;
   }
   return (
     <>
-      <button type="button" className="btn btn-encre" onClick={() => ouvrir()} style={{ width: "100%", justifyContent: "center", minHeight: 46 }}>
-        {t("fiche.voirOffres", { n: total })}
-      </button>
+      <h3 style={{ margin: 0 }}>
+        <button type="button" className="btn btn-encre jo-tout-voir" onClick={ouvrir} aria-label={t("fiche.voirOffres", { n: total })}>
+          {t("fiche.offresEmploi")}<span className="jo-nombre">{total}</span><ChevronRight size={18} aria-hidden="true" />
+        </button>
+      </h3>
       <div className="jo-liste">
         {jobs.slice(0, APERCU).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
       </div>
@@ -349,6 +355,11 @@ function MenuFiltre({ tous, elements, actif, choisir, droite = false }: {
 }
 
 const STYLES = `
+  .jo-titre-bloc { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-size: 14px; font-weight: 700; color: var(--text); }
+  .jo-nombre { font-size: 12.5px; font-weight: 700; border-radius: 50px; padding: 2px 8px; background: var(--surface3); color: var(--text); }
+  .jo-tout-voir { width: 100%; min-height: 50px; justify-content: flex-start; gap: 9px; padding: 0 14px 0 16px; font-size: 15.5px; }
+  .jo-tout-voir .jo-nombre { background: color-mix(in srgb, var(--encre-texte) 20%, transparent); color: inherit; }
+  .jo-tout-voir svg { margin-left: auto; }
   .jo-liste { display: flex; flex-direction: column; margin-bottom: 14px; }
   .jo-ligne {
     display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
