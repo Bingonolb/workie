@@ -3,9 +3,8 @@
 import { cheminSansLangue } from "@/i18n/chemin";
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Compass, Search, Flame, User, Layers, Building2 } from "lucide-react";
-import { ouvrirRecherche } from "./SearchButton";
+import { usePathname } from "next/navigation";
+import { Compass, Flame, User, Layers, Building2 } from "lucide-react";
 import { useT } from "@/i18n/FournisseurLangue";
 import { precharger, CLE_PROFIL, CLE_FAVORIS } from "@/lib/cacheSession";
 
@@ -32,7 +31,6 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
   useClavier();
   const pathname = cheminSansLangue(usePathname());
   const vue = useSyncExternalStore(ecouterVue, lireVue, () => null);
-  const router = useRouter();
   const t = useT();
   const isSwipeActive = pathname === "/explore" && vue === "swipe";
 
@@ -48,22 +46,6 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
     : { href: "/profile", Icon: User, label: t("menu.profil"), active: sansLangue.startsWith("/profile") };
 
   const handleClick = (href: string, active: boolean) => (e: React.MouseEvent) => {
-    // Recherche ouverte : on ne revient pas d'abord sur la page d'en dessous
-    // (elle réapparaissait un instant, d'où le flash). La recherche reste
-    // affichée, la nouvelle page REMPLACE son entrée d'historique, et la
-    // recherche s'efface quand la page est là. Sur l'onglet en cours, fermer suffit.
-    if (rechercheOuverte()) {
-      e.preventDefault();
-      if (active) { fermerRecherche(); return; }
-      if (pathname === "/explore" && (href === "/explore" || href === "/explore?view=swipe")) {
-        window.dispatchEvent(new CustomEvent("workie:view", { detail: href.includes("swipe") ? "swipe" : "grid" }));
-        history.replaceState({}, "", href);
-        window.dispatchEvent(new Event("workie:recherche-quitter"));
-        return;
-      }
-      router.replace(href);
-      return;
-    }
     if (pathname === "/explore" && (href === "/explore" || href === "/explore?view=swipe")) {
       e.preventDefault();
       const targetView = href.includes("swipe") ? "swipe" : "grid";
@@ -87,13 +69,7 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
 
   return (
     <nav className="bottom-nav">
-      {[...USER_LINKS, null, PROFIL].map((l) => l === null ? (
-        <button key="recherche" type="button" className="bottom-nav-item onglet-recherche" onClick={() => { if (rechercheOuverte()) fermerRecherche(); else ouvrirRecherche(); }}
-          style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
-          <Search size={22} strokeWidth={1.8} aria-hidden="true" />
-          <span>{t("menu.recherche")}</span>
-        </button>
-      ) : (({ href, Icon, label, active }) => (
+      {[...USER_LINKS, PROFIL].map(({ href, Icon, label, active }) => (
         <Link
           key={href}
           href={href}
@@ -109,7 +85,7 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
           <Icon size={22} strokeWidth={active ? 2.5 : 1.8} aria-hidden="true" />
           <span>{label}</span>
         </Link>
-      ))(l))}
+      ))}
     </nav>
   );
 }
@@ -154,11 +130,3 @@ function useClavier() {
     };
   }, []);
 }
-
-const rechercheOuverte = () => document.documentElement.classList.contains("recherche-ouverte");
-/** Ferme la recherche sur place (même page) : retour qui consomme son entrée d'historique. */
-function fermerRecherche() {
-  if (history.state?.recherche) history.back();
-  else window.dispatchEvent(new Event("workie:recherche-fermer"));
-}
-

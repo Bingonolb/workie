@@ -4,9 +4,7 @@
     "explorer": "Entdecken",
     "swipe": "Swipe",
     "favoris": "Favoriten",
-    "recherche": "Suche",
     "profil": "Profil",
-    "rechercher": "Suchen",
     "classement": "Rangliste",
     "connexion": "Anmelden",
     "inscrire": "Registrieren",
@@ -105,6 +103,8 @@
     "contact": "Kontakt"
   },
   "filtres": {
+    "tous": "Alle",
+    "toutes": "Alle",
     "bouton": "Filter",
     "secteur": "Branche",
     "canton": "Kanton",
@@ -134,12 +134,17 @@
     "Non précisé": "Nicht angegeben"
   },
   "offres": {
+    "entreprise": "Unternehmen",
+    "ajouter": "Hinzufügen",
+    "retirerEntreprise": "{nom} entfernen",
+    "aucuneChez": "Keine Stellen für {noms}",
+    "conseilChez": "Fügen Sie ein weiteres Unternehmen hinzu oder entfernen Sie einen Filter.",
     "cloturee": "Stelle besetzt",
     "voir": "Zum Inserat",
     "voirFiche": "Profil von {nom} ansehen",
     "voirOffre": "Zum Inserat: {titre}",
-    "placeholder": "Stelle suchen",
-    "rechercheAria": "Stelle suchen: Beruf, Pensum, Sprache oder Vertrag",
+    "placeholder": "Stelle oder #Unternehmen",
+    "rechercheAria": "Stelle suchen: Beruf, Unternehmen, Pensum, Sprache oder Vertrag",
     "effacerRecherche": "Suche löschen",
     "comprisComme": "«{mot}» verstanden als «{corrige}»",
     "traduitApres": "auch auf Französisch, Englisch und Italienisch gesucht",
@@ -295,17 +300,12 @@
     }
   },
   "recherche": {
-    "fermer": "Schliessen",
     "placeholder": "Unternehmen oder Beruf…",
-    "effacer": "Löschen",
     "enCours": "Suche läuft…",
-    "aucunResultat": "Keine Ergebnisse",
     "aucunePour": "Kein Unternehmen für «{q}»",
     "recentes": "Zuletzt gesucht",
     "toutEffacer": "Alle löschen",
-    "retirerRecente": "{nom} aus den letzten Suchen entfernen",
     "titre": "Unternehmen suchen",
-    "aide": "Name, Ort oder Branche",
     "offresPour": "Stellen für «{q}» anzeigen",
     "populaires": "Gefragte Berufe",
     "metiers": "Verkäufer,Pflegefachperson,Buchhaltung,Entwickler,Koch,Logistiker,Praktikum,Lehrstelle"

@@ -4,8 +4,7 @@ import { cheminSansLangue } from "@/i18n/chemin";
 import { useT } from "@/i18n/FournisseurLangue";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Compass, Flame, User, Search, Layers, Building2 } from "lucide-react";
-import { ouvrirRecherche } from "./SearchButton";
+import { Compass, Flame, User, Layers, Building2 } from "lucide-react";
 import { Suspense } from "react";
 
 function NavLinksInner({ entreprise = false }: { entreprise?: boolean }) {
@@ -60,9 +59,6 @@ function NavLinksInner({ entreprise = false }: { entreprise?: boolean }) {
           {icon} <span className="nav-label">{label}</span>
         </Link>
       ))}
-      <button type="button" title={t("menu.recherche")} onClick={ouvrirRecherche} style={style(false)}>
-        <Search size={15} aria-hidden="true" /> <span className="nav-label">{t("menu.recherche")}</span>
-      </button>
       <Link href={PROFIL.href} title={PROFIL.label} aria-current={PROFIL.active ? "page" : undefined}
         onClick={handleClick(PROFIL.href, PROFIL.active)} style={style(PROFIL.active)}>
         {PROFIL.icon} <span className="nav-label">{PROFIL.label}</span>

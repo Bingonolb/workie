@@ -324,10 +324,10 @@ main, .page-main, .page-main-sm, .page-main-md {
   background: var(--surface);
   border: 1px solid var(--border2);
   border-radius: 14px;
-  padding: 20px;
+  padding: 8px 20px;
   z-index: 500;
-  box-shadow: 0 16px 48px rgba(0,0,0,0.5);
-  width: min(480px, 92vw);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.18);
+  width: min(420px, 92vw);
   /* Filet de sécurité si le bouton se retrouve un jour plus à droite */
   max-width: calc(100vw - 24px);
   /* Jamais plus haut que l'écran : sur le swipe, la page ne défile pas, et la
@@ -337,6 +337,19 @@ main, .page-main, .page-main-sm, .page-main-md {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* Filtres : une ligne par rubrique, les choix dans celle qui est ouverte. */
+.rubrique + .rubrique { border-top: 1px solid var(--border); }
+.rubrique-ligne { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.rubrique-ligne:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+.rubrique-titre { flex: none; font-weight: 650; }
+.rubrique-valeur { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 14px; color: var(--text-muted); }
+.rubrique-valeur.choisie { color: var(--text); font-weight: 650; }
+.rubrique-chevron { flex: none; color: var(--text-muted); transition: transform .15s; }
+.rubrique-ligne[aria-expanded="true"] .rubrique-chevron { transform: rotate(180deg); }
+.rubrique-choix { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 18px; }
+.rubrique-choix button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; }
+.rubrique-choix button[aria-pressed="true"] { background: var(--encre); border-color: var(--encre); color: var(--encre-texte); }
+@media (max-width: 768px) { .rubrique .rubrique-ligne { min-height: 56px; font-size: 16px; } .rubrique .rubrique-choix button { min-height: 48px; } }
 /* Filtres sur téléphone : feuille plein écran, rendue hors de la page.
    Trois étages : en-tête et pied immobiles, une seule zone qui défile. */
 .feuille-filtres {
@@ -529,18 +542,12 @@ main, .page-main, .page-main-sm, .page-main-md {
   .page-main-md { padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* Sur mobile, la barre du bas reste visible au-dessus de la recherche ; sur
-   ordinateur il n'y a pas de barre du bas. La liste laisse sa place en bas. */
 /* Pas de `body:has(...)` ici : un tel sélecteur oblige le navigateur à
    réévaluer toute la page à chaque changement du DOM. Pendant un swipe, des
    dizaines de changements par seconde : images qui clignotaient, mouvement
-   perdu. Deux classes posées sur <html> par du code (BottomNav,
-   GlobalSearch) disent la même chose sans aucun coût. */
+   perdu. Une classe posée sur <html> par BottomNav dit la même chose
+   sans aucun coût. */
 @media (max-width: 768px) {
-  html.recherche-ouverte .bottom-nav { z-index: 10101; }
-  /* La loupe ouverte : son onglet est l'onglet actif. */
-  html.recherche-ouverte .onglet-recherche { color: var(--text); }
-  .recherche-globale { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
   /* Clavier ouvert : la barre se retire, sinon elle saute au-dessus du clavier. */
   html.clavier-ouvert .bottom-nav { display: none; }
 }
@@ -1981,8 +1988,8 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .ligne-swipe .recherche-offres { flex: 1; min-width: 0; margin: 0; }
   .vue-swipe .swipe-apercu { -webkit-line-clamp: 3 !important; }
   /* Recherche à la hauteur de la barre Entreprises | Offres et du bouton Filtres. */
-  .ligne-swipe .recherche-offres-champ { height: 42px; border-radius: 12px; }
-  .ligne-swipe .recherche-offres-champ button { width: 32px; height: 32px; }
+  .ligne-swipe .recherche-offres-champ .effacer { top: 2px; right: 2px; height: 36px; }
+  .ligne-swipe .recherche-offres-champ { min-height: 42px; padding-top: 2px; padding-bottom: 2px; border-radius: 12px; }
   /* Carte des offres carrée : largeur = hauteur, et l'espace libre se répartit
      également au-dessus et au-dessous du bloc carte + boutons. */
   .vue-swipe .pile-swipe { width: min(420px, calc(100svh - 330px)) !important; height: auto !important; aspect-ratio: 1 / 1; }
@@ -1997,11 +2004,12 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
    (comme dans le Swipe). Sur téléphone elle passe à la ligne, pleine largeur. */
 .ligne-filtres { flex-wrap: wrap; }
 .ligne-filtres > .recherche-offres { flex: 1 1 100%; min-width: 0; margin: 0; }
-.ligne-filtres .recherche-offres-champ { height: 42px; border-radius: 12px; }
-.ligne-filtres .recherche-offres-champ button { width: 32px; height: 32px; }
 @media (min-width: 700px) {
   .ligne-filtres { flex-wrap: nowrap; }
   .ligne-filtres > .recherche-offres { flex: 1 1 0; }
+  /* Exactement la hauteur des boutons voisins, champ vide ou rempli. */
+  .ligne-filtres .recherche-offres-champ .effacer { top: 2px; right: 2px; height: 36px; }
+  .ligne-filtres .recherche-offres-champ { min-height: 42px; padding-top: 2px; padding-bottom: 2px; border-radius: 12px; }
 }
 
 /* Le lien « Entreprises » de la barre d'accueil : sur un petit écran, il

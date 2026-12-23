@@ -99,11 +99,15 @@ function Badge({ label, color }: { label: string; color: string }) {
  * d'Explorer). L'aperçu est le même partout : on lit l'offre chez Workie,
  * puis « En savoir plus » mène au site de l'employeur.
  */
-export function JobOfferCard({ job, companyName, companyId, ligne = false, declencheur, ouvert, onFermer }: {
+export function JobOfferCard({ job, companyName, companyId, ligne = false, declencheur, ouvert, onFermer, surClic, actif, cible }: {
   job: Job; companyName: string; companyId: string; ligne?: boolean;
   declencheur?: (ouvrir: () => void) => React.ReactNode;
   /** Mode contrôlé (swipe) : l'appelant décide de l'ouverture, et est prévenu de la fermeture. */
   ouvert?: boolean; onFermer?: () => void;
+  /** Liste à deux volets (fiche, ordinateur) : la ligne choisit l'offre au lieu d'ouvrir l'aperçu. */
+  surClic?: () => void; actif?: boolean;
+  /** L'offre s'affiche dans cet élément de la page, sans fenêtre : ni voile, ni croix, ni verrou. */
+  cible?: HTMLElement;
 }) {
   const t = useT();
   const langue = useLangue();
@@ -122,12 +126,12 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
   };
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || cible) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, setOpen]);
-  useVerrouDefilement(open);
+  }, [open, setOpen, cible]);
+  useVerrouDefilement(open && !cible);
 
   const [mounted, setMounted] = useState(false);
   // Portail : il n'a pas d'équivalent dans le HTML du serveur.
@@ -147,92 +151,27 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
   };
   const ouvrir = (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-    e.preventDefault(); setOpen(true);
+    e.preventDefault();
+    if (surClic) surClic(); else setOpen(true);
   };
 
-  return (
+  const contenu = (
     <>
-      {declencheur ? declencheur(() => setOpen(true)) : ligne ? (
-        <a href={lienOffre} className="jo-ligne" onClick={ouvrir} aria-label={t("fiche.voirOffre", { titre: job.title })} style={{ textDecoration: "none", color: "inherit" }}>
-          <span className="jo-ligne-texte">
-            <span className="jo-ligne-titre">{job.title}</span>
-            <span className="jo-ligne-meta">
-              {[job.location, job.contract_type, taux].filter(Boolean).join(" · ")}
-            </span>
-          </span>
-          <ChevronRight size={18} aria-hidden="true" className="jo-ligne-fleche" />
-        </a>
-      ) : (
-      <a
-        href={lienOffre}
-        onClick={ouvrir}
-        aria-label={t("fiche.voirOffre", { titre: job.title })}
-        style={{
-          display: "block", textDecoration: "none", color: "inherit",
-          width: "100%", textAlign: "left", borderRadius: 10,
-          background: "var(--surface2)", padding: "12px 14px",
-          border: "1px solid var(--border2)", cursor: "pointer",
-          transition: "border-color 0.15s, background 0.15s",
-        }}
-        onMouseEnter={e => {
-          (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.4)";
-          (e.currentTarget as HTMLElement).style.background = "var(--surface3,var(--surface2))";
-        }}
-        onMouseLeave={e => {
-          (e.currentTarget as HTMLElement).style.borderColor = "var(--border2)";
-          (e.currentTarget as HTMLElement).style.background = "var(--surface2)";
-        }}
-      >
-        <p className="jo-titre" style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{job.title}</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
-          {taux && <Badge label={taux} color="#0ea5e9" />}
-          {job.contract_type && <Badge label={libelleContrat(t, job.contract_type)!} color="#8b5cf6" />}
-          {job.work_mode && <Badge label={job.work_mode} color="#10b981" />}
-          {job.location && (
-            <span className="jo-lieu" style={{ fontSize: 11, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 3 }}>
-              <MapPin size={11} aria-hidden="true" /> {job.location}
-            </span>
-          )}
-        </div>
-        <p className="jo-lien" style={{ fontSize: 11, color: "#8b5cf6", marginTop: 8, fontWeight: 600 }}>{t("divers.voirOffre")}</p>
-      </a>
-      )}
-
-      {/* Modal — portaled to document.body to escape sticky/transform stacking contexts */}
-      {open && mounted && createPortal(
-        <div
-          className="job-modal-overlay"
-          onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
-          style={{
-            position: "fixed", inset: 0, zIndex: 10200,
-            background: "rgba(0,0,0,0.65)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            padding: "20px",
-            animation: "fadeIn 0.18s ease",
-          }}
-        >
-          <div className="job-modal" role="dialog" aria-modal="true" aria-label="Offre d'emploi" onClick={fermerSousLeBouton} style={{
-            background: "var(--surface)", borderRadius: 20,
-            border: "1px solid var(--border2)",
-            width: "100%", maxWidth: 520, maxHeight: "85vh",
-            overflowY: "auto", padding: "28px",
-            boxShadow: "0 24px 80px rgba(0,0,0,0.5)",
-            animation: "slideUp 0.22s cubic-bezier(0.34,1.56,0.64,1)",
-            scrollbarWidth: "thin",
-            scrollbarColor: "var(--border2) transparent",
-          } as React.CSSProperties}>
             {/* Header */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
               <div>
+                {!cible && <>
                 {/* Le nom mène à la fiche Workie de l'entreprise : avis, salaires, photos. */}
                 <Link href={urlFiche({ id: companyId })} onClick={() => setOpen(false)} className="jo-entreprise" title={t("offres.voirFiche", { nom: companyName })} style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4, textDecoration: "none" }}>
                   {companyName}<ChevronRight size={12} aria-hidden="true" />
                 </Link>
+                </>}
                 <h2 style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>{job.title}</h2>
               </div>
               <div style={{ display: "flex", gap: 8, flexShrink: 0, marginLeft: 12 }}>
               <BoutonPartagerOffre id={job.id} titre={job.title} entreprise={companyName} className="jo-signet" />
               <BoutonSignet offreId={job.id} titre={job.title} className="jo-signet" />
+              {!cible && (
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -241,6 +180,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
               >
                 <X size={16} aria-hidden="true" />
               </button>
+              )}
               </div>
             </div>
 
@@ -328,6 +268,82 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
               </p>
             )}
             </div>
+    </>
+  );
+  if (cible) return open ? createPortal(<article className="job-detail" aria-label={job.title}>{contenu}</article>, cible) : null;
+
+  return (
+    <>
+      {declencheur ? declencheur(() => setOpen(true)) : ligne ? (
+        <a href={lienOffre} className={actif ? "jo-ligne actif" : "jo-ligne"} aria-current={actif || undefined} onClick={ouvrir} aria-label={t("fiche.voirOffre", { titre: job.title })} style={{ textDecoration: "none", color: "inherit" }}>
+          <span className="jo-ligne-texte">
+            <span className="jo-ligne-titre">{job.title}</span>
+            <span className="jo-ligne-meta">
+              {[job.location, job.contract_type, taux].filter(Boolean).join(" · ")}
+            </span>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" className="jo-ligne-fleche" />
+        </a>
+      ) : (
+      <a
+        href={lienOffre}
+        onClick={ouvrir}
+        aria-label={t("fiche.voirOffre", { titre: job.title })}
+        style={{
+          display: "block", textDecoration: "none", color: "inherit",
+          width: "100%", textAlign: "left", borderRadius: 10,
+          background: "var(--surface2)", padding: "12px 14px",
+          border: "1px solid var(--border2)", cursor: "pointer",
+          transition: "border-color 0.15s, background 0.15s",
+        }}
+        onMouseEnter={e => {
+          (e.currentTarget as HTMLElement).style.borderColor = "rgba(139,92,246,0.4)";
+          (e.currentTarget as HTMLElement).style.background = "var(--surface3,var(--surface2))";
+        }}
+        onMouseLeave={e => {
+          (e.currentTarget as HTMLElement).style.borderColor = "var(--border2)";
+          (e.currentTarget as HTMLElement).style.background = "var(--surface2)";
+        }}
+      >
+        <p className="jo-titre" style={{ fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{job.title}</p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+          {taux && <Badge label={taux} color="#0ea5e9" />}
+          {job.contract_type && <Badge label={libelleContrat(t, job.contract_type)!} color="#8b5cf6" />}
+          {job.work_mode && <Badge label={job.work_mode} color="#10b981" />}
+          {job.location && (
+            <span className="jo-lieu" style={{ fontSize: 11, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 3 }}>
+              <MapPin size={11} aria-hidden="true" /> {job.location}
+            </span>
+          )}
+        </div>
+        <p className="jo-lien" style={{ fontSize: 11, color: "#8b5cf6", marginTop: 8, fontWeight: 600 }}>{t("divers.voirOffre")}</p>
+      </a>
+      )}
+
+      {/* Modal — portaled to document.body to escape sticky/transform stacking contexts */}
+      {open && mounted && createPortal(
+        <div
+          className="job-modal-overlay"
+          onClick={e => { if (e.target === e.currentTarget) setOpen(false); }}
+          style={{
+            position: "fixed", inset: 0, zIndex: 10200,
+            background: "rgba(0,0,0,0.65)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            padding: "20px",
+            animation: "fadeIn 0.18s ease",
+          }}
+        >
+          <div className="job-modal" role="dialog" aria-modal="true" aria-label="Offre d'emploi" onClick={fermerSousLeBouton} style={{
+            background: "var(--surface)", borderRadius: 20,
+            border: "1px solid var(--border2)",
+            width: "100%", maxWidth: 520, maxHeight: "85vh",
+            overflowY: "auto", padding: "28px",
+            boxShadow: "0 24px 80px rgba(0,0,0,0.5)",
+            animation: "slideUp 0.22s cubic-bezier(0.34,1.56,0.64,1)",
+            scrollbarWidth: "thin",
+            scrollbarColor: "var(--border2) transparent",
+          } as React.CSSProperties}>
+            {contenu}
           </div>
         </div>,
         document.body

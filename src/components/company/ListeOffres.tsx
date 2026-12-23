@@ -2,7 +2,7 @@
 
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
@@ -32,22 +32,53 @@ const sansAccents = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toL
 export function ListeOffres({ jobs, total, companyName, companyId }: { jobs: Offre[]; total: number; companyName: string; companyId: string }) {
   const t = useT();
   const [ouvert, setOuvert] = useState(false);
+  // Plein écran, la liste se comporte comme une page : la flèche de retour la
+  // ferme et rend la fiche, et revenir d'une offre retrouve la liste ouverte.
+  useEffect(() => {
+    const suivre = () => setOuvert(!!history.state?.offresFiche);
+    const retour = () => {
+      // Retour depuis une offre ouverte dans la liste : elle seule se ferme.
+      if (document.querySelector(".jo-panneau") && document.querySelector(".job-modal") && !history.state?.offresFiche) {
+        history.pushState({ offresFiche: true }, "");
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        return;
+      }
+      suivre();
+    };
+    suivre();
+    window.addEventListener("popstate", retour);
+    return () => window.removeEventListener("popstate", retour);
+  }, []);
+  const ouvrir = () => {
+    if (!history.state?.offresFiche) history.pushState({ offresFiche: true }, "");
+    setOuvert(true);
+  };
+  const fermer = useCallback(() => {
+    if (history.state?.offresFiche) history.back(); else setOuvert(false);
+  }, []);
 
   if (total <= SEUIL) {
     return <>{jobs.map(job => <JobOfferCard key={job.id} job={job} companyName={companyName} companyId={companyId} />)}</>;
   }
   return (
     <>
+      <button type="button" className="btn btn-encre" onClick={() => ouvrir()} style={{ width: "100%", justifyContent: "center", minHeight: 46 }}>
+        {t("fiche.voirOffres", { n: total })}
+      </button>
       <div className="jo-liste">
         {jobs.slice(0, APERCU).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
       </div>
-      <button type="button" className="btn btn-encre" onClick={() => setOuvert(true)} style={{ width: "100%", justifyContent: "center", minHeight: 46 }}>
-        {t("fiche.voirOffres", { n: total })}
-      </button>
-      {ouvert && <PanneauOffres apercu={jobs} total={total} companyName={companyName} companyId={companyId} fermer={() => setOuvert(false)} />}
+      {ouvert && <PanneauOffres apercu={jobs} total={total} companyName={companyName} companyId={companyId} fermer={fermer} />}
       <style>{STYLES}</style>
     </>
   );
+}
+
+const LARGE = "(min-width: 1000px)";
+function suivreLargeur(prevenir: () => void) {
+  const m = window.matchMedia(LARGE);
+  m.addEventListener("change", prevenir);
+  return () => m.removeEventListener("change", prevenir);
 }
 
 // Offres déjà chargées, par entreprise : rouvrir le panneau ne refait pas la requête.
@@ -166,8 +197,15 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
     return () => obs.disconnect();
   }, [repere]);
 
+  // Ordinateur : la liste à gauche, l'offre choisie à droite, sur toute la
+  // largeur. Téléphone : la liste seule, l'offre s'ouvre par-dessus.
+  const large = useSyncExternalStore(suivreLargeur, () => window.matchMedia(LARGE).matches, () => false);
+  const [choisie, setChoisie] = useState<string | null>(null);
+  const [volet, setVolet] = useState<HTMLDivElement | null>(null);
+  const courante = visibles.find(j => j.id === choisie) ?? visibles[0];
+
   return createPortal(
-    <div className="jo-panneau-fond" onClick={e => { if (e.target === e.currentTarget) fermer(); }}>
+    <div className="jo-panneau-fond">
       <div className="jo-panneau" role="dialog" aria-modal="true" aria-label={t("fiche.offresChez", { nom: companyName })}>
         <header className="jo-panneau-tete">
           <div>
@@ -221,17 +259,22 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
           </div>
         )}
 
+        <div className="jo-volets">
         <div className="jo-panneau-liste" aria-busy={etat === "charge"}>
           {etat === "charge" && <p className="jo-etat">{t("fiche.chargementOffres", { n: total })}</p>}
           {etat === "erreur" && <p className="jo-etat">{t("fiche.erreurOffres")}</p>}
           {visibles.length ? (
             <div className="jo-liste">
-              {visibles.slice(0, montrees).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} />)}
+              {visibles.slice(0, montrees).map(job => <JobOfferCard key={job.id} ligne job={job} companyName={companyName} companyId={companyId} surClic={large ? () => setChoisie(job.id) : undefined} actif={large && job.id === courante?.id} />)}
               {montrees < visibles.length && <div ref={setRepere} style={{ height: 1 }} aria-hidden="true" />}
             </div>
           ) : etat !== "charge" && (
             <p className="jo-vide">{t("fiche.aucuneOffre")}</p>
           )}
+        </div>
+        {large && <div className="jo-volet-offre" ref={setVolet}>
+          {volet && courante && <JobOfferCard key={courante.id} job={courante} companyName={companyName} companyId={companyId} ouvert cible={volet} />}
+        </div>}
         </div>
       </div>
     </div>,
@@ -320,36 +363,27 @@ const STYLES = `
   .jo-ligne-meta { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .jo-ligne-fleche { color: var(--text-muted); flex-shrink: 0; }
 
-  .jo-panneau-fond {
-    position: fixed; inset: 0; z-index: 10150; background: rgba(0,0,0,.55);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    display: flex; align-items: center; justify-content: center; padding: 24px;
-    animation: joFondu .18s ease;
-  }
-  .jo-panneau {
-    background: var(--surface); border: 1px solid var(--border2); border-radius: 20px;
-    width: 100%; max-width: 620px; height: min(780px, 88vh);
-    display: flex; flex-direction: column; overflow: hidden;
-    box-shadow: 0 24px 80px rgba(0,0,0,.45);
-  }
-  .jo-panneau-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 22px 24px 14px; }
+  /* Tout l'écran, comme un site de recherche. */
+  .jo-panneau-fond { position: fixed; inset: 0; z-index: 10150; background: var(--bg); animation: joFondu .18s ease; }
+  .jo-panneau { --jo-bord: 24px; width: 100%; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); }
+  .jo-panneau-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 32px var(--jo-bord) 18px; }
   .jo-panneau-sur { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 4px; }
-  .jo-panneau-titre { font-size: 22px; font-weight: 850; letter-spacing: -.02em; margin: 0; color: var(--text); }
-  .jo-panneau-sur-total { margin-left: 8px; font-size: 14px; font-weight: 550; letter-spacing: 0; color: var(--text-muted); }
+  .jo-panneau-titre { font-size: 32px; font-weight: 850; letter-spacing: -.02em; margin: 0; color: var(--text); }
+  .jo-panneau-sur-total { margin-left: 10px; font-size: 16px; font-weight: 550; letter-spacing: 0; color: var(--text-muted); }
   .jo-fermer {
-    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     background: var(--surface2); border: 1px solid var(--border2); color: var(--text-muted); cursor: pointer;
   }
   .jo-recherche {
-    display: flex; align-items: center; gap: 10px; margin: 0 24px 12px; padding: 0 14px; height: 46px;
-    background: var(--surface2); border: 1px solid var(--border2); border-radius: 12px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 10px; margin: 0 var(--jo-bord) 14px; padding: 0 18px; height: 56px; flex-shrink: 0;
+    background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; color: var(--text-muted);
   }
   .jo-recherche:focus-within { border-color: var(--brand); }
   /* Un seul cadre : celui de l'étiquette. Le champ lui-même n'a ni fond, ni
      bord, ni halo (les règles globales des champs en posaient un second,
      arrondi, à l'intérieur), ni la croix bleue du navigateur. */
   .jo-recherche input {
-    flex: 1; min-width: 0; height: 100%; padding: 0; color: var(--text); font-size: 15px; font-family: inherit;
+    flex: 1; min-width: 0; height: 100%; padding: 0; color: var(--text); font-size: 17px; font-family: inherit;
     border: none !important; outline: none !important; box-shadow: none !important; background: none !important;
     border-radius: 0; -webkit-appearance: none; appearance: none;
   }
@@ -363,13 +397,13 @@ const STYLES = `
   }
   .jo-effacer:hover { background: color-mix(in srgb, var(--text) 20%, transparent); }
   /* Filtres : deux menus sur une ligne. */
-  .jo-choix { display: flex; gap: 8px; padding: 0 24px 14px; min-height: 52px; box-sizing: border-box; }
+  .jo-choix { display: flex; gap: 8px; padding: 0 var(--jo-bord) 18px; min-height: 62px; flex-shrink: 0; box-sizing: border-box; }
   .jo-menu-bouton.attente { opacity: .45; cursor: default; pointer-events: none; }
   .jo-menu-cadre { position: relative; min-width: 0; }
   .jo-menu-bouton {
-    display: flex; align-items: center; gap: 6px; max-width: 100%; height: 38px; padding: 0 12px 0 14px;
+    display: flex; align-items: center; gap: 6px; max-width: 100%; height: 44px; padding: 0 14px 0 16px;
     border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--text);
-    font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
+    font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s;
   }
   .jo-menu-bouton { -webkit-tap-highlight-color: transparent; }
   .jo-menu-bouton:hover { border-color: color-mix(in srgb, var(--text) 30%, transparent); }
@@ -404,23 +438,63 @@ const STYLES = `
   .jo-n { margin-left: 10px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text-muted); }
   @keyframes joMenu { from { opacity: 0; transform: translateY(-2px) scale(.97) } to { opacity: 1; transform: none } }
   @media (prefers-reduced-motion: reduce) { .jo-menu { animation: none; } .jo-menu-chevron { transition: none; } }
-  .jo-panneau-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 24px; border-top: 1px solid var(--border); }
+  .jo-volets { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .jo-panneau-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--jo-bord) 48px; border-top: 1px solid var(--border); }
+  .jo-panneau-liste .jo-ligne { padding: 20px 4px; }
+  .jo-panneau-liste .jo-ligne-titre { font-size: 18px; }
+  .jo-panneau-liste .jo-ligne-texte { gap: 5px; }
+  .jo-panneau-liste .jo-ligne-meta { font-size: 14.5px; }
   .jo-panneau-liste .jo-liste { margin-bottom: 0; }
   .jo-etat { font-size: 13.5px; color: var(--text-muted); padding: 12px 0 4px; margin: 0; }
   .jo-vide { font-size: 15px; color: var(--text-muted); text-align: center; padding: 48px 12px; margin: 0; }
   @keyframes joFondu { from { opacity: 0 } to { opacity: 1 } }
 
+  /* Ordinateur : titre, recherche, menus et croix sur une ligne ; dessous, la
+     liste et l'offre se partagent toute la largeur et défilent chacune à part. */
+  @media (min-width: 1000px) {
+    .jo-panneau { --jo-bord: 32px; display: grid; grid-template-columns: auto minmax(240px, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); align-items: center; column-gap: 20px; }
+    .jo-panneau-tete { display: contents; }
+    .jo-panneau-tete > div { padding: 18px 0 18px var(--jo-bord); }
+    .jo-panneau-titre { font-size: 26px; white-space: nowrap; }
+    .jo-recherche { grid-column: 2; grid-row: 1; height: 48px; margin: 0; }
+    .jo-recherche input { font-size: 16px; }
+    .jo-choix { grid-column: 3; grid-row: 1; padding: 0; min-height: 0; }
+    .jo-menu-bouton { height: 48px; border-radius: 14px; white-space: nowrap; }
+    .jo-choix .jo-menu { left: auto; right: 0; transform-origin: top right; z-index: 20; }
+    .jo-fermer { grid-column: 4; grid-row: 1; margin-right: var(--jo-bord); }
+    .jo-volets { grid-column: 1 / -1; grid-row: 2; height: 100%; display: grid; grid-template-columns: minmax(380px, 2fr) 3fr; grid-template-rows: minmax(0, 1fr); gap: 24px; padding: 0 var(--jo-bord); border-top: 1px solid var(--border); box-sizing: border-box; }
+    .jo-panneau-liste { height: 100%; box-sizing: border-box; border-top: 0; padding: 16px 8px 32px 0; scrollbar-width: thin; }
+    .jo-panneau-liste .jo-liste { gap: 4px; }
+    .jo-panneau-liste .jo-ligne { box-sizing: border-box; border: 1px solid transparent; border-radius: 14px; padding: 16px 18px; }
+    .jo-panneau-liste .jo-ligne:hover { background: var(--surface2); }
+    .jo-panneau-liste .jo-ligne.actif { background: var(--surface); border-color: var(--border2); }
+    .jo-panneau-liste .jo-ligne.actif .jo-ligne-titre { color: var(--brand); }
+    .jo-panneau-liste .jo-ligne-titre { font-size: 16.5px; }
+    .jo-volet-offre { height: 100%; box-sizing: border-box; padding: 16px 0 24px; min-width: 0; }
+    .job-detail { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 32px 40px 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; animation: joFondu .15s ease; }
+    .job-detail h2 { font-size: 28px !important; }
+    .job-detail .jo-badge { font-size: 13px !important; padding: 5px 12px !important; }
+    .job-detail .jo-texte, .job-detail li, .job-detail dl { font-size: 16.5px !important; max-width: 860px; }
+    .job-detail .jo-h3 { font-size: 18px !important; }
+    .job-detail .jo-date { font-size: 13px !important; }
+    .job-detail .jo-signet { width: 48px !important; height: 48px !important; flex: none; }
+    .job-detail .job-cta { margin: 0 -40px -28px !important; padding: 16px 40px !important; }
+    .job-detail .job-cta > a { max-width: 420px; }
+  }
+
   @media (max-width: 640px) {
     .jo-ligne-titre { font-size: 15.5px; }
     .jo-ligne-meta { font-size: 13px; }
-    .jo-panneau-fond { padding: 0; align-items: stretch; }
-    .jo-panneau { max-width: none; height: 100%; height: 100dvh; border-radius: 0; border: none; padding-top: env(safe-area-inset-top); }
+    .jo-panneau { --jo-bord: 20px; }
+    .jo-panneau-titre { font-size: 24px; }
+    .jo-panneau-liste .jo-ligne { padding: 16px 2px; }
+    .jo-panneau-liste .jo-ligne-titre { font-size: 16.5px; }
     .jo-panneau-tete { padding: 18px 20px 12px; }
-    .jo-recherche { margin: 0 20px 12px; }
+    .jo-recherche { height: 50px; margin-bottom: 12px; }
     .jo-recherche input { font-size: 16px; }
-    .jo-choix { padding: 0 20px 14px; }
+    .jo-choix { padding-bottom: 14px; }
+    .jo-choix > * > button { font-size: 13.5px; padding: 0 10px 0 13px; }
     .jo-menu button { min-height: 44px; font-size: 15px; }
     .jo-panneau-liste { padding: 0 20px calc(24px + env(safe-area-inset-bottom)); }
-    .jo-fermer { width: 44px; height: 44px; }
   }
 `;

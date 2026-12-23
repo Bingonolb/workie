@@ -27,7 +27,7 @@ import { useTirerPourMelanger, SEUIL_TIRAGE } from "@/lib/useTirerPourMelanger";
 import { rafraichirFiches } from "@/lib/rafraichirFiches";
 import { ListeOffresExplore } from "./ListeOffresExplore";
 import { SwipeOffres } from "./SwipeOffres";
-import { ChampRechercheOffres, type Compris } from "./ChampRechercheOffres";
+import { ChampRechercheOffres, MAX_TAGS, type Compris, type TagEntreprise } from "./ChampRechercheOffres";
 import { SelecteurVue } from "@/components/offres/SelecteurVue";
 
 // Guests see the first 12 companies + 6 blurred
@@ -206,6 +206,21 @@ export function ExploreClient({
     setQUrlPrecedent(qUrl);
     setRechercheOffres(qUrl);
   }
+  // Entreprises en tag dans la vue Offres (« ?entreprise=rolex,swatch »). L'état
+  // ne garde que leurs adresses ; les noms viennent de la recherche, ou de la
+  // réponse quand on arrive par un lien.
+  const entreprisesUrl = parametres.get("entreprise") ?? "";
+  const [entreprises, setEntreprises] = useState(entreprisesUrl);
+  const [entreprisesUrlPrecedent, setEntreprisesUrlPrecedent] = useState(entreprisesUrl);
+  if (entreprisesUrl !== entreprisesUrlPrecedent) {
+    setEntreprisesUrlPrecedent(entreprisesUrl);
+    setEntreprises(entreprisesUrl);
+  }
+  const [nomsEntreprises, setNomsEntreprises] = useState<Record<string, string>>({});
+  const noterNoms = useCallback((l: TagEntreprise[]) => setNomsEntreprises(n =>
+    l.every(e => n[e.slug] === e.name) ? n : { ...n, ...Object.fromEntries(l.map(e => [e.slug, e.name])) }), []);
+  const tags: TagEntreprise[] = entreprises.split(",").filter(Boolean).slice(0, MAX_TAGS).map(slug => ({ slug, name: nomsEntreprises[slug] ?? slug }));
+  const changerTags = useCallback((l: TagEntreprise[]) => { noterNoms(l); setEntreprises(l.map(e => e.slug).join(",")); }, [noterNoms]);
   const [comprisSwipe, setComprisSwipe] = useState<Compris>(null);
   const [comprisListe, setComprisListe] = useState<Compris>(null);
 
@@ -493,18 +508,6 @@ export function ExploreClient({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Recherche d'offres lancée depuis la loupe alors qu'on est déjà sur Explorer.
-  useEffect(() => {
-    const surRecherche = (e: Event) => {
-      setView("grid");
-      setVueListe("offres");
-      setRechercheOffres((e as CustomEvent<string>).detail ?? "");
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("workie:recherche-offres", surRecherche);
-    return () => window.removeEventListener("workie:recherche-offres", surRecherche);
-  }, []);
-
   // Listen for instant view switch from BottomNav/NavLinks (no server round-trip)
   useEffect(() => {
     const handler = (e: Event) => setView((e as CustomEvent<"grid" | "swipe">).detail);
@@ -516,10 +519,11 @@ export function ExploreClient({
   // L'ancienne version réécrivait « /explore » ou « /explore?view=swipe » en
   // dur, ce qui effaçait sector/canton/sort : un lien filtré n'était pas
   // partageable et un rechargement perdait les filtres.
-  const syncUrl = useCallback((s: string, c: string, l: string, so: string, v: string, vl: string, ct: string, rq: string, mt = "") => {
+  const syncUrl = useCallback((s: string, c: string, l: string, so: string, v: string, vl: string, ct: string, rq: string, mt = "", en = "") => {
     const p = new URLSearchParams();
     if (vl === "offres") p.set("vue", "offres");
     if (vl === "offres" && rq.trim()) p.set("q", rq.trim());
+    if (vl === "offres" && en) p.set("entreprise", en);
     if (s) p.set("sector", s);
     if (c) p.set("canton", c);
     if (l) p.set("langue", l);
@@ -527,7 +531,7 @@ export function ExploreClient({
     if (vl === "offres" && mt) p.set("metier", mt);
     if (so && so !== "recent" && vl !== "offres") p.set("sort", so);
     if (v === "swipe") p.set("view", "swipe");
-    const qs = p.toString();
+    const qs = p.toString().replace(/%2C/g, ",");
     const target = `/explore${qs ? `?${qs}` : ""}`;
     if (window.location.pathname + window.location.search !== target) {
       window.history.replaceState({}, "", target);
@@ -539,8 +543,8 @@ export function ExploreClient({
   const didMountRef = useRef(false);
   useEffect(() => {
     if (!didMountRef.current) { didMountRef.current = true; return; }
-    syncUrl(sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier);
-  }, [sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, syncUrl]);
+    syncUrl(sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, entreprises);
+  }, [sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, entreprises, syncUrl]);
 
   // La vue swipe occupe exactement l'écran et ne défile pas.
   //
@@ -656,7 +660,7 @@ export function ExploreClient({
     setContrat("");
     setMetier("");
     if (vueListe === "offres") {
-      setRechercheOffres(""); setSector(""); setCanton(""); setLangue(""); return; }
+      setRechercheOffres(""); setEntreprises(""); setSector(""); setCanton(""); setLangue(""); return; }
     applyFilters("", "", "", "recent");
   }, [applyFilters, vueListe]);
 
@@ -884,6 +888,9 @@ export function ExploreClient({
 
   const tirage = useTirerPourMelanger(view === "grid" && pretAAfficher, remelanger);
 
+  // Un métier tapé dans la vue Entreprises : la liste des offres, déjà filtrée.
+  const versOffres = (q: string) => { if (!q.trim()) return; setEntreprises(""); setRechercheOffres(q.trim()); changerVueListe("offres"); };
+
   const selecteur = <SelecteurVue vue={vueListe} onChange={changerVueListe} />;
 
   if (view === "swipe") {
@@ -904,9 +911,9 @@ export function ExploreClient({
             collante={false}
           />
           {/* Même recherche que la liste des offres ; le paquet repart de zéro quand elle change. */}
-          <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} />
+          <ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisSwipe} tags={tags} onTags={changerTags} />
           </div>
-          <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${metier}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, metier, q: rechercheOffres }} onCompris={setComprisSwipe} />
+          <SwipeOffres key={`${sector}|${canton}|${langue}|${contrat}|${metier}|${entreprises}|${rechercheOffres.trim()}`} filtres={{ sector, canton, langue, contrat, metier, entreprises, q: rechercheOffres }} onCompris={setComprisSwipe} onNoms={noterNoms} />
         </div>
       );
     }
@@ -950,9 +957,9 @@ export function ExploreClient({
           onClear={handleClear}
           avant={selecteur}
           offres
-          apres={<ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisListe} />}
+          apres={<ChampRechercheOffres q={rechercheOffres} onQ={setRechercheOffres} compris={comprisListe} tags={tags} onTags={changerTags} />}
         />
-        <ListeOffresExplore filtres={{ sector, canton, langue, contrat, metier }} q={rechercheOffres} pubs={squareAdsState} onCompris={setComprisListe} />
+        <ListeOffresExplore filtres={{ sector, canton, langue, contrat, metier, entreprises }} noms={tags.map(x => x.name)} onNoms={noterNoms} q={rechercheOffres} pubs={squareAdsState} onCompris={setComprisListe} />
       </>
     );
   }
@@ -970,6 +977,7 @@ export function ExploreClient({
         onFilter={handleFilter}
         onClear={handleClear}
         avant={selecteur}
+        apres={<ChampRechercheOffres mode="entreprises" q="" onQ={versOffres} onTags={l => { setRechercheOffres(""); changerTags(l); changerVueListe("offres"); }} />}
       />
 
       {/* Le bandeau « 1020 entreprises disponibles » a été retiré.

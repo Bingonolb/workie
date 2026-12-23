@@ -4,9 +4,7 @@
     "explorer": "Explorer",
     "swipe": "Swipe",
     "favoris": "Favoris",
-    "recherche": "Recherche",
     "profil": "Profil",
-    "rechercher": "Rechercher",
     "classement": "Classement",
     "connexion": "Connexion",
     "inscrire": "S'inscrire",
@@ -105,6 +103,8 @@
     "contact": "Contact"
   },
   "filtres": {
+    "tous": "Tous",
+    "toutes": "Toutes",
     "bouton": "Filtres",
     "secteur": "Secteur",
     "canton": "Canton",
@@ -134,12 +134,17 @@
     "Non précisé": "Non précisé"
   },
   "offres": {
+    "entreprise": "Entreprise",
+    "ajouter": "Ajouter",
+    "retirerEntreprise": "Retirer {nom}",
+    "aucuneChez": "Aucune offre pour {noms}",
+    "conseilChez": "Ajoutez une autre entreprise, ou retirez un filtre.",
     "cloturee": "Offre clôturée",
     "voir": "Voir l'offre",
     "voirFiche": "Voir la fiche de {nom}",
     "voirOffre": "Voir l'offre : {titre}",
-    "placeholder": "Rechercher un poste",
-    "rechercheAria": "Rechercher une offre : métier, taux, langue ou contrat",
+    "placeholder": "Poste ou #entreprise",
+    "rechercheAria": "Rechercher une offre : métier, entreprise, taux, langue ou contrat",
     "effacerRecherche": "Effacer la recherche",
     "comprisComme": "« {mot} » compris comme « {corrige} »",
     "traduitApres": "cherché aussi en allemand, anglais et italien",
@@ -295,18 +300,13 @@
     }
   },
   "recherche": {
-    "fermer": "Fermer",
     "placeholder": "Entreprise ou métier…",
-    "effacer": "Effacer",
     "enCours": "Recherche…",
-    "aucunResultat": "Aucun résultat",
     "aucunePour": "Aucune entreprise pour « {q} »",
     "recentes": "Récentes",
     "toutEffacer": "Tout effacer",
-    "retirerRecente": "Retirer {nom} des recherches récentes",
     "titre": "Rechercher une entreprise",
-    "aide": "Nom, ville ou secteur d'activité",
-    "offresPour": "Voir les offres d'emploi pour « {q} »",
+    "offresPour": "Offres d'emploi pour « {q} »",
     "populaires": "Métiers recherchés",
     "metiers": "Vendeur,Infirmier,Comptable,Développeur,Cuisinier,Logisticien,Stage,Apprentissage"
   },

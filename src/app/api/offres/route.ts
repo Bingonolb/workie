@@ -84,7 +84,14 @@ export async function GET(req: Request) {
   // Métier : la famille de postes (colonne `metier`, calculée à la synchro).
   const metiers = liste(p.get("metier")).filter(m => (METIERS as readonly string[]).includes(m));
 
+  // Entreprises posées en tag dans la recherche (« #Rolex #Swatch »).
+  const entreprises = [...new Set(liste(p.get("entreprise")).filter(e => /^[a-z0-9-]{1,80}$/.test(e)))].slice(0, 10);
+
   const admin = createAdminClient();
+  // Leurs noms, pour afficher les tags quand la recherche arrive par un lien.
+  const nommees = entreprises.length
+    ? admin.from("companies").select("slug, name").in("slug", entreprises).in("sector", enLigne).eq("masquee" as never, false as never)
+    : null;
   // La langue du site met ses offres devant : fr → FR, DE, EN, IT ; de → DE,
   // FR, EN, IT. Rien n'est exclu, l'ordre seulement change.
   const site = p.get("site");
@@ -103,6 +110,7 @@ export async function GET(req: Request) {
       .in("companies.sector", secteurs.length ? secteurs : enLigne);
     if (!offresSynchro) q = q.is("source", null);
     if (cantons.length) q = q.in("companies.canton", cantons);
+    if (entreprises.length) q = q.in("companies.slug", entreprises);
     if (langues.length) q = q.in("langue", langues);
     if (metiers.length) q = q.in("metier" as "langue", metiers);
     if (recherche) {
@@ -159,6 +167,7 @@ export async function GET(req: Request) {
   marque("langue");
   return NextResponse.json({
     offres, total: count ?? offres.length, parPage: PAR_PAGE,
+    entreprises: (await nommees)?.data ?? [],
     // Ce que la recherche a compris, montré sous le champ.
     recherche: recherche ? { equivalences: recherche.equivalences, compris: recherche.compris } : null,
   }, {

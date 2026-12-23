@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { type Compris } from "./ChampRechercheOffres";
+import { type Compris, type TagEntreprise } from "./ChampRechercheOffres";
 import type { OffreAffichee } from "@/lib/offresTypes";
 import { CarteOffre, StylesCartesOffre } from "@/components/offres/CarteOffre";
 import { AdSquareCard, pubsDisponibles } from "@/components/AdSquareCard";
@@ -18,7 +18,7 @@ const GRAS = { b: (c: React.ReactNode) => <strong style={{ color: "var(--text)" 
  * chargement par pages. Les cartes elles-mêmes sont dans CarteOffre.
  */
 
-type Filtres = { sector: string; canton: string; langue: string; contrat: string; metier: string };
+type Filtres = { sector: string; canton: string; langue: string; contrat: string; metier: string; entreprises: string };
 
 /**
  * Dernières listes affichées pendant la visite, par recherche. Revenir d'une
@@ -34,7 +34,7 @@ const lireMemoire = (cle: string) => {
 };
 
 
-export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtres: Filtres; q: string; pubs?: PublicAdCampaign[]; onCompris?: (c: Compris) => void }) {
+export function ListeOffresExplore({ filtres, q, pubs = [], onCompris, onNoms, noms = [] }: { filtres: Filtres; q: string; pubs?: PublicAdCampaign[]; onCompris?: (c: Compris) => void; onNoms?: (e: TagEntreprise[]) => void; noms?: string[] }) {
   // Ce qui est tapé s'affiche aussitôt ; la recherche part après une courte
   // pause dans la frappe, pas à chaque lettre.
   const t = useT();
@@ -43,7 +43,7 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtr
   // Même règle que la vue Entreprises : plafond appliqué avant le placement.
   const [pubsVisibles, setPubsVisibles] = useState<PublicAdCampaign[]>([]);
   useEffect(() => { setPubsVisibles(pubsDisponibles(pubs)); }, [pubs]);
-  const cle = `${filtres.sector}|${filtres.canton}|${filtres.langue}|${filtres.contrat}|${filtres.metier}|${q.trim()}`;
+  const cle = `${filtres.sector}|${filtres.canton}|${filtres.langue}|${filtres.contrat}|${filtres.metier}|${filtres.entreprises}|${q.trim()}`;
   const [depart] = useState(() => typeof window === "undefined" ? null : lireMemoire(`${cle}|${langueDocument()}`));
   const [compris, setCompris] = useState<Compris>(depart?.compris ?? null);
   const [offres, setOffres] = useState<OffreAffichee[]>(depart?.offres ?? []);
@@ -63,15 +63,21 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtr
     if (filtres.langue) p.set("langue", filtres.langue);
     if (filtres.contrat) p.set("contrat", filtres.contrat);
     if (filtres.metier) p.set("metier", filtres.metier);
+    if (filtres.entreprises) p.set("entreprise", filtres.entreprises);
     if (q.trim()) p.set("q", q.trim());
     if (n) p.set("page", String(n));
     try {
-      const r = await fetch(`/api/offres?${p}&site=${langueDocument()}`);
+      const adresse = `/api/offres?${p}&site=${langueDocument()}`;
+      let r = await fetch(adresse);
+      // Base froide après une longue pause : la première lecture peut dépasser
+      // son délai, la seconde répond tout de suite.
+      if (r.status >= 500 && numero === demande.current) r = await fetch(adresse);
       if (!r.ok) throw new Error(String(r.status));
-      const d = await r.json() as { offres: OffreAffichee[]; total: number; recherche: Compris };
+      const d = await r.json() as { offres: OffreAffichee[]; total: number; recherche: Compris; entreprises?: TagEntreprise[] };
       // Seule la dernière demande décide de l'affichage.
       if (numero !== demande.current) return;
       setCompris(d.recherche ?? null);
+      if (d.entreprises?.length) onNoms?.(d.entreprises);
       setTotal(d.total);
       if (discret) {
         // La liste déjà à l'écran reste en place ; seules les offres
@@ -128,8 +134,8 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris }: { filtr
     return (
       <><StylesCartesOffre />{champ}
       <div style={{ textAlign: "center", padding: "64px 0", color: "var(--text-muted)" }}>
-        <p style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>{q.trim() ? t("offres.aucunePour", { q: q.trim() }) : t("offres.aucuneFiltres")}</p>
-        <p style={{ fontSize: 14 }}>{q.trim() ? t("offres.conseilQ") : t("offres.conseilFiltres")}</p>
+        <p style={{ fontSize: 18, fontWeight: 600, marginBottom: 8 }}>{q.trim() ? t("offres.aucunePour", { q: q.trim() }) : noms.length ? t("offres.aucuneChez", { noms: noms.join(", ") }) : t("offres.aucuneFiltres")}</p>
+        <p style={{ fontSize: 14 }}>{q.trim() ? t("offres.conseilQ") : noms.length ? t("offres.conseilChez") : t("offres.conseilFiltres")}</p>
       </div>
       </>
     );

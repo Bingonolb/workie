@@ -9,7 +9,7 @@ import Link from "next/link";
 import { Shield, Building2, User } from "lucide-react";
 import { NavLinks } from "./NavLinks";
 import { BottomNav } from "./BottomNav";
-import { ClassementBouton, RechercheHote } from "./SearchButton";
+import { ClassementBouton } from "./ClassementBouton";
 import { obtenir, lireCache, ecrireCache, oublier, CLE_PROFIL, CLE_FAVORIS, CLE_CONTEXTE } from "@/lib/cacheSession";
 import { idsFavorisInvite, viderFavorisInvite } from "@/lib/favorisInvite";
 import { importerFavorisInvite } from "@/lib/actions/favorites";
@@ -198,7 +198,6 @@ export function NavbarClient({ ancres = [], entreprise = false }: { ancres?: { h
       </nav>
 
       {menus && <BottomNav entreprise={isLoggedIn && !!ctx?.estEntreprise} />}
-      <RechercheHote />
       <div id="main-content" tabIndex={-1} style={{ outline: "none" }} />
     </>
   );

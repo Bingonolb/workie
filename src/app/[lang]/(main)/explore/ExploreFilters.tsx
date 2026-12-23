@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { useTransition, useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
@@ -11,7 +11,6 @@ function abonnerTelephone(rappel: () => void) {
   m.addEventListener("change", rappel);
   return () => m.removeEventListener("change", rappel);
 }
-import { SECTOR_COLORS } from "@/lib/types";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { nomSecteur } from "@/i18n/secteurs";
@@ -121,151 +120,83 @@ export function ExploreFilters({
     startTransition(() => router.push(`${pathname}${p.toString() ? `?${p}` : ""}`));
   };
 
-  // Les rubriques du panneau, communes au menu (ordinateur) et à la feuille (téléphone).
+  // Une ligne par rubrique : ce qu'elle filtre, ce qui est choisi. Les choix
+  // ne se montrent que dans la rubrique ouverte, une seule à la fois. Tout
+  // était étalé d'un coup : une cinquantaine de pastilles de quatre couleurs.
+  const [rubrique, setRubrique] = useState<string | null>(null);
+  type Rubrique = { cle: string; titre: string; tous: string; choix: { v: string; nom: string }[]; actifs: string[]; choisir: (v: string) => void };
+  const rubriques: Rubrique[] = [
+    // On cherche un poste (vendeur, comptable) avant de chercher un secteur.
+    ...(offres ? [{
+      cle: "metier", titre: t("filtres.metier"), tous: t("filtres.tous"), actifs: metiersActifs,
+      choix: ORDRE_METIERS.map(m => ({ v: m as string, nom: t(`metiers.${m}` as Parameters<typeof t>[0]) })),
+      choisir: (v: string) => basculer("metier", metiersActifs, v),
+    }] : []),
+    // Vue Offres : le métier suffit. Le secteur n'y reste que s'il filtre
+    // déjà (choisi côté Entreprises, ou venu d'un lien) : jamais de filtre caché.
+    ...(!offres || secteursActifs.length ? [{
+      cle: "sector", titre: t("filtres.secteur"), tous: t("filtres.tous"), actifs: secteursActifs,
+      choix: sectors.map(s => ({ v: s, nom: nomSecteur(s, langueSite) })),
+      choisir: (v: string) => basculer("sector", secteursActifs, v),
+    }] : []),
+    {
+      cle: "canton", titre: t("filtres.canton"), tous: t("filtres.tous"), actifs: cantonsActifs,
+      choix: cantons.map(c => ({ v: c.code, nom: nomCanton(c.code, langueSite, c.name) })),
+      choisir: (v: string) => basculer("canton", cantonsActifs, v),
+    },
+    ...(offres ? [{
+      cle: "contrat", titre: t("filtres.contrat"), tous: t("filtres.tous"), actifs: contratsActifs,
+      choix: CONTRATS.map(c => ({ v: c as string, nom: t(`contrat.${c}`) })),
+      choisir: (v: string) => basculer("contrat", contratsActifs, v),
+    }] : []),
+    // Une offre à Zurich ne sert à rien à qui ne parle pas allemand.
+    {
+      cle: "langue", titre: offres ? t("filtres.langueAnnonce") : t("filtres.langueTravail"), tous: t("filtres.toutes"), actifs: languesActives,
+      choix: LANGUES.map(l => ({ v: l as string, nom: t(`filtres.${l}`) })),
+      choisir: (v: string) => basculer("langue", languesActives, v),
+    },
+    ...(view !== "swipe" && !offres ? [{
+      cle: "sort", titre: t("filtres.trier"), tous: t("filtres.recentes"), actifs: [sort],
+      choix: [{ v: "recent", nom: t("filtres.recentes") }, { v: "score", nom: t("filtres.score") }, { v: "name", nom: t("filtres.az") }],
+      choisir: (v: string) => push("sort", v === "recent" ? undefined : v),
+    }] : []),
+  ];
   const contenu = (
-    <>
-            {/* Métier : vue Offres seulement, en premier. On cherche un poste
-                (vendeur, comptable) avant de chercher un secteur. */}
-            {offres && (
-              <>
-                <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.metier")}</p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 18 }}>
-                  {ORDRE_METIERS.map(m => {
-                    const active = metiersActifs.includes(m);
-                    return (
-                      <button key={m} onClick={() => basculer("metier", metiersActifs, m)} aria-pressed={active}
-                        style={{
-                          padding: "5px 13px", borderRadius: 50, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                          border: active ? "1.5px solid var(--text)" : "1px solid var(--border2)",
-                          background: active ? "var(--surface2)" : "transparent",
-                          color: active ? "var(--text)" : "var(--text-muted)", transition: "all 0.1s",
-                        }}>
-                        {t(`metiers.${m}` as Parameters<typeof t>[0])}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-            {/* Sectors */}
-            <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.secteur")}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 18 }}>
-              {sectors.map(s => {
-                const color = SECTOR_COLORS[s] ?? "var(--brand)";
-                const active = secteursActifs.includes(s);
-                return (
-                  <button key={s} onClick={() => basculer("sector", secteursActifs, s)}
-                    style={{
-                      padding: "5px 13px", borderRadius: 50, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                      border: active ? `1.5px solid ${color}` : "1px solid var(--border2)",
-                      background: active ? `color-mix(in srgb, ${color} 15%, transparent)` : "transparent",
-                      color: active ? color : "var(--text-muted)", transition: "all 0.1s",
-                    }}>
-                    {nomSecteur(s, langueSite)}
-                  </button>
-                );
-              })}
-            </div>
-      
-            {/* Cantons */}
-            <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.canton")}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(72px, 1fr))", gap: 5, marginBottom: view !== "swipe" ? 18 : 0 }}>
-              {cantons.map(c => {
-                const active = cantonsActifs.includes(c.code);
-                return (
-                  <button key={c.code} onClick={() => basculer("canton", cantonsActifs, c.code)}
-                    style={{
-                      padding: "6px 4px", borderRadius: 8, fontSize: 11, fontWeight: 600, cursor: "pointer",
-                      border: active ? "1.5px solid #f97316" : "1px solid var(--border)",
-                      background: active ? "rgba(249,115,22,0.15)" : "transparent",
-                      color: active ? "#f97316" : "var(--text-muted)",
-                      textAlign: "center", lineHeight: 1.4, transition: "all 0.1s",
-                    }}>
-                    {/* « CH » n'est pas un canton : Multi-sites s'affiche seul. */}
-                    {c.code !== "CH" && <div style={{ fontSize: 9, opacity: 0.5 }}>{c.code}</div>}
-                    {nomCanton(c.code, langueSite, c.name)}
-                  </button>
-                );
-              })}
-            </div>
-      
-            {/* Langue de travail.
-                Une offre à Zurich ne sert à rien à qui ne parle pas
-                allemand : après le lieu, c'est la première chose qui
-                décide si une entreprise est atteignable. */}
-            <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", margin: "18px 0 10px" }}>{offres ? t("filtres.langueAnnonce") : t("filtres.langueTravail")}</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: view !== "swipe" ? 18 : 0 }}>
-              {LANGUES.map(code => {
-                const active = languesActives.includes(code);
-                return (
-                  <button key={code} onClick={() => basculer("langue", languesActives, code)}
-                    style={{
-                      padding: "5px 13px", borderRadius: 50, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                      border: active ? "1.5px solid #3b82f6" : "1px solid var(--border2)",
-                      background: active ? "rgba(59,130,246,0.15)" : "transparent",
-                      color: active ? "#3b82f6" : "var(--text-muted)", transition: "all 0.1s",
-                    }}>
-                    {t(`filtres.${code}`)}
-                  </button>
-                );
-              })}
-            </div>
-      
-            {/* Contrat : vue Offres seulement */}
-            {offres && (
-              <>
-                <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.contrat")}</p>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {/* « Non précisé » : l'employeur n'a pas indiqué le contrat (un tiers des offres). */}
-                  {CONTRATS.map(c => {
-                    const active = contratsActifs.includes(c);
-                    return (
-                      <button key={c} onClick={() => basculer("contrat", contratsActifs, c)}
-                        style={{
-                          padding: "5px 13px", borderRadius: 50, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                          border: active ? "1.5px solid #8b5cf6" : "1px solid var(--border2)",
-                          background: active ? "var(--surface2)" : "transparent",
-                          color: active ? "#8b5cf6" : "var(--text-muted)", transition: "all 0.1s",
-                        }}>
-                        {t(`contrat.${c}`)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            {/* Sort — grid only */}
-            {view !== "swipe" && !offres && (
-              <>
-                <p style={{ fontSize: 11, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 10 }}>{t("filtres.trier")}</p>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {([
-                    { v: "recent", label: t("filtres.recentes") },
-                    { v: "score", label: t("filtres.score") },
-                    { v: "name", label: t("filtres.az") },
-                  ]).map(({ v, label }) => (
-                    <button key={v} onClick={() => push("sort", v === "recent" ? undefined : v)}
-                      style={{
-                        padding: "5px 13px", borderRadius: 50, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                        border: sort === v ? "1.5px solid #8b5cf6" : "1px solid var(--border2)",
-                        background: sort === v ? "var(--surface2)" : "transparent",
-                        color: sort === v ? "#8b5cf6" : "var(--text-muted)", transition: "all 0.1s",
-                      }}>
-                      {label}
+    <div className="rubriques">
+      {rubriques.map(r => {
+        const ouverte = rubrique === r.cle;
+        const choisis = r.choix.filter(c => r.actifs.includes(c.v)).map(c => c.nom);
+        const filtre = choisis.length > 0 && !(r.cle === "sort" && sort === "recent");
+        return (
+          <div key={r.cle} className="rubrique">
+            <button type="button" className="rubrique-ligne" aria-expanded={ouverte} aria-controls={`rubrique-${r.cle}`} onClick={() => setRubrique(ouverte ? null : r.cle)}>
+              <span className="rubrique-titre">{r.titre}</span>
+              <span className={`rubrique-valeur${filtre ? " choisie" : ""}`}>{choisis.length ? choisis.join(", ") : r.tous}</span>
+              <ChevronDown size={17} aria-hidden="true" className="rubrique-chevron" />
+            </button>
+            {ouverte && (
+              <div id={`rubrique-${r.cle}`} className="rubrique-choix" role="group" aria-label={r.titre}>
+                {r.choix.map(c => {
+                  const actif = r.actifs.includes(c.v);
+                  return (
+                    <button key={c.v} type="button" aria-pressed={actif} onClick={() => r.choisir(c.v)}>
+                      {actif && <Check size={14} strokeWidth={2.8} aria-hidden="true" />}{c.nom}
                     </button>
-                  ))}
-                </div>
-              </>
+                  );
+                })}
+              </div>
             )}
-    </>
+          </div>
+        );
+      })}
+    </div>
   );
 
   return (
     <>
     {collante && <BarreSelonDefilement />}
     <div className={collante ? "barre-explorer" : undefined} style={{ marginBottom: 20, opacity: isPending ? 0.65 : 1, transition: "opacity 0.15s" }}>
-      <div className={apres ? "ligne-filtres" : undefined} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+      <div className={apres ? "ligne-filtres" : undefined} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}>
         {avant}
 
         {/* Filtres button */}
@@ -278,16 +209,16 @@ export function ExploreFilters({
             style={{
               display: "flex", alignItems: "center", gap: 7,
               height: 42, padding: "0 16px", borderRadius: 12,
-              border: showPanel || activeCount > 0 ? "1.5px solid #8b5cf6" : "1px solid var(--border2)",
+              border: showPanel || activeCount > 0 ? "1px solid var(--text)" : "1px solid var(--border2)",
               background: showPanel || activeCount > 0 ? "var(--surface2)" : "var(--surface)",
-              color: activeCount > 0 ? "#8b5cf6" : "var(--text-muted)",
+              color: activeCount > 0 ? "var(--text)" : "var(--text-muted)",
               cursor: "pointer", fontSize: 13, fontWeight: 600, transition: "all 0.15s",
             }}
           >
             <SlidersHorizontal size={15} aria-hidden="true" />
             <span>{t("filtres.bouton")}</span>
             {activeCount > 0 && (
-              <span style={{ background: "#8b5cf6", color: "#fff", borderRadius: 50, fontSize: 10, fontWeight: 800, padding: "1px 6px", minWidth: 18, textAlign: "center" }}>
+              <span style={{ background: "var(--encre)", color: "var(--encre-texte)", borderRadius: 50, fontSize: 10, fontWeight: 800, padding: "1px 6px", minWidth: 18, textAlign: "center" }}>
                 {activeCount}
               </span>
             )}

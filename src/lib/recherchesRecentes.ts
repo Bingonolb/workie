@@ -59,10 +59,6 @@ export function ajouterRecente(e: EntrepriseRecente): EntrepriseRecente[] {
   return ecrire([e, ...lireRecentes().filter(x => x.id !== e.id)]);
 }
 
-export function retirerRecente(id: string): EntrepriseRecente[] {
-  return ecrire(lireRecentes().filter(x => x.id !== id));
-}
-
 export function viderRecentes(): EntrepriseRecente[] {
   const k = cle();
   if (k) { try { localStorage.removeItem(k); } catch { /* sans conséquence */ } }
