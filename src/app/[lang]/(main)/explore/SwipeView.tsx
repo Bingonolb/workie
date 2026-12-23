@@ -22,6 +22,7 @@ import type { PublicAdCampaign } from "@/lib/actions/ads";
 import { rafraichirFiches } from "@/lib/rafraichirFiches";
 import { PileSwipe, TamponSwipe, type Direction } from "@/components/swipe/PileSwipe";
 import { urlFiche } from "@/lib/urlFiche";
+import { noterFicheOuverte } from "@/lib/ficheOuverte";
 
 const PREFETCH_AHEAD = 25;
 /** Une publicité toutes les N cartes dans le Swipe. */
@@ -379,7 +380,7 @@ export function SwipeView({
     if (isAd(item)) {
       trackAdClick(item.campaign.id);
       window.open(item.campaign.cta_url, "_blank", "noopener,noreferrer");
-    } else router.push(urlFiche(item));
+    } else { noterFicheOuverte(item); router.push(urlFiche(item)); }
   }, [router]);
 
   if (!current) return null;
@@ -409,7 +410,7 @@ export function SwipeView({
               <X size={26} strokeWidth={2.5} aria-hidden="true" />
             </BoutonRond>
             <MenuInfo disabled={occupe || isAd(current)} libelleVoir={t("swipe.voirFiche")}
-              onVoir={() => !isAd(current) && router.push(urlFiche(current))}
+              onVoir={() => { if (!isAd(current)) { noterFicheOuverte(current); router.push(urlFiche(current)); } }}
               onPartager={async () => {
                 if (isAd(current)) return;
                 const c = current;

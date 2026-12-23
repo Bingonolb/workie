@@ -109,7 +109,9 @@ export async function GET(req: Request) {
       .select(colonnes, compter ? { count: "exact" } : undefined)
       .in("companies.sector", secteurs.length ? secteurs : enLigne);
     if (!offresSynchro) q = q.is("source", null);
-    if (cantons.length) q = q.in("companies.canton", cantons);
+    // Canton du poste, pas du siège : un poste Coop à Genève est à Genève.
+    // « CH » (toute la Suisse) n'est pas un lieu de travail : il n'écarte rien.
+    if (cantons.length && !cantons.includes("CH")) q = q.in("canton" as "langue", cantons);
     if (entreprises.length) q = q.in("companies.slug", entreprises);
     if (langues.length) q = q.in("langue", langues);
     if (metiers.length) q = q.in("metier" as "langue", metiers);
@@ -155,7 +157,9 @@ export async function GET(req: Request) {
       data = ((pageData ?? []) as unknown as { id: string }[]).sort((a, b) => (rang.get(a.id) ?? 0) - (rang.get(b.id) ?? 0));
     } else data = [];
   } else {
-    const r = await construire(COLONNES_OFFRE).range(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE - 1);
+    // « total=0 » : le Swipe et la suite d'une liste n'ont pas besoin du total,
+    // et compter oblige la base à parcourir toutes les offres.
+    const r = await construire(COLONNES_OFFRE, p.get("total") !== "0").range(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE - 1);
     if (r.error) return NextResponse.json({ offres: [], total: 0 }, { status: 500 });
     data = r.data; count = r.count;
   }
@@ -166,7 +170,7 @@ export async function GET(req: Request) {
 
   marque("langue");
   return NextResponse.json({
-    offres, total: count ?? offres.length, parPage: PAR_PAGE,
+    offres, total: count, parPage: PAR_PAGE,
     entreprises: (await nommees)?.data ?? [],
     // Ce que la recherche a compris, montré sous le champ.
     recherche: recherche ? { equivalences: recherche.equivalences, compris: recherche.compris } : null,

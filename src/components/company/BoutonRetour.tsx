@@ -3,7 +3,7 @@
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { LienExplorer } from "@/components/LienExplorer";
 import { ArrowLeft } from "lucide-react";
 
 /**
@@ -38,8 +38,7 @@ export function BoutonRetour({ className, style }: { className?: string; style?:
   }, []);
 
   return (
-    <Link
-      href="/explore"
+    <LienExplorer
       className={className}
       style={style}
       onClick={e => {
@@ -49,6 +48,6 @@ export function BoutonRetour({ className, style }: { className?: string; style?:
       }}
     >
       <ArrowLeft size={14} aria-hidden="true" /> {t("fiche.retour")}
-    </Link>
+    </LienExplorer>
   );
 }

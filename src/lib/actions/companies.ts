@@ -6,6 +6,7 @@ import { ficheTestVisible } from "@/lib/fichesTest";
 import { localiserEntreprises } from "@/lib/traductionsEntreprises";
 import type { Langue } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
+import { lu } from "@/lib/lu";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Company } from "@/lib/types";
 import { CANTON_NAMES } from "@/lib/types";
@@ -178,7 +179,7 @@ const _fetchGridPageCached = unstable_cache(
 
     if (!triExplicite && filters.graine !== undefined) {
       // La langue de l'utilisateur d'abord, mélangée ; puis les autres.
-      const { data } = await admin.rpc("lister_entreprises_melangees_v3" as never, {
+      const { data } = await lu(() => admin.rpc("lister_entreprises_melangees_v3" as never, {
         graine: filters.graine,
         secteurs: secteurs.length ? secteurs : null,
         cantons: cantons.length ? cantons : null,
@@ -186,7 +187,7 @@ const _fetchGridPageCached = unstable_cache(
         decalage: page * GRID_PAGE_SIZE,
         taille: GRID_PAGE_SIZE,
         priorite: prioriteLangues(langueSite),
-      } as never);
+      } as never), "grille");
       const lignes = (data ?? []) as unknown as (Company & { total: number })[];
       return {
         companies: lignes.map(({ total: _t, ...c }) => c) as Company[],
@@ -272,7 +273,7 @@ export const getCachedCompany = unstable_cache(
   async (id: string) => {
     const admin = createAdminClient();
     const [{ data }, enLigne] = await Promise.all([
-      admin.from("companies").select(COMPANY_PUBLIC_COLS).eq("masquee" as never, false as never).eq("id", id).maybeSingle(),
+      lu(() => admin.from("companies").select(COMPANY_PUBLIC_COLS).eq("masquee" as never, false as never).eq("id", id).maybeSingle(), "fiche"),
       getSecteursEnLigne(),
     ]);
     // Une fiche d'une catégorie pas encore publiée n'existe pas pour le public.
@@ -322,7 +323,8 @@ export const getCachedJobOffers = unstable_cache(
       // Offres synchronisées depuis le site de l'employeur : visibles là où
       // OFFRES_SYNCHRO = 1. La base est commune à l'essai et au site.
       if (!offresSynchro) q = q.is("source", null);
-      const { data: page } = await q.order("created_at", { ascending: false }).order("id").range(de, de + 999);
+      const demande = q.order("created_at", { ascending: false }).order("id").range(de, de + 999);
+      const { data: page } = await lu(() => demande, "offres de la fiche");
       data.push(...(page ?? []));
       if ((page ?? []).length < 1000) break;
     }

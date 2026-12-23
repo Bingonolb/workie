@@ -4,7 +4,7 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Search, X } from "lucide-react";
 import { JobOfferCard } from "@/components/JobOfferCard";
 import { useVerrouDefilement } from "@/lib/useVerrouDefilement";
 import { nomCanton } from "@/i18n/cantons";
@@ -206,8 +206,11 @@ function PanneauOffres({ apercu, total, companyName, companyId, fermer }: { aper
 
   return createPortal(
     <div className="jo-panneau-fond">
-      <div className="jo-panneau" role="dialog" aria-modal="true" aria-label={t("fiche.offresChez", { nom: companyName })}>
+      <div className={`jo-panneau${(etat === "charge" ? total > SEUIL : avecMetiers || avecCantons) ? " avec-choix" : ""}`} role="dialog" aria-modal="true" aria-label={t("fiche.offresChez", { nom: companyName })}>
         <header className="jo-panneau-tete">
+          {/* Ordinateur : c'est une page, on en revient par une flèche, à gauche,
+              comme avec celle du navigateur. La croix reste au téléphone. */}
+          <button type="button" className="jo-retour" onClick={fermer} aria-label={t("fiche.retourFiche")} title={t("fiche.retourFiche")}><ArrowLeft size={18} aria-hidden="true" /></button>
           <div>
             <p className="jo-panneau-sur">{companyName}</p>
             {/* Le chiffre suit le tri : choisir « Vente » puis « Zurich » doit se
@@ -374,6 +377,7 @@ const STYLES = `
     width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
     background: var(--surface2); border: 1px solid var(--border2); color: var(--text-muted); cursor: pointer;
   }
+  .jo-retour { display: none; }
   .jo-recherche {
     display: flex; align-items: center; gap: 10px; margin: 0 var(--jo-bord) 14px; padding: 0 18px; height: 56px; flex-shrink: 0;
     background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; color: var(--text-muted);
@@ -452,18 +456,22 @@ const STYLES = `
   /* Ordinateur : titre, recherche, menus et croix sur une ligne ; dessous, la
      liste et l'offre se partagent toute la largeur et défilent chacune à part. */
   @media (min-width: 1000px) {
-    .jo-panneau { --jo-bord: 32px; display: grid; grid-template-columns: auto minmax(240px, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); align-items: center; column-gap: 20px; }
+    .jo-panneau { --jo-bord: 32px; display: grid; grid-template-columns: auto auto minmax(240px, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); align-items: center; column-gap: 20px; }
     .jo-panneau-tete { display: contents; }
-    .jo-panneau-tete > div { padding: 12px 0 12px var(--jo-bord); }
+    .jo-panneau-tete > div { padding: 12px 8px 12px 0; }
+    .jo-retour { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 -8px 0 calc(var(--jo-bord) - 10px); padding: 0; border: 0; border-radius: 11px; background: none; color: var(--text); cursor: pointer; transition: background .15s; }
+    .jo-retour:hover { background: var(--surface2); }
     .jo-panneau-sur { font-size: 11px; margin-bottom: 2px; }
     .jo-panneau-titre { font-size: 20px; font-weight: 800; white-space: nowrap; }
     .jo-panneau-sur-total { font-size: 14px; }
-    .jo-recherche { grid-column: 2; grid-row: 1; height: 40px; margin: 0; padding: 0 14px; border-radius: 11px; }
+    .jo-recherche { grid-column: 3; grid-row: 1; height: 40px; margin: 0; padding: 0 14px; border-radius: 11px; }
     .jo-recherche input { font-size: 14.5px; }
-    .jo-choix { grid-column: 3; grid-row: 1; padding: 0; min-height: 0; }
+    .jo-choix { grid-column: 4; grid-row: 1; padding: 0; min-height: 0; }
     .jo-menu-bouton { height: 40px; padding: 0 12px 0 14px; border-radius: 11px; font-size: 13.5px; white-space: nowrap; }
     .jo-choix .jo-menu { left: auto; right: 0; transform-origin: top right; z-index: 20; }
-    .jo-fermer { grid-column: 4; grid-row: 1; width: 40px; height: 40px; margin-right: var(--jo-bord); }
+    .jo-fermer { display: none; }
+    .jo-choix { margin-right: var(--jo-bord); }
+    .jo-panneau:not(.avec-choix) .jo-recherche { grid-column: 3 / -1; margin-right: var(--jo-bord); }
     .jo-volets { grid-column: 1 / -1; grid-row: 2; height: 100%; display: grid; grid-template-columns: minmax(420px, 9fr) 11fr; grid-template-rows: minmax(0, 1fr); gap: 20px; padding: 0 var(--jo-bord); border-top: 1px solid var(--border); box-sizing: border-box; }
     .jo-panneau-liste { height: 100%; box-sizing: border-box; border-top: 0; padding: 16px 8px 32px 0; scrollbar-width: thin; scrollbar-color: var(--border2) transparent; }
     .jo-panneau-liste .jo-liste { gap: 2px; }

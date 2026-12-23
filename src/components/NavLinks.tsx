@@ -3,12 +3,14 @@
 import { cheminSansLangue } from "@/i18n/chemin";
 import { useT } from "@/i18n/FournisseurLangue";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { lienExplorer } from "@/lib/filtresExplorer";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Compass, Flame, User, Layers, Building2 } from "lucide-react";
 import { Suspense } from "react";
 
 function NavLinksInner({ entreprise = false }: { entreprise?: boolean }) {
   const t = useT();
+  const router = useRouter();
   const pathname = cheminSansLangue(usePathname());
   const searchParams = useSearchParams();
   const isSwipe = pathname === "/explore" && searchParams.get("view") === "swipe";
@@ -35,19 +37,18 @@ function NavLinksInner({ entreprise = false }: { entreprise?: boolean }) {
     border: "none", cursor: "pointer", fontFamily: "inherit",
   });
 
+  // Explorer et Swipe reviennent avec les filtres de la visite : passer par ses
+  // favoris ou son profil n'efface rien (voir filtresExplorer).
   const handleClick = (href: string, active: boolean) => (e: React.MouseEvent) => {
-    if (pathname === "/explore" && (href === "/explore" || href === "/explore?view=swipe")) {
-      e.preventDefault();
-      const targetView = href.includes("swipe") ? "swipe" : "grid";
-      window.dispatchEvent(new CustomEvent("workie:view", { detail: targetView }));
-      window.history.pushState({}, "", targetView === "swipe" ? "/explore?view=swipe" : "/explore");
-      if (active) window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    if (active) {
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (active) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (!href.startsWith("/explore")) return;
+    e.preventDefault();
+    const vue = href.includes("swipe") ? "swipe" : "grid";
+    if (pathname === "/explore") {
+      window.dispatchEvent(new CustomEvent("workie:view", { detail: vue }));
+      window.history.pushState({}, "", lienExplorer(vue));
+    } else router.push(lienExplorer(vue));
   };
 
   return (

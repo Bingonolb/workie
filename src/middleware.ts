@@ -155,7 +155,9 @@ export async function middleware(request: NextRequest) {
     }
     /** La page dans sa langue, servie en coulisse ; le reste passe tel quel. */
     const suite = () => {
-      if (!page) return suite();
+      // Une route d'API passe telle quelle. (Cette ligne s'appelait elle-même :
+      // chaque appel d'API débordait la pile, rattrapé par le filet du bas.)
+      if (!page) return NextResponse.next({ request });
       const url = request.nextUrl.clone();
       url.pathname = `/${lang}${pathname === "/" ? "" : pathname}`;
       return NextResponse.rewrite(url, { request });

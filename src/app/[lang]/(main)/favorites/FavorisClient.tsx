@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { Flame } from "lucide-react";
+import { LienExplorer } from "@/components/LienExplorer";
 import { CompanyCard } from "@/components/CompanyCard";
 import type { Company } from "@/lib/types";
-import { lireCache, obtenir, CLE_FAVORIS } from "@/lib/cacheSession";
+import { lireCache, obtenir, lirePersistant, ecrirePersistant, CLE_FAVORIS } from "@/lib/cacheSession";
 import { idsFavorisInvite, useFavorisInvite } from "@/lib/favorisInvite";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SelecteurVue, type VueListe } from "@/components/offres/SelecteurVue";
@@ -74,6 +75,16 @@ function FavorisEntreprises() {
   const [invite, setInvite] = useState(false);
   const favorisInvite = useFavorisInvite();
 
+  // Page rechargée : la dernière liste connue de ce compte s'affiche avant la
+  // peinture, puis la réponse du serveur la met à jour (comme le profil).
+  useLayoutEffect(() => {
+    if (companies) return;
+    const garde = lirePersistant<{ compte?: string; companies?: Company[] }>(CLE_FAVORIS)?.companies ?? departInvite();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (Array.isArray(garde)) setCompanies(garde);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     let annule = false;
     // Même appel que celui lancé d'avance par la barre de navigation :
@@ -104,7 +115,7 @@ function FavorisEntreprises() {
           return;
         }
         if (annule) return;
-        if (donnees) setCompanies(Array.isArray(donnees.companies) ? donnees.companies : []);
+        if (donnees) { setCompanies(Array.isArray(donnees.companies) ? donnees.companies : []); ecrirePersistant(CLE_FAVORIS, donnees); }
         else setEchec(true);
       })
       // Un échec réseau affichait « Aucun favori pour l'instant » — un message
@@ -157,7 +168,7 @@ function FavorisEntreprises() {
         </div>
         <p style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>{t("favoris.aucun")}</p>
         <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 24 }}>{t("favoris.aucunAide")}</p>
-        <Link href="/explore" className="btn btn-encre">{t("favoris.explorer")}</Link>
+        <LienExplorer liste="entreprises" className="btn btn-encre">{t("favoris.explorer")}</LienExplorer>
       </div>
       </>
     );

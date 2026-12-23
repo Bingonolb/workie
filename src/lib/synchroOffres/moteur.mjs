@@ -19,7 +19,7 @@ import http from "node:http";
 import https from "node:https";
 import zlib from "node:zlib";
 import { metierOffre } from "./metiers.mjs";
-import { cantonOffre } from "./cantons.mjs";
+import { cantonOffre, cantonPoste } from "./cantons.mjs";
 import { langueOffre, phrasesCommunes, lieuEnSuisse, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, offre } from "./regles.mjs";
 
 // Base et options de la passe en cours (une passe à la fois par processus).
@@ -1513,6 +1513,8 @@ async function synchroniser(src, essai) {
     o.langue = langueOffre(o.title, o.description ?? ex?.description ?? "");
     // Métier (famille de postes), pour le tri par métier du panneau des offres et d'Explorer.
     o.metier = metierOffre(o.title, o.description ?? ex?.description ?? "");
+    // Canton du lieu de travail, pour le filtre d'Explorer et les pages /emploi.
+    o.canton = cantonPoste(o.location === undefined ? ex?.location : o.location, src.companies.canton);
     bilan.lues++;
     parRef.delete(o.source_ref);
     if (!ex) {
@@ -1577,7 +1579,7 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
   // la passe se termine avant les 300 s de la fonction.
   finPasse = Number.isFinite(budgetMs) ? debut + budgetMs + 45_000 : Infinity;
   const { data: sources, error } = await db.from("sources_offres")
-    .select("company_id,outil,params,derniere_synchro,derniere_erreur,phrases_communes,companies(name,city)")
+    .select("company_id,outil,params,derniere_synchro,derniere_erreur,phrases_communes,companies(name,city,canton)")
     .eq("actif", true)
     .order("derniere_synchro", { ascending: true, nullsFirst: true });
   if (error) throw new Error(error.message);

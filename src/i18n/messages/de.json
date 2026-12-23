@@ -84,6 +84,9 @@
     "payerR": "Nein. Die Rangliste spiegelt ausschliesslich das Interesse der Besucherinnen und Besucher. Das Abo dient dazu, das Profil zu verwalten und seine Besuche zu verfolgen; einen Vorteil in der Rangliste verschafft es nicht."
   },
   "pied": {
+    "offresEmploi": "Stellenangebote",
+    "emploiCanton": "Jobs {canton}",
+    "tousCantons": "Alle Kantone und Branchen",
     "explorer": "Entdecken",
     "entreprises": "Arbeitgeber",
     "classement": "Rangliste",
@@ -203,6 +206,7 @@
       "one": "Stelle ansehen",
       "other": "Alle {n} Stellen ansehen"
     },
+    "retourFiche": "Zurück zum Unternehmen",
     "offresChez": "Stellenangebote bei {nom}",
     "nbOffres": {
       "one": "{n} Stellenangebot",
@@ -453,7 +457,7 @@
     "siteDescription": "Entdecken Sie Schweizer Unternehmen, finden Sie die passenden und gelangen Sie direkt zu ihren Stellenangeboten.",
     "accueilTitre": "Jobs in der Schweiz: Finden Sie Ihre Stelle beim richtigen Arbeitgeber · Workie",
     "accueilDescription": "Jobs in der Schweiz: Entdecken Sie Unternehmen nach Beruf, Branche und Kanton und bewerben Sie sich direkt auf ihre offiziellen Stellenangebote.",
-    "exploreTitre": "Schweizer Unternehmen entdecken",
+    "exploreTitre": "Stellenangebote und Unternehmen in der Schweiz",
     "exploreDescription": "Durchsuchen Sie Schweizer Unternehmen nach Branche, Kanton und Arbeitssprache und finden Sie ihre Stellenangebote.",
     "rankingTitre": "Rangliste der Schweizer Unternehmen",
     "rankingDescription": "Die meistbeachteten Schweizer Unternehmen auf Workie: Favoriten und Besuche.",
@@ -570,6 +574,18 @@
     "retour": "Zurück zur Startseite"
   },
   "emploi": {
+    "metaOffresSecteur": "{secteur}: {o} Jobs in der Schweiz",
+    "metaOffresCanton": "Jobs {lieu}: {o} offene Stellen",
+    "metaOffresCroise": "{secteur} {lieu}: {o} offene Stellen",
+    "h1OffresSecteur": "{secteur}: offene Stellen in der Schweiz",
+    "h1OffresCanton": "Offene Stellen {dans}",
+    "h1OffresCroise": "{secteur}: offene Stellen {dans}",
+    "introOffresSecteur": "{o} offene Stellen der Branche {secteur} in der Schweiz, bei {n} Arbeitgebern, die Sie vor der Bewerbung kennenlernen. Jede Stelle führt zum offiziellen Inserat.",
+    "introOffresCanton": "{o} offene Stellen {dans}, bei {n} Arbeitgebern, die Sie vor der Bewerbung kennenlernen. Jede Stelle führt zum offiziellen Inserat.",
+    "introOffresCroise": "{o} offene Stellen der Branche {secteur} {dans}, bei {n} Arbeitgebern, die Sie vor der Bewerbung kennenlernen. Jede Stelle führt zum offiziellen Inserat.",
+    "voirOffres": "{o} Stellen ansehen",
+    "indexTitreOffres": "Job finden in der Schweiz: {o} offene Stellen",
+    "indexIntroOffres": "{o} offene Stellen bei {n} Arbeitgebern, nach Branche und Kanton.",
     "titreSecteur": "{secteur}: Jobs in der Schweiz",
     "titreCanton": "Jobs {dans}",
     "titreCroise": "{secteur}: Jobs {dans}",

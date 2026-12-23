@@ -84,6 +84,9 @@
     "payerR": "Non. Le classement reflète uniquement l'intérêt des visiteurs. L'abonnement permet de gérer sa fiche et d'en suivre la fréquentation ; il ne donne aucun avantage dans le classement."
   },
   "pied": {
+    "offresEmploi": "Offres d'emploi",
+    "emploiCanton": "Emploi {canton}",
+    "tousCantons": "Tous les cantons et secteurs",
     "explorer": "Explorer",
     "entreprises": "Employeurs",
     "classement": "Classement",
@@ -203,6 +206,7 @@
       "one": "Voir l'offre",
       "other": "Voir les {n} offres"
     },
+    "retourFiche": "Retour à la fiche",
     "offresChez": "Offres d'emploi chez {nom}",
     "nbOffres": {
       "one": "{n} offre d'emploi",
@@ -453,7 +457,7 @@
     "siteDescription": "Découvrez des entreprises suisses, trouvez celles qui vous correspondent et accédez directement à leurs offres d'emploi.",
     "accueilTitre": "Emploi en Suisse : trouvez votre job chez le bon employeur · Workie",
     "accueilDescription": "Emploi et jobs en Suisse : découvrez les entreprises par métier, secteur et canton, puis postulez directement sur leurs offres officielles.",
-    "exploreTitre": "Explorer les entreprises suisses",
+    "exploreTitre": "Offres d'emploi et entreprises en Suisse",
     "exploreDescription": "Parcourez les entreprises suisses par secteur, canton et langue de travail, et trouvez leurs offres d'emploi.",
     "rankingTitre": "Classement des entreprises suisses",
     "rankingDescription": "Les entreprises suisses les plus suivies sur Workie : favoris et consultations.",
@@ -570,6 +574,18 @@
     "retour": "Retour à l'accueil"
   },
   "emploi": {
+    "metaOffresSecteur": "Emploi {secteur} : {o} offres en Suisse",
+    "metaOffresCanton": "Emploi {lieu} : {o} offres d'emploi",
+    "metaOffresCroise": "Emploi {secteur} {lieu} : {o} offres",
+    "h1OffresSecteur": "Offres d'emploi {secteur} en Suisse",
+    "h1OffresCanton": "Offres d'emploi {dans}",
+    "h1OffresCroise": "Offres d'emploi {secteur} {dans}",
+    "introOffresSecteur": "{o} offres d'emploi dans le secteur {secteur} en Suisse, chez {n} employeurs que vous découvrez avant de postuler. Chaque offre mène à l'annonce officielle.",
+    "introOffresCanton": "{o} offres d'emploi {dans}, chez {n} employeurs que vous découvrez avant de postuler. Chaque offre mène à l'annonce officielle.",
+    "introOffresCroise": "{o} offres d'emploi dans le secteur {secteur} {dans}, chez {n} employeurs que vous découvrez avant de postuler. Chaque offre mène à l'annonce officielle.",
+    "voirOffres": "Voir les {o} offres",
+    "indexTitreOffres": "Trouver un emploi en Suisse : {o} offres",
+    "indexIntroOffres": "{o} offres d'emploi chez {n} employeurs, par secteur et par canton.",
     "titreSecteur": "Emploi {secteur} en Suisse",
     "titreCanton": "Emploi {dans}",
     "titreCroise": "Emploi {secteur} {dans}",

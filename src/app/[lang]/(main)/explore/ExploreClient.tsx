@@ -28,6 +28,7 @@ import { rafraichirFiches } from "@/lib/rafraichirFiches";
 import { ListeOffresExplore } from "./ListeOffresExplore";
 import { SwipeOffres } from "./SwipeOffres";
 import { ChampRechercheOffres, MAX_TAGS, type Compris, type TagEntreprise } from "./ChampRechercheOffres";
+import { noterFiltres } from "@/lib/filtresExplorer";
 import { SelecteurVue } from "@/components/offres/SelecteurVue";
 
 // Guests see the first 12 companies + 6 blurred
@@ -519,7 +520,7 @@ export function ExploreClient({
   // L'ancienne version réécrivait « /explore » ou « /explore?view=swipe » en
   // dur, ce qui effaçait sector/canton/sort : un lien filtré n'était pas
   // partageable et un rechargement perdait les filtres.
-  const syncUrl = useCallback((s: string, c: string, l: string, so: string, v: string, vl: string, ct: string, rq: string, mt = "", en = "") => {
+  const syncUrl = useCallback((s: string, c: string, l: string, so: string, v: string, vl: string, ct: string, rq: string, mt = "", en = "", ecrire = true) => {
     const p = new URLSearchParams();
     if (vl === "offres") p.set("vue", "offres");
     if (vl === "offres" && rq.trim()) p.set("q", rq.trim());
@@ -530,6 +531,9 @@ export function ExploreClient({
     if (vl === "offres" && ct) p.set("contrat", ct);
     if (vl === "offres" && mt) p.set("metier", mt);
     if (so && so !== "recent" && vl !== "offres") p.set("sort", so);
+    // Retenu pour les menus : on revient d'une autre page avec ses filtres.
+    noterFiltres(p);
+    if (!ecrire) return;
     if (v === "swipe") p.set("view", "swipe");
     const qs = p.toString().replace(/%2C/g, ",");
     const target = `/explore${qs ? `?${qs}` : ""}`;
@@ -542,8 +546,9 @@ export function ExploreClient({
   // sinon on écraserait les paramètres d'arrivée avant leur lecture.
   const didMountRef = useRef(false);
   useEffect(() => {
-    if (!didMountRef.current) { didMountRef.current = true; return; }
-    syncUrl(sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, entreprises);
+    const premier = !didMountRef.current;
+    didMountRef.current = true;
+    syncUrl(sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, entreprises, !premier);
   }, [sector, canton, langue, sort, view, vueListe, contrat, rechercheOffres, metier, entreprises, syncUrl]);
 
   // La vue swipe occupe exactement l'écran et ne défile pas.

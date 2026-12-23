@@ -65,7 +65,7 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris, onNoms, n
     if (filtres.metier) p.set("metier", filtres.metier);
     if (filtres.entreprises) p.set("entreprise", filtres.entreprises);
     if (q.trim()) p.set("q", q.trim());
-    if (n) p.set("page", String(n));
+    if (n) { p.set("page", String(n)); p.set("total", "0"); } // total déjà connu
     try {
       const adresse = `/api/offres?${p}&site=${langueDocument()}`;
       let r = await fetch(adresse);
@@ -73,12 +73,13 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris, onNoms, n
       // son délai, la seconde répond tout de suite.
       if (r.status >= 500 && numero === demande.current) r = await fetch(adresse);
       if (!r.ok) throw new Error(String(r.status));
-      const d = await r.json() as { offres: OffreAffichee[]; total: number; recherche: Compris; entreprises?: TagEntreprise[] };
+      const d = await r.json() as { offres: OffreAffichee[]; total: number | null; recherche: Compris; entreprises?: TagEntreprise[] };
       // Seule la dernière demande décide de l'affichage.
       if (numero !== demande.current) return;
       setCompris(d.recherche ?? null);
       if (d.entreprises?.length) onNoms?.(d.entreprises);
-      setTotal(d.total);
+      const nTotal = d.total ?? total;
+      setTotal(nTotal);
       if (discret) {
         // La liste déjà à l'écran reste en place ; seules les offres
         // fermées depuis disparaissent, les nouvelles viendront au défilement.
@@ -86,7 +87,7 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris, onNoms, n
         setOffres(prec => {
           const premieres = prec.slice(0, d.offres.length);
           const garde = premieres.every(o => ouvertes.has(o.id)) ? prec : d.offres;
-          memoire.set(`${cle}|${langueDocument()}`, { offres: garde, total: d.total, page: garde === prec ? page : 0, compris: d.recherche ?? null, vu: Date.now() });
+          memoire.set(`${cle}|${langueDocument()}`, { offres: garde, total: nTotal, page: garde === prec ? page : 0, compris: d.recherche ?? null, vu: Date.now() });
           if (garde !== prec) setPage(0);
           return garde;
         });
@@ -95,7 +96,7 @@ export function ListeOffresExplore({ filtres, q, pubs = [], onCompris, onNoms, n
       }
       setOffres(prec => {
         const suite = ajout ? [...prec, ...d.offres.filter(o => !prec.some(x => x.id === o.id))] : d.offres;
-        memoire.set(`${cle}|${langueDocument()}`, { offres: suite, total: d.total, page: n, compris: d.recherche ?? null, vu: Date.now() });
+        memoire.set(`${cle}|${langueDocument()}`, { offres: suite, total: nTotal, page: n, compris: d.recherche ?? null, vu: Date.now() });
         return suite;
       });
       setPage(n);

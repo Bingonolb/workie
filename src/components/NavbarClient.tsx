@@ -7,6 +7,7 @@ import { useEffect, useState, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Shield, Building2, User } from "lucide-react";
+import { LienExplorer } from "./LienExplorer";
 import { NavLinks } from "./NavLinks";
 import { BottomNav } from "./BottomNav";
 import { ClassementBouton } from "./ClassementBouton";
@@ -142,9 +143,9 @@ export function NavbarClient({ ancres = [], entreprise = false }: { ancres?: { h
         display: "flex", alignItems: "center", justifyContent: "space-between",
         gap: 8,
       }}>
-        <Link href={isLoggedIn ? "/explore" : "/"} style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}>
-          <Logo taille={28} />
-        </Link>
+        {isLoggedIn
+          ? <LienExplorer style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}><Logo taille={28} /></LienExplorer>
+          : <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center", gap: 8 }}><Logo taille={28} /></Link>}
 
         {/* Menus et recherche pour tous : le site se parcourt entièrement sans
             compte (favoris gardés dans le navigateur, profil visiteur). */}

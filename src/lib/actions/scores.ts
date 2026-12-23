@@ -1,5 +1,6 @@
 "use server";
 
+import { lu } from "@/lib/lu";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -84,14 +85,15 @@ export async function getTopCompanies(limit = 200) {
 export const getCachedTopCompanies = unstable_cache(
   async (limit: number) => {
     const admin = createAdminClient();
-    const { data } = await admin
+    const enLigne = await getSecteursEnLigne();
+    const { data } = await lu(() => admin
       .from("companies")
       .select("id, slug, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified").eq("masquee" as never, false as never)
-      .in("sector", await getSecteursEnLigne())
+      .in("sector", enLigne)
       .order("score", { ascending: false })
       .order("avg_rating", { ascending: false })
       .order("review_count", { ascending: false })
-      .limit(limit);
+      .limit(limit), "classement");
     return data ?? [];
   },
   ["top-companies-v2"],

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { noterFicheOuverte } from "@/lib/ficheOuverte";
 import { ChevronRight } from "lucide-react";
 import { CoverImage } from "@/components/CoverImage";
 import { useFicheProche } from "@/lib/useFicheProche";
@@ -23,6 +24,7 @@ export function LigneSuggestion({ c }: { c: { id: string; name: string; city: st
     <Link
       ref={ref}
       href={urlFiche(c)}
+      onClick={() => noterFicheOuverte(c)}
       className="suggestion-ligne"
       style={{
         display: "grid", gridTemplateColumns: "56px 1fr 16px", gap: 14, alignItems: "center",

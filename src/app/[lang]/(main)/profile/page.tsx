@@ -19,7 +19,13 @@ export const generateMetadata = () => meta({ titre: "meta.profilTitre", indexer:
 export default function ProfilePage() {
   return (
     <div className="page-root">
+      {/* Compte ou visiteur : lu dans le cookie avant le premier affichage. La
+          page est la même pour tous et ne contient rien de personnel ; ce
+          script choisit seulement laquelle des deux versions vides montrer. */}
+      <script dangerouslySetInnerHTML={{ __html: `document.documentElement.classList.toggle("sans-compte",!/(^|; ?)sb-[^=]*-auth-token/.test(document.cookie))` }} />
       <style>{`
+        .profil-si-visiteur, html.sans-compte .profil-si-compte { display: none; }
+        html.sans-compte .profil-si-visiteur { display: block; }
         /* 900 et non 700 : la barre latérale fait 340 px de large, donc en
            dessous de 900 il ne reste plus assez de place à gauche pour le
            tableau des avis. Ses colonnes fixes (contrat, note, salaire, date)

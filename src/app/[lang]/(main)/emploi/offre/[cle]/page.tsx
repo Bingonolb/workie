@@ -1,3 +1,5 @@
+import { lu } from "@/lib/lu";
+import { cantonPoste } from "@/lib/offres";
 import type { Metadata } from "next";
 import { VERSION_CARTE } from "@/lib/versionCarte";
 import Link from "next/link";
@@ -29,8 +31,8 @@ import { entrepriseRecoit } from "@/lib/candidatures";
 export const revalidate = 3600;
 
 const lireOffre = cache(async (id: string) => {
-  const { data } = await createAdminClient().from("job_offers").select(COLONNES_OFFRE)
-    .eq("id", id).eq("companies.masquee" as never, false as never).maybeSingle();
+  const { data } = await lu(() => createAdminClient().from("job_offers").select(COLONNES_OFFRE)
+    .eq("id", id).eq("companies.masquee" as never, false as never).maybeSingle(), "offre");
   if (!data) return null;
   const o = versOffreAffichee(data);
   const texte = [o.description, o.missions, o.requirements, o.avantages].filter(Boolean).join(" ");
@@ -107,6 +109,7 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
   if (!chemin.endsWith(`/${cle}`)) permanentRedirect(langue === "fr" ? chemin : `/${langue}${chemin}`);
   const fiche = urlFiche(o.entreprise);
   const lieu = o.location || o.entreprise.city;
+  const canton = cantonPoste(o.location, o.entreprise.canton);
   const pastilles = [taux(o.taux_min, o.taux_max), libelleContrat(t, o.contract_type), libelleValeurOffre(t, o.work_mode), libelleValeurOffre(t, o.experience_level)].filter(Boolean) as string[];
   const lien = o.apply_url && /^https?:\/\//.test(o.apply_url) ? o.apply_url : null;
   // Entreprise pilote Pro Max : on postule ici, sans quitter Workie.
@@ -121,7 +124,7 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
     datePosted: o.created_at ?? undefined,
     ...(typeEmploi(o.contract_type, o.taux_max).length ? { employmentType: typeEmploi(o.contract_type, o.taux_max) } : {}),
     hiringOrganization: { "@type": "Organization", name: nom, url: adresse(fiche, langue) },
-    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", ...(lieu ? { addressLocality: lieu } : {}), ...(o.entreprise.canton && o.entreprise.canton !== "CH" ? { addressRegion: o.entreprise.canton } : {}), addressCountry: "CH" } },
+    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", ...(lieu ? { addressLocality: lieu } : {}), ...(canton ? { addressRegion: canton } : {}), addressCountry: "CH" } },
     directApply: surWorkie,
     url: adresse(chemin, langue),
   };

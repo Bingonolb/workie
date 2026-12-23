@@ -84,18 +84,19 @@ export function SwipeOffres({ filtres, onCompris, onNoms }: { filtres: Filtres; 
       if (filtres.entreprises) p.set("entreprise", filtres.entreprises);
       if (filtres.q?.trim()) p.set("q", filtres.q.trim());
       if (page.current) p.set("page", String(page.current));
+      p.set("total", "0"); // le Swipe n'affiche pas le total
       const adresse = `/api/offres?${p}&site=${langueDocument()}`;
       let r = await fetch(adresse);
       if (r.status >= 500) r = await fetch(adresse); // base froide : la seconde lecture répond
       if (!r.ok) return;
-      const d = await r.json() as { offres: OffreAffichee[]; total: number; parPage: number; recherche?: Compris; entreprises?: TagEntreprise[] };
+      const d = await r.json() as { offres: OffreAffichee[]; total: number | null; parPage: number; recherche?: Compris; entreprises?: TagEntreprise[] };
       if (page.current === 0) onCompris?.(d.recherche ?? null);
       if (d.entreprises?.length) onNoms?.(d.entreprises);
       page.current += 1;
       // Ni les offres déjà vues dans la session, ni celles déjà gardées.
       const nouvelles = d.offres.filter(o => !vues.current.has(o.id) && !gardeesRef.current.has(o.id));
       setPaquet(prec => [...prec, ...nouvelles.filter(o => !prec.some(x => x.id === o.id))]);
-      if (d.offres.length < (d.parPage ?? 24) || page.current * (d.parPage ?? 24) >= d.total) setFin(true);
+      if (d.offres.length < (d.parPage ?? 24) || (d.total !== null && page.current * (d.parPage ?? 24) >= d.total)) setFin(true);
     } catch { /* réseau : on retentera au prochain swipe */ }
     finally { enCours.current = false; }
   }, [filtres, fin, onCompris, onNoms]);

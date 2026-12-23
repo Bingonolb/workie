@@ -1633,6 +1633,11 @@ body { overscroll-behavior-y: none; }
   .profil-chiffre .kpi-icone { width: 34px !important; height: 34px !important; }
 }
 
+/* Profil en attente : la forme exacte de ce qui arrive, jamais un bloc vide. */
+.profil-barre { display: inline-block; vertical-align: middle; max-width: 100%; border-radius: 7px; background: var(--surface3); animation: profilAttente 1.4s ease-in-out infinite; }
+@keyframes profilAttente { 50% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .profil-barre { animation: none; } }
+
 /* L'anciennete, sous le nom. Une seule ligne, discrete : le reste de ce que
    la carte disait est desormais dans le formulaire, ou l'on peut agir. */
 .profil-infos {

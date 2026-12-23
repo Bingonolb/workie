@@ -20,7 +20,13 @@ export const getSecteursEnLigne = unstable_cache(
     const client = createAdminClient() as unknown as {
       from: (t: string) => { select: (c: string) => PromiseLike<{ data: { secteur: string }[] | null; error: unknown }> };
     };
-    const { data, error } = await client.from("secteurs_en_ligne").select("secteur");
+    // Deux nouvelles tentatives : toutes les pages lisent cette liste, et une
+    // seule coupure passagère suffisait à faire échouer une mise en ligne.
+    let { data, error } = await client.from("secteurs_en_ligne").select("secteur");
+    for (let essai = 1; error && essai <= 2; essai++) {
+      await new Promise(r => setTimeout(r, 700 * essai));
+      ({ data, error } = await client.from("secteurs_en_ligne").select("secteur"));
+    }
     // Table illisible : on lève plutôt que de tout cacher, le cache garde la
     // dernière liste valide.
     if (error) throw new Error("secteurs_en_ligne illisible");

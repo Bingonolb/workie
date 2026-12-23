@@ -4,6 +4,7 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 import { nomVille } from "@/i18n/lieux";
 
 import Link from "next/link";
+import { noterFicheOuverte } from "@/lib/ficheOuverte";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useState, useTransition } from "react";
@@ -114,6 +115,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
       // carte deja visible au chargement, avant que l'observateur ne se mette
       // en route. `useFicheProche` ne demande qu'une fois par adresse, donc
       // ces deux-ci ne font pas double emploi.
+      onClick={() => noterFicheOuverte(company)}
       onPointerEnter={() => router.prefetch(urlFiche(company))}
       onTouchStart={() => router.prefetch(urlFiche(company))}
     >

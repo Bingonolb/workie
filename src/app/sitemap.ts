@@ -12,7 +12,7 @@ export const revalidate = 3600;
 // Static pages with fixed last-modified dates (only changes on deploy)
 const STATIC_LAST_MOD = new Date("2026-01-01");
 
-type Page = Omit<MetadataRoute.Sitemap[number], "url"> & { chemin: string };
+type Page = Omit<MetadataRoute.Sitemap[number], "url"> & { chemin: string; leger?: boolean };
 
 /**
  * Une page, une entrée par langue ouverte.
@@ -23,7 +23,7 @@ type Page = Omit<MetadataRoute.Sitemap[number], "url"> & { chemin: string };
  * ouvert, rien ne change : une entrée par page, sans préfixe.
  */
 function enLangues(pages: Page[]): MetadataRoute.Sitemap {
-  return pages.flatMap(({ chemin, ...reste }) => {
+  return pages.flatMap(({ chemin, leger, ...reste }) => {
     const languages: Record<string, string> = {};
     if (OUVERTES.length > 1) {
       for (const l of OUVERTES) languages[`${l}-CH`] = adresse(chemin, l);
@@ -32,7 +32,7 @@ function enLangues(pages: Page[]): MetadataRoute.Sitemap {
     return OUVERTES.map(l => ({
       url: adresse(chemin, l),
       ...reste,
-      ...(OUVERTES.length > 1 ? { alternates: { languages } } : {}),
+      ...(OUVERTES.length > 1 && !leger ? { alternates: { languages } } : {}),
     }));
   });
 }
@@ -63,7 +63,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .in("sector", enLigne)
         .order("score", { ascending: false })
         .range(from, from + PAGE - 1);
-      if (error || !data || data.length === 0) break;
+      if (error) throw new Error("plan du site illisible");
+      if (!data || data.length === 0) break;
       companies.push(...data);
       if (data.length < PAGE) break;
     }
@@ -94,7 +95,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const { data, error } = await admin.from("offres_explorer" as "job_offers")
         .select("id, title, created_at, companies!inner(name, sector)")
         .in("companies.sector", enLigne).order("id").range(from, from + PAGE - 1);
-      if (error || !data || data.length === 0) break;
+      if (error) throw new Error("plan du site illisible");
+      if (!data || data.length === 0) break;
       offres.push(...(data as unknown as typeof offres));
       if (data.length < PAGE) break;
     }
@@ -103,10 +105,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: o.created_at ? new Date(o.created_at) : undefined,
       changeFrequency: "weekly" as const,
       priority: 0.5,
+      // Équivalents déjà déclarés dans la page : les répéter pour chaque offre
+      // portait le fichier à 22 Mo, au-delà de ce que l'hébergeur garde en cache.
+      leger: true,
     }));
 
     return enLangues([...staticRoutes, ...emploiRoutes, ...companyRoutes, ...offreRoutes]);
-  } catch {
+  } catch (e) {
+    // En service, lever garde le dernier plan complet : en publier un de six
+    // pages dirait à Google que les autres n'existent plus. À la construction,
+    // il n'y a pas encore de plan précédent.
+    if (process.env.NEXT_PHASE !== "phase-production-build") throw e;
     return enLangues(staticRoutes);
   }
 }

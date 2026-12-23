@@ -27,6 +27,8 @@
  * ni à un poste partagé.
  */
 
+import { oublierFiltres } from "@/lib/filtresExplorer";
+
 type Entree = { compte: string | null; valeur: unknown };
 
 const memoire = new Map<string, Entree>();
@@ -162,6 +164,7 @@ export function oublierPersistant(cle: string): void {
 /** Appelé à la déconnexion : plus rien ne doit subsister du compte précédent. */
 export function viderCache(): void {
   memoire.clear();
+  oublierFiltres();
   // Les copies durables partent aussi : elles survivraient a la deconnexion.
   try {
     const compte = compteCourant();

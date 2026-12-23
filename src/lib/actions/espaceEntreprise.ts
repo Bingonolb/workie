@@ -8,6 +8,7 @@ import { cookies } from "next/headers";
 import { getUser } from "@/lib/supabase/server";
 import { estAdminConfirme } from "@/lib/adminConfirme";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cantonPoste } from "@/lib/offres";
 import { LANGUES_SAISIE, EMPLOYEE_RANGES, cantonValide, CANTON_TOUTE_LA_SUISSE } from "@/lib/types";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { banniereCadree, televerserCouverture } from "@/lib/televersement";
@@ -254,6 +255,7 @@ export async function enregistrerOffre(formData: FormData): Promise<{ error?: st
     const champs = {
       title: titre,
       location: String(formData.get("location") || "").trim().slice(0, 80) || c.city,
+      canton: null as string | null,
       contract_type: choix(formData.get("contract_type"), CONTRATS),
       work_mode: choix(formData.get("work_mode"), MODES),
       experience_level: choix(formData.get("experience_level"), NIVEAUX),
@@ -265,6 +267,9 @@ export async function enregistrerOffre(formData: FormData): Promise<{ error?: st
       is_active: true,
     };
     const admin = createAdminClient();
+    // Canton du lieu de travail : c'est lui que filtre Explorer.
+    const { data: siege } = await admin.from("companies").select("canton").eq("id", c.id).maybeSingle();
+    champs.canton = cantonPoste(champs.location, siege?.canton ?? null);
     if (id) {
       if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: (await tRequete())("offresForm.eOffre") };
       const { error } = await admin.from("job_offers").update(champs).eq("id", id).eq("company_id", c.id);

@@ -11,7 +11,8 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { DeleteAccountButton } from "@/components/DeleteAccountButton";
 import { SignOutButton } from "@/components/SignOutButton";
 import type { Profile } from "@/lib/types";
-import { lireCache, obtenir, lirePersistant, ecrirePersistant, CLE_PROFIL } from "@/lib/cacheSession";
+import { compteCourant, lireCache, obtenir, lirePersistant, ecrirePersistant, CLE_PROFIL } from "@/lib/cacheSession";
+import { LienExplorer } from "@/components/LienExplorer";
 import { CoverImage } from "@/components/CoverImage";
 // Les tuiles portaient des emojis dans un carre teinte. Le dessin d'un emoji
 // appartient au systeme d'exploitation : il change d'un appareil a l'autre,
@@ -20,6 +21,7 @@ import { CoverImage } from "@/components/CoverImage";
 import { Flame, TrendingUp, Megaphone, Download, ChevronRight, Building2, Lock, FileText } from "lucide-react";
 import { revendicationOuverte, candidaturesOuvertes } from "@/lib/ouverture";
 import { urlFiche } from "@/lib/urlFiche";
+import { noterFicheOuverte } from "@/lib/ficheOuverte";
 import { ProfilVisiteur } from "./ProfilVisiteur";
 
 type Donnees = {
@@ -36,6 +38,13 @@ type Donnees = {
   pro?: { entreprise: string; slug: string; prenom: string | null; nom: string | null; fonction: string | null; email: string | null; telephone: string | null } | null;
   candidatures?: { total: number; enCours: number; poste: string; entreprise: string; etape: string } | null;
 };
+
+const etaitConnecte = () => { try { return localStorage.getItem("workie_connecte") === "1"; } catch { return false; } };
+
+/** Une ligne en attente, à la place et à la taille du texte qui arrive. */
+const Barre = ({ l, h = 13, clair = false }: { l: number | string; h?: number; clair?: boolean }) => (
+  <span className="profil-barre" aria-hidden="true" style={{ width: l, height: h, background: clair ? "rgba(255,255,255,.16)" : undefined }} />
+);
 
 /**
  * Contenu de /profile, chargé après affichage.
@@ -63,6 +72,9 @@ export function ProfilClient() {
   const [d, setD] = useState<Donnees | null>(depuisMemoire);
   const [echec, setEchec] = useState(false);
   const [invite, setInvite] = useState(false);
+  // Faux dans le HTML du serveur, le même pour tous : il porte alors les deux
+  // versions, et le script de la page montre la bonne avant React.
+  const [monte, setMonte] = useState(false);
 
   /*
    * La derniere reponse connue, avant meme de peindre.
@@ -79,10 +91,14 @@ export function ProfilClient() {
    * peigne, donc l'ecran vide n'est jamais montre.
    */
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMonte(true);
     if (depuisMemoire) return;
     const garde = lirePersistant<Donnees>(CLE_PROFIL);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (garde && Array.isArray(garde.recentes)) setD(garde);
+    if (garde && Array.isArray(garde.recentes)) { setD(garde); return; }
+    // Aucun compte dans ce navigateur : la page visiteur tout de suite, sans
+    // attendre que le serveur réponde qu'il ne connaît personne.
+    if (!compteCourant() && !etaitConnecte()) setInvite(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -99,9 +115,7 @@ export function ProfilClient() {
         if (statut === 401) {
           // Session expirée d'un compte : déconnexion propre puis connexion.
           // Un visiteur sans compte, lui, voit le profil visiteur.
-          let etaitConnecte = false;
-          try { etaitConnecte = localStorage.getItem("workie_connecte") === "1"; } catch { /* inconnu */ }
-          if (etaitConnecte) { window.location.href = "/api/auth/signout?next=/login"; return; }
+          if (etaitConnecte()) { window.location.href = "/api/auth/signout?next=/login"; return; }
           if (!annule) setInvite(true);
           return;
         }
@@ -145,7 +159,7 @@ export function ProfilClient() {
   const profile = d?.profile ?? null;
   const recentes = d?.recentes ?? [];
   const adsActives = d?.adsActives ?? 0;
-  const displayName = profile?.full_name || profile?.username || (d ? "Workie User" : " ");
+  const displayName = profile?.full_name || profile?.username || "Workie User";
   const memberSince = d?.creeLe
     ? new Date(d.creeLe).toLocaleDateString(LOCALE_INTL[langue], { month: "long", year: "numeric" })
     : "—";
@@ -171,7 +185,9 @@ export function ProfilClient() {
   ];
 
   return (
-    <div className={anime ? "apparition" : undefined}>
+    <>
+    {!monte && <div className="profil-si-visiteur"><ProfilVisiteur /></div>}
+    <div className={!monte ? "profil-si-compte" : anime ? "apparition" : undefined}>
       {/* ── Header ── */}
       <div className="profile-header" style={{
         position: "relative",
@@ -260,7 +276,7 @@ export function ProfilClient() {
             lineHeight: 1.1,
             margin: 0,
           }}>
-            {displayName}
+            {d ? displayName : <Barre l={190} h={26} clair />}
           </h1>
         </div>
 
@@ -274,7 +290,7 @@ export function ProfilClient() {
             « Membre depuis » reste : c'est le seul fait de cette carte qui ne
             se modifie pas, donc le seul qui n'a pas de champ. */}
         <div className="profil-infos">
-          {t("profil.membreDepuis", { date: memberSince })}
+          {d ? t("profil.membreDepuis", { date: memberSince }) : <Barre l={170} />}
         </div>
         {/* Les chiffres, dans la meme carte que le nom.
 
@@ -291,7 +307,7 @@ export function ProfilClient() {
                   <Icone size={19} color={color} strokeWidth={1.9} aria-hidden="true" />
                 </div>
                 <div style={{ minWidth: 0 }}>
-                  <p style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.03em", lineHeight: 1 }}>{value}</p>
+                  <p style={{ fontSize: 22, fontWeight: 900, color: "var(--text)", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.03em", lineHeight: 1 }}>{d ? value : <Barre l={26} h={20} />}</p>
                   <p style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 4 }}>{label}</p>
                 </div>
               </>
@@ -324,25 +340,31 @@ export function ProfilClient() {
           </div>
 
           {!d ? (
-            <div style={{ height: 180 }} aria-hidden="true" />
+            [0, 1, 2, 3].map(i => (
+              <div key={i} aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "56px 1fr", gap: 14, alignItems: "center", padding: "14px 22px", borderTop: "1px solid var(--border)" }}>
+                <span className="profil-barre" style={{ width: 56, height: 56, borderRadius: 13 }} />
+                <span style={{ display: "grid", gap: 8 }}><Barre l={`${52 - i * 6}%`} h={14} /><Barre l={`${70 - i * 5}%`} h={12} /></span>
+              </div>
+            ))
           ) : recentes.length === 0 ? (
             <div style={{ padding: "36px 24px", textAlign: "center" }}>
               <p style={{ fontSize: 14.5, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>{t("profil.rienEncore")}</p>
               <p style={{ fontSize: 13.5, color: "var(--text-muted)", marginBottom: 18, lineHeight: 1.6 }}>
                 {t("profil.rienEncoreAide")}
               </p>
-              <Link href="/explore" style={{
+              <LienExplorer style={{
                 display: "inline-block", padding: "10px 22px", borderRadius: 11,
                 background: "var(--encre)", color: "var(--encre-texte)", fontWeight: 700, fontSize: 14, textDecoration: "none",
               }}>
                 {t("profil.explorer")}
-              </Link>
+              </LienExplorer>
             </div>
           ) : (
             recentes.map(c => (
               <Link
                 key={c.id}
                 href={urlFiche(c)}
+                onClick={() => noterFicheOuverte(c)}
                 className="suggestion-ligne"
                 style={{
                   display: "grid", gridTemplateColumns: "56px 1fr 16px", gap: 14, alignItems: "center",
@@ -386,7 +408,12 @@ export function ProfilClient() {
               {/* Monté seulement une fois les valeurs connues : le formulaire
                   initialise ses champs à la première image et ne les
                   rafraîchit pas ensuite. */}
-              {d ? <ProfileForm profile={profile} email={d.email} /> : <div style={{ height: 320 }} aria-hidden="true" />}
+              {d ? <ProfileForm profile={profile} email={d.email} /> : (
+                <div aria-hidden="true" style={{ display: "grid", gap: 16 }}>
+                  {[0, 1].map(i => <div key={i} style={{ display: "grid", gap: 8 }}><Barre l={90} h={11} /><Barre l="100%" h={46} /></div>)}
+                  <Barre l="100%" h={42} /><Barre l="100%" h={44} />
+                </div>
+              )}
             </div>
           </div>
 
@@ -489,6 +516,7 @@ export function ProfilClient() {
 
       </div>
     </div>
+    </>
   );
 }
 

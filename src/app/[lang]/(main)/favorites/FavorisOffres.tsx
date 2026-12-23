@@ -6,6 +6,7 @@ import { Bookmark } from "lucide-react";
 import type { OffreAffichee } from "@/lib/offresTypes";
 import { obtenir, CLE_OFFRES_ENREGISTREES } from "@/lib/cacheSession";
 import { idsOffresAppareil, useOffresEnregistrees } from "@/lib/offresEnregistrees";
+import { LienExplorer } from "@/components/LienExplorer";
 import { CarteOffre, StylesCartesOffre } from "@/components/offres/CarteOffre";
 import { langueDocument } from "@/i18n/langueDocument";
 import { useT } from "@/i18n/FournisseurLangue";
@@ -104,7 +105,7 @@ export function FavorisOffres() {
         </div>
         <p style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 8 }}>{t("favoris.aucuneOffre")}</p>
         <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 24 }}>{t("favoris.aucuneOffreAide")}</p>
-        <Link href="/explore?vue=offres" className="btn btn-encre">{t("favoris.explorerOffres")}</Link>
+        <LienExplorer liste="offres" className="btn btn-encre">{t("favoris.explorerOffres")}</LienExplorer>
       </div>
       </>
     );

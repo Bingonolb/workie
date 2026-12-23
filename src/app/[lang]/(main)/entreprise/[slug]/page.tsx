@@ -68,15 +68,16 @@ export const revalidate = 300;
  * statut qui empêche Next de précharger la page au survol d'un lien : le clic
  * attend alors un aller-retour serveur complet.
  *
- * On se limite aux 300 mieux classées plutôt qu'aux 1033 : elles couvrent
- * l'essentiel de la navigation depuis /explore et le classement, et le reste
- * est rendu au premier accès puis mis en cache pour 5 minutes.
+ * Peu de fiches, volontairement : une mise en ligne en préparait 300 par
+ * langue, ce qui occupait toute la base pendant plusieurs minutes. Le site
+ * ralentissait pour ceux qui le visitaient, et la mise en ligne finissait par
+ * échouer. Les autres se fabriquent à la première visite, puis restent en cache.
  */
-export async function generateStaticParams() {
+export async function generateStaticParams({ params }: { params: { lang: string } }) {
   try {
     const { createAdminClient } = await import("@/lib/supabase/admin");
     const { data } = await createAdminClient()
-      .from("companies").select("slug").order("score", { ascending: false }).limit(300);
+      .from("companies").select("slug").order("score", { ascending: false }).limit(params.lang === "fr" ? 60 : 15);
     return ((data ?? []) as unknown as { slug: string }[]).map(c => ({ slug: c.slug }));
   } catch {
     // Base injoignable à la compilation : on laisse tout se rendre à la demande
@@ -175,7 +176,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   // Les avis ne sont plus lus : ils ne sont ni affichés ni résumés, et une
   // donnée qu'on ne montre pas ne doit pas être envoyée avec la page.
   // La fiche brute (français) sert aux recherches en base ; la fiche traduite, à l affichage.
-  const brute = await getCachedCompany(id).catch(() => null);
+  const brute = await getCachedCompany(id);
   const company = await localiserEntreprise(brute, await langueDeLaPage()).catch(() => brute);
 
   if (!company) notFound();
@@ -184,7 +185,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
 
 
   const [jobs, groupesBruts, photos] = await Promise.all([
-    getCachedJobOffers(id).catch(() => [] as never[]),
+    getCachedJobOffers(id),
     getCachedSuggestions(company.id, company.sector, brute?.subsector ?? null, company.canton ?? null).catch(() => []),
     // Réservé aux fiches abonnées : à la fin de l'abonnement, les photos
     // restent en base mais ne s'affichent plus.

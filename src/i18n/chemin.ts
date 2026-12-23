@@ -11,3 +11,12 @@
 export function cheminSansLangue(chemin: string | null | undefined): string {
   return (chemin ?? "").replace(/^\/(fr|de|en|it)(?=\/|$)/, "") || "/";
 }
+
+/**
+ * L'adresse d'une page dans une langue (« /emploi » → « /de/emploi »). Un moteur
+ * de recherche n'a pas le cookie de langue : sans préfixe, tous les liens de la
+ * version allemande le menaient aux pages françaises.
+ */
+export function cheminLangue(chemin: string, langue: string): string {
+  return langue === "fr" ? chemin : `/${langue}${chemin === "/" ? "" : chemin}`;
+}

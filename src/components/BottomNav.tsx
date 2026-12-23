@@ -3,7 +3,8 @@
 import { cheminSansLangue } from "@/i18n/chemin";
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { lienExplorer } from "@/lib/filtresExplorer";
+import { usePathname, useRouter } from "next/navigation";
 import { Compass, Flame, User, Layers, Building2 } from "lucide-react";
 import { useT } from "@/i18n/FournisseurLangue";
 import { precharger, CLE_PROFIL, CLE_FAVORIS } from "@/lib/cacheSession";
@@ -32,6 +33,7 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
   const pathname = cheminSansLangue(usePathname());
   const vue = useSyncExternalStore(ecouterVue, lireVue, () => null);
   const t = useT();
+  const router = useRouter();
   const isSwipeActive = pathname === "/explore" && vue === "swipe";
 
   const USER_LINKS = [
@@ -45,21 +47,18 @@ export function BottomNav({ entreprise = false }: { entreprise?: boolean }) {
     ? { href: "/espace-entreprise", Icon: Building2, label: t("menu.entreprise"), active: sansLangue.startsWith("/espace-entreprise") }
     : { href: "/profile", Icon: User, label: t("menu.profil"), active: sansLangue.startsWith("/profile") };
 
+  // Explorer et Swipe reviennent avec les filtres de la visite : passer par ses
+  // favoris ou son profil n'efface rien (voir filtresExplorer).
   const handleClick = (href: string, active: boolean) => (e: React.MouseEvent) => {
-    if (pathname === "/explore" && (href === "/explore" || href === "/explore?view=swipe")) {
-      e.preventDefault();
-      const targetView = href.includes("swipe") ? "swipe" : "grid";
-      const isSameView = active;
-      const targetUrl = targetView === "swipe" ? "/explore?view=swipe" : "/explore";
-      if (isSameView) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
-      window.dispatchEvent(new CustomEvent("workie:view", { detail: targetView }));
-      window.history.pushState({}, "", targetUrl);
-      return;
-    }
-    if (active) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    if (active) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (!href.startsWith("/explore")) return;
+    e.preventDefault();
+    const vue = href.includes("swipe") ? "swipe" : "grid";
+    if (pathname === "/explore") {
+      window.dispatchEvent(new CustomEvent("workie:view", { detail: vue }));
+      window.history.pushState({}, "", lienExplorer(vue));
+    } else router.push(lienExplorer(vue));
   };
 
   const prechargerCible = (href: string) => {

@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 import { Inter } from "next/font/google";
 import "../globals.css";
 import { notFound } from "next/navigation";
-import { OUVERTES, estOuverte, LOCALE_INTL, LANGUE_PAR_DEFAUT } from "@/i18n/config";
+import { OUVERTES, estOuverte, LOCALE_INTL, LANGUE_PAR_DEFAUT, COOKIE_LANGUE } from "@/i18n/config";
 import { messagesDe } from "@/i18n/serveur";
 import { creerTraducteur } from "@/i18n/traduire";
 import fr from "@/i18n/messages/fr.json";
@@ -94,6 +94,7 @@ const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "Workie",
+  alternateName: ["workie.ch"],
   url: "https://www.workie.ch",
   description: "Découvrez les entreprises suisses et trouvez leurs offres d'emploi.",
   inLanguage: "fr-CH",
@@ -150,6 +151,12 @@ export default async function RootLayout({ children, params }: { children: React
         />
         {/* Apply theme before paint to avoid flash */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('workie-theme');if(t==='light')document.documentElement.classList.add('light');else document.documentElement.classList.remove('light');}catch(e){}})()` }} />
+        {/* Arrivée par une adresse préfixée (« /de/… », depuis Google) : la langue
+            est retenue avant tout clic. Les liens du site n'ont pas de préfixe ;
+            sans cela, le premier clic ramenait en français. */}
+        {lang !== LANGUE_PAR_DEFAUT && (
+          <script dangerouslySetInnerHTML={{ __html: `(function(){try{if(/^\\/${lang}(\\/|$)/.test(location.pathname))document.cookie="${COOKIE_LANGUE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch(e){}})()` }} />
+        )}
       </head>
       <body style={{ background: "var(--bg)", overflowX: "clip", width: "100%", position: "relative" }}>
         <a href="#main-content" className="skip-to-main">

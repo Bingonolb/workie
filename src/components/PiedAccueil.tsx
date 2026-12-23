@@ -5,6 +5,7 @@ import { revendicationOuverte, creationOuverte } from "@/lib/ouverture";
 import { catalogueEmploi, CANTONS, type Page } from "@/lib/pagesEmploi";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { nomCanton } from "@/i18n/cantons";
+import { cheminLangue } from "@/i18n/chemin";
 import { LOCALE_INTL } from "@/i18n/config";
 import { ChoixLangue } from "@/i18n/ChoixLangue";
 
@@ -38,7 +39,18 @@ export async function PiedAccueil() {
       liens: [
         { href: "/explore", label: t("pied.entreprises") },
         { href: "/ranking", label: t("pied.classement") },
-        { href: "/emploi", label: t("pied.emploiSecteur") },
+      ],
+    },
+    {
+      // Les pages d'offres par canton, liées depuis l'accueil : c'est à partir
+      // de ces liens que Google compose le menu affiché sous le nom du site.
+      cantons: false,
+      titre: t("pied.offresEmploi"),
+      liens: [
+        ...(langue === "de" ? ["ZH", "BE", "BS", "LU", "AG"] : ["GE", "VD", "FR", "NE", "VS"])
+          .flatMap(code => cantons.filter(p => p.canton === code))
+          .map(p => ({ href: cheminLangue(`/emploi/${p.slug}`, langue), label: t("pied.emploiCanton", { canton: nom(p.canton) }) })),
+        { href: cheminLangue("/emploi", langue), label: t("pied.tousCantons") },
       ],
     },
     {
@@ -81,7 +93,7 @@ export async function PiedAccueil() {
         .pied-in { max-width: 980px; margin: 0 auto; }
         .pied a { color: var(--text-muted); text-decoration: none; transition: color .15s; }
         .pied a:hover { color: var(--text); }
-        .pied-haut { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 32px; }
+        .pied-haut { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 28px; }
         .pied-marque p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-top: 10px; max-width: 240px; }
         .pied-titre { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
         .pied-liste { display: grid; gap: 9px; justify-items: start; }

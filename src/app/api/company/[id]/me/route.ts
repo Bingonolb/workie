@@ -42,6 +42,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     const types = (evenements.data ?? []).map(e => e.event_type);
 
     return NextResponse.json({
+      compte: user.id,
       isLoggedIn: true,
       isAdmin: profil.data?.role === "admin",
       penaltyCredits: Number(profil.data?.penalty_credits ?? 0),
