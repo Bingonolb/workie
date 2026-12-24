@@ -196,7 +196,7 @@ const lireComptes = unstable_cache(
     if (e2 || !postes) throw new Error("offres par poste illisibles");
     return { ...data, postes };
   },
-  ["offres-villes-metiers-postes-2"],
+  ["offres-villes-metiers-postes-3"],
   { revalidate: 3600, tags: ["companies", "secteurs-en-ligne"] }
 );
 

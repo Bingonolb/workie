@@ -73,6 +73,11 @@ function forme(p: Page): "Secteur" | "Canton" | "Croise" {
   return p.type === "secteur" ? "Secteur" : p.type === "croise" ? "Croise" : "Canton";
 }
 
+/** Coupe au dernier mot entier : Google affichait « annonce officie ». */
+function couper(s: string, max: number): string {
+  return s.length <= max ? s : `${s.slice(0, s.lastIndexOf(" ", max - 1)).replace(/[\s,;:.]+$/, "")}…`;
+}
+
 /** En dessous, un chiffre dans le titre desservirait la page plus qu'il ne l'aide. */
 const ASSEZ = 5;
 
@@ -111,7 +116,7 @@ export async function generateMetadata({ params }: { params: Promise<{ chemin: s
   const compteur = await compteurOffres();
   const o = compteur.de(p);
   const t = titre(p, tr, langue, o);
-  const description = intro(p, tr, langue, o, compteur.employeurs(p)).slice(0, 158);
+  const description = couper(intro(p, tr, langue, o, compteur.employeurs(p)), 158);
   return {
     title: t,
     description,
@@ -253,7 +258,7 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
                 <li key={o.id}>
                   <Link href={cheminLangue(urlOffre(o, o.companies.name), langue)} style={{ display: "block", padding: "12px 14px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", textDecoration: "none", color: "var(--text)", minHeight: 48 }}>
                     <span style={{ display: "block", fontSize: 14, fontWeight: 700, lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.title}</span>
-                    <span style={{ display: "block", fontSize: 12.5, color: "var(--text-muted)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[o.companies.name, o.location || o.companies.city].filter(Boolean).join(" · ")}</span>
+                    <span style={{ display: "block", fontSize: 12.5, color: "var(--text-muted)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[o.companies.name, nomVille(o.location || o.companies.city || "", langue)].filter(Boolean).join(" · ")}</span>
                   </Link>
                 </li>
               ))}

@@ -359,7 +359,8 @@ const STYLES = `
     cursor: pointer; color: var(--text); font-family: inherit;
   }
   .jo-liste > .jo-ligne:last-child { border-bottom: none; }
-  .jo-ligne:hover .jo-ligne-titre { color: var(--brand); }
+  /* Souris seulement : au doigt, le titre violet restait allumé en faisant défiler. */
+  @media (hover: hover) and (pointer: fine) { .jo-ligne:hover .jo-ligne-titre { color: var(--brand); } }
   .jo-ligne:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
   .jo-ligne-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .jo-ligne-titre { font-size: 14px; font-weight: 650; line-height: 1.35; transition: color .15s; }

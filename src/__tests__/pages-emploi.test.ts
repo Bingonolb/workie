@@ -61,6 +61,13 @@ describe("métiers reconnus dans un titre", () => {
     ["Mécatronicien/ne / Mécanicien/ne en maintenance d'automobiles", "mecanicien-automobile"],
     ["Chauffeur | Chauffeuse CE 40 %", "chauffeur"],
     ["Technicien*ne de maintenance", "technicien-de-maintenance"],
+    ["Apprentis gestionnaires du commerce de détail CFC", "gestionnaire-du-commerce-de-detail"],
+    ["Netzelektriker:in Freileitungsbau", "electricien-de-reseau"],
+    ["Projektingenieur:in Tiefbau", "ingenieur"],
+    ["Betriebsmechaniker", "mecanicien"],
+    ["Sicherheitsmitarbeiter Objektschutz", "agent-de-securite"],
+    ["Steuerexpertin/Steuerexperte (80–100%)", "fiscaliste"],
+    ["Rechtsanwältin/Rechtsanwalt Private Clients", "juriste"],
   ])("%s → %s", (titre, slug) => expect(slugs(titre)).toContain(slug));
   it.each([
     ["Detailhandelsfachfrau:mann EFZ \"Gestalten von Einkaufserlebnissen\"", "acheteur"],
@@ -69,6 +76,11 @@ describe("métiers reconnus dans un titre", () => {
     ["Mécanicien de locomotive", "mecanicien"],
     ["Secrétaire médecin-chef", "medecin"],
     ["Backend Developer", "boulanger"],
+    ["Verkäufer:in Metzgerei", "boucher"],
+    ["LKW-Mechatroniker", "chauffeur"],
+    ["Accounting Policies Expert", "policier"],
+    ["Lehrstelle Detailhandelsfachfrau", "vendeur"],
+    ["Architecte données", "architecte"],
   ])("%s n'est pas %s", (titre, slug) => expect(slugs(titre)).not.toContain(slug));
   it("n'a ni doublon d'adresse ni motif illisible", () => {
     expect(new Set(POSTES.map(p => p.slug)).size).toBe(POSTES.length);

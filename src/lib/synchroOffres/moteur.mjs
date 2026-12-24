@@ -18,6 +18,8 @@ import { StringDecoder } from "node:string_decoder";
 import http from "node:http";
 import https from "node:https";
 import zlib from "node:zlib";
+import { agentPour } from "./certificats.mjs";
+import { messageErreur, aReprendre, tropDePannes, JOURS_SANS_LECTURE } from "./pannes.mjs";
 import { metierOffre } from "./metiers.mjs";
 import { cantonOffre, cantonPoste } from "./cantons.mjs";
 import { langueOffre, phrasesCommunes, lieuEnSuisse, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, offre } from "./regles.mjs";
@@ -49,7 +51,7 @@ function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, r
     const u = new URL(url);
     const corps = body === undefined ? undefined : Buffer.from(body);
     const req = (u.protocol === "http:" ? http : https).request(u, {
-      method, timeout: 20000,
+      method, timeout: 20000, agent: agentPour(u.hostname),
       headers: { "User-Agent": AGENT, "Accept-Encoding": "gzip, deflate, br", ...headers, ...(corps ? { "Content-Length": corps.length } : {}) },
     }, rep => {
       if (rep.statusCode >= 300 && rep.statusCode < 400 && rep.headers.location && redirections > 0) {
@@ -367,7 +369,8 @@ const LECTEURS = {
           const texteMarque = filtreMarque || filtreExclu ? entites(champ(b, "description")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") : "";
           if (lieuEnSuisse(lieu, { cantons }) && (!filtreMarque || filtreMarque.test(texteMarque)) && !(filtreExclu && filtreExclu.test(texteMarque))) {
             const ref = champ(b, "g:id") || champ(b, "guid");
-            const url = champ(b, "link");
+            // « Data-&amp;-AI » : le lien est du XML, à décoder comme le reste.
+            const url = entites(champ(b, "link"));
             offres.set(ref, {
               lieu, ref, titre: champ(b, "title").replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, ""), html: entites(champ(b, "description")), url,
               // Flux qui ne donne que le pays (« CH », La Poste) : la page de
@@ -1557,9 +1560,39 @@ async function synchroniser(src, essai) {
     bilan.fermees.push(ex.title);
     if (!essai) await db.from("job_offers").update({ is_active: false, synced_at: maintenant }).eq("id", ex.id);
   }
+  // Employeur passé à un autre outil de recrutement : ses anciennes offres ne
+  // seraient plus jamais relues, donc jamais fermées. Celles que l'entreprise
+  // publie elle-même (sans source) ne sont pas concernées.
+  if (bilan.lues > 0) {
+    const { data: anciennes } = await db.from("job_offers").select("id,title").eq("company_id", company_id).eq("is_active", true).not("source", "is", null).neq("source", outil).limit(1000);
+    for (const a of anciennes ?? []) bilan.fermees.push(a.title);
+    if (!essai && anciennes?.length) await db.from("job_offers").update({ is_active: false, synced_at: maintenant }).in("id", anciennes.map(a => a.id));
+  }
   return { entreprise, outil, ...bilan };
 }
 
+
+/**
+ * Retire les offres des employeurs dont la lecture échoue depuis trop
+ * longtemps : on ne sait plus si elles sont encore ouvertes. Rien n'est
+ * supprimé, la première lecture réussie les remet en ligne. Si trop
+ * d'employeurs sont touchés à la fois, la panne est chez nous : rien n'est fermé.
+ */
+async function fermerPerimees(journal) {
+  const limite = new Date(Date.now() - JOURS_SANS_LECTURE * 24 * 3600 * 1000).toISOString();
+  const { data: sources, error } = await db.from("sources_offres").select("company_id,derniere_reussite,companies(name)").eq("actif", true);
+  if (error) throw new Error(error.message);
+  const muettes = sources.filter(s => s.derniere_reussite && s.derniere_reussite < limite);
+  if (!muettes.length) return 0;
+  if (tropDePannes(muettes.length, sources.length)) { journal(`⚠ ${muettes.length} employeurs sans lecture depuis ${JOURS_SANS_LECTURE} jours : trop pour être leur faute, rien n'est fermé`); return 0; }
+  let n = 0;
+  for (const m of muettes) {
+    const { data } = await db.from("job_offers").update({ is_active: false, synced_at: new Date().toISOString() })
+      .eq("company_id", m.company_id).eq("is_active", true).not("source", "is", null).select("id");
+    if (data?.length) { n += data.length; journal(`${m.companies.name} : illisible depuis ${JOURS_SANS_LECTURE} jours, ${data.length} offre(s) retirée(s)`); }
+  }
+  return n;
+}
 
 // ─── Passe complète ──────────────────────────────────────────────────
 /**
@@ -1592,7 +1625,7 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
   const ilYa20h = Date.now() - 20 * 3600 * 1000;
   const choisies = sources.filter(s => noms.length
     ? noms.some(n => s.companies.name.toLowerCase().includes(n))
-    : !uneFoisParNuit || relireTout || !s.derniere_synchro || new Date(s.derniere_synchro).getTime() < ilYa20h);
+    : !uneFoisParNuit || relireTout || !s.derniere_synchro || new Date(s.derniere_synchro).getTime() < ilYa20h || aReprendre(s));
 
   const resultats = [];
   let i = 0;
@@ -1617,26 +1650,30 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
         const b = await synchroniser(s, essai);
         resultats.push(b);
         journal(`${b.entreprise} : +${b.ajoutees.length} ~${b.modifiees.length} −${b.fermees.length}`);
-        if (!essai) await db.from("sources_offres").update({ derniere_synchro: new Date().toISOString(), dernier_bilan: { lues: b.lues, ajoutees: b.ajoutees.length, modifiees: b.modifiees.length, fermees: b.fermees.length }, derniere_erreur: null }).eq("company_id", s.company_id);
+        if (!essai) await db.from("sources_offres").update({ derniere_synchro: new Date().toISOString(), derniere_reussite: new Date().toISOString(), dernier_bilan: { lues: b.lues, ajoutees: b.ajoutees.length, modifiees: b.modifiees.length, fermees: b.fermees.length }, derniere_erreur: null }).eq("company_id", s.company_id);
       } catch (e) {
-        resultats.push({ entreprise: s.companies.name, outil: s.outil, erreur: e.message });
-        journal(`⚠ ${s.companies.name} : ${e.message}`);
+        const message = messageErreur(e);
+        resultats.push({ entreprise: s.companies.name, outil: s.outil, erreur: message });
+        journal(`⚠ ${s.companies.name} : ${message}`);
         // Coupée par la fin du temps : elle n'a pas été lue, elle reste en tête
         // de file pour la passe suivante. Les autres erreurs attendent la nuit
         // suivante, pour ne pas marteler un serveur qui refuse.
-        const coupee = e.message.startsWith("passe terminée");
-        if (!essai) await db.from("sources_offres").update({ ...(coupee ? {} : { derniere_synchro: new Date().toISOString() }), derniere_erreur: e.message.slice(0, 500) }).eq("company_id", s.company_id);
+        const coupee = message.startsWith("passe terminée");
+        if (!essai) await db.from("sources_offres").update({ ...(coupee ? {} : { derniere_synchro: new Date().toISOString() }), derniere_erreur: message.slice(0, 500) }).eq("company_id", s.company_id);
       } finally { occupes.delete(serveur(s)); }
     }
   }));
 
+  // Seulement dans la passe automatique : une passe à la main sur un nom ne
+  // juge pas les autres employeurs.
+  const retirees = !essai && uneFoisParNuit ? await fermerPerimees(journal) : 0;
   const erreurs = resultats.filter(r => r.erreur);
   const total = k => resultats.reduce((n, r) => n + (r[k]?.length ?? 0), 0);
   return {
     entreprises: resultats.length,
     reportees,
     offres: resultats.reduce((n, r) => n + (r.lues ?? 0), 0),
-    ajoutees: total("ajoutees"), modifiees: total("modifiees"), fermees: total("fermees"),
+    ajoutees: total("ajoutees"), modifiees: total("modifiees"), fermees: total("fermees") + retirees,
     erreurs: erreurs.map(r => ({ entreprise: r.entreprise, outil: r.outil, erreur: r.erreur })),
     details: resultats.filter(r => !r.erreur && (r.ajoutees.length || r.modifiees.length || r.fermees.length))
       .sort((a, b) => a.entreprise.localeCompare(b.entreprise))
