@@ -4,7 +4,7 @@ import { lu } from "@/lib/lu";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { offresSynchro } from "@/lib/ouverture";
 import { slugifier } from "@/lib/slugifier";
-import { POSTES, PAR_SLUG, motifSql, type Poste } from "@/lib/postes";
+import { PAR_SLUG, compterPostes, type GroupeOffres, type Poste } from "@/lib/postes";
 
 /**
  * Pages d'atterrissage SEO : /emploi, /emploi/{secteur}, /emploi/{canton},
@@ -62,7 +62,16 @@ export type FicheEmploi = {
   is_verified: boolean | null; score: number;
 };
 
-const lireFiches = unstable_cache(
+/**
+ * Des dizaines de pages se préparent ensemble et demandent les mêmes chiffres :
+ * elles attendent la même lecture au lieu d'en lancer chacune une.
+ */
+function uneSeuleFois<T>(lire: () => Promise<T>): () => Promise<T> {
+  let enCours: Promise<T> | null = null;
+  return () => (enCours ??= lire().finally(() => { enCours = null; }));
+}
+
+const lireFiches = uneSeuleFois(unstable_cache(
   async (): Promise<FicheEmploi[]> => {
     const enLigne = await getSecteursEnLigne();
     const { data } = await lu(() => createAdminClient()
@@ -75,7 +84,7 @@ const lireFiches = unstable_cache(
   },
   ["pages-emploi-fiches"],
   { revalidate: 300, tags: ["companies", "secteurs-en-ligne"] }
-);
+));
 
 export type Page =
   | { type: "secteur"; secteur: string; slug: string; fiches: FicheEmploi[] }
@@ -172,7 +181,7 @@ export function nombre(p: Page): number {
 }
 
 type Zone = { secteur: string; canton: string; n: number; employeurs: number };
-const lireZones = unstable_cache(
+const lireZones = uneSeuleFois(unstable_cache(
   async (): Promise<Zone[]> => {
     const { data, error } = await (createAdminClient().rpc("compter_offres_par_zone" as never, { avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: Zone[] | null; error: unknown }>);
     if (error || !data) throw new Error("offres par zone illisibles");
@@ -180,25 +189,24 @@ const lireZones = unstable_cache(
   },
   ["offres-par-zone-v2"],
   { revalidate: 3600, tags: ["companies", "secteurs-en-ligne"] }
-);
+));
 
 export type Comptes = {
   villes: { ville: string; canton: string; n: number; employeurs: number }[];
   metiers: { metier: string; canton: string | null; n: number; employeurs: number }[];
   postes?: { poste: string; canton: string | null; n: number; employeurs: number }[];
 };
-const lireComptes = unstable_cache(
+const lireComptes = uneSeuleFois(unstable_cache(
   async (): Promise<Comptes> => {
     const { data, error } = await (createAdminClient().rpc("compter_offres_villes_metiers" as never, { avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: Comptes | null; error: unknown }>);
     if (error || !data) throw new Error("offres par ville et métier illisibles");
-    const motifs = POSTES.map(p => ({ poste: p.slug, re: motifSql(p.re), sauf: p.sauf ? motifSql(p.sauf) : null, contrat: p.contrat ?? null }));
-    const { data: postes, error: e2 } = await (createAdminClient().rpc("compter_offres_postes" as never, { motifs, avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: Comptes["postes"] | null; error: unknown }>);
-    if (e2 || !postes) throw new Error("offres par poste illisibles");
-    return { ...data, postes };
+    const { data: groupes, error: e2 } = await (createAdminClient().rpc("offres_a_classer" as never, { avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: GroupeOffres[] | null; error: unknown }>);
+    if (e2 || !groupes) throw new Error("offres par poste illisibles");
+    return { ...data, postes: compterPostes(groupes) };
   },
   ["offres-villes-metiers-postes-3"],
   { revalidate: 3600, tags: ["companies", "secteurs-en-ligne"] }
-);
+));
 
 /**
  * Combien d'offres ouvertes sur chaque page (le poste se trouve dans le

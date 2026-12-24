@@ -124,6 +124,35 @@ export const PAR_SLUG = new Map(POSTES.map(p => [p.slug, p]));
 /** \b ne veut pas dire « limite de mot » dans Postgres. */
 export const motifSql = (re: string) => re.replace(/\\b/g, "\\y");
 
+/** [titre normalisé, contrat, canton, employeur, nombre d'offres] */
+export type GroupeOffres = [string | null, string | null, string | null, string, number];
+export type CompteDePoste = { poste: string; canton: string | null; n: number; employeurs: number };
+
+/**
+ * Combien d'offres et d'employeurs par métier, en Suisse et par canton (au
+ * moins dix offres). Compté ici et non dans la base : comparer 90 motifs à
+ * 13 000 titres l'occupait des secondes, à chaque page préparée pendant une
+ * mise en ligne, qui a fini par échouer (2026-12-24).
+ */
+export function compterPostes(groupes: GroupeOffres[], min = 10): CompteDePoste[] {
+  const sortie: CompteDePoste[] = [];
+  for (const p of POSTES) {
+    const re = new RegExp(p.re), sauf = p.sauf ? new RegExp(p.sauf) : null;
+    const zones = new Map<string | null, { n: number; qui: Set<string> }>();
+    const ajouter = (zone: string | null, n: number, qui: string) => {
+      const z = zones.get(zone) ?? { n: 0, qui: new Set<string>() };
+      z.n += n; z.qui.add(qui); zones.set(zone, z);
+    };
+    for (const [titre, contrat, canton, employeur, n] of groupes) {
+      if (p.contrat ? contrat !== p.contrat : !titre || !re.test(titre) || (sauf && sauf.test(titre))) continue;
+      ajouter(null, n, employeur);
+      if (canton) ajouter(canton, n, employeur);
+    }
+    for (const [canton, z] of zones) if (z.n >= min) sortie.push({ poste: p.slug, canton, n: z.n, employeurs: z.qui.size });
+  }
+  return sortie;
+}
+
 /** Les métiers d'un titre d'offre, dans l'ordre de la liste. */
 export function postesDuTitre(titre: string): Poste[] {
   const t = titre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/’/g, "'");

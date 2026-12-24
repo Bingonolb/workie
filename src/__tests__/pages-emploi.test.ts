@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { POSTES, postesDuTitre, motifSql } from "@/lib/postes";
+import { POSTES, postesDuTitre, motifSql, compterPostes } from "@/lib/postes";
 import { slugifier } from "@/lib/slugifier";
 import { pagesVillesMetiers, lienOffres, variantesVille } from "@/lib/pagesEmploi";
 import { langueCanonique } from "@/lib/langueCanonique";
@@ -89,5 +89,18 @@ describe("métiers reconnus dans un titre", () => {
   it("ne crée une page que pour au moins trois employeurs", () => {
     const c = { villes: [], metiers: [], postes: [{ poste: "comptable", canton: null, n: 20, employeurs: 17 }, { poste: "horloger", canton: "JU", n: 12, employeurs: 2 }] };
     expect(pagesVillesMetiers(c, new Set(), []).map(p => p.slug)).toEqual(["comptable"]);
+  });
+});
+
+describe("compterPostes", () => {
+  it("compte par canton et en Suisse, employeurs distincts, exclusions et contrats respectés", () => {
+    const r = compterPostes([
+      ["infirmiere", null, "GE", "a", 9], ["infirmier chef", null, "GE", "b", 1], ["infirmier", null, null, "a", 2],
+      ["lehrstelle verkaufer", "Apprentissage", "ZH", "c", 12], [null, null, "ZH", "c", 50],
+    ]);
+    const de = (poste: string) => r.filter(x => x.poste === poste);
+    expect(de("infirmier")).toEqual([{ poste: "infirmier", canton: null, n: 12, employeurs: 2 }, { poste: "infirmier", canton: "GE", n: 10, employeurs: 2 }]);
+    expect(de("vendeur")).toEqual([]);
+    expect(de("apprentissage").map(x => [x.canton, x.n])).toEqual([[null, 12], ["ZH", 12]]);
   });
 });
