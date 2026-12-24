@@ -69,6 +69,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [{ source: "/jobs", destination: "/explore", permanent: true }];
   },
+  // Le plan du site est fabriqué à la demande, voir src/app/api/plan/[cle]/route.ts.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/sitemap.xml", destination: "/api/plan/site" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     // /api/cv pose ses propres en-têtes, plus stricts (« sandbox ») : la règle
     // générale les écraserait, elle ne s'y applique donc pas.
