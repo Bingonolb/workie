@@ -173,8 +173,11 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
 
   return (
     <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 16px 120px" }}>
-      {/* Lieu du poste inconnu : pas d'annonce à Google plutôt que la ville du siège. */}
-      {o.location && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
+      {/* Google Jobs : seulement les offres que l'employeur publie lui-même sur
+          Workie. Google exige le texte complet et l'accord de l'entreprise ; une
+          offre reprise de son site n'est ici qu'un résumé. Sans lieu connu, rien
+          non plus, plutôt que la ville du siège. */}
+      {!o.source && o.location && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <Link href={fiche} style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", textDecoration: "none", marginBottom: 6 }}>
         {nom}<ChevronRight size={13} aria-hidden="true" />
       </Link>
