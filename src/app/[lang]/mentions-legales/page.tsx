@@ -28,7 +28,7 @@ function MentionsFr() {
   return (
     <>
       <h1 style={styleTitre}>Mentions légales</h1>
-      <p style={styleDate}>Dernière mise à jour : 25 novembre 2026</p>
+      <p style={styleDate}>Dernière mise à jour : 24 décembre 2026</p>
 
       <Section title="Exploitant de la plateforme">
         <p>La plateforme Workie est exploitée par :</p>
@@ -49,7 +49,7 @@ function MentionsFr() {
       </Section>
 
       <Section title="Responsabilité des contenus">
-        <p>Les fiches d&apos;entreprise sont établies par Workie à partir d&apos;informations publiques, ou par l&apos;entreprise elle-même lorsqu&apos;elle gère sa fiche. Les offres d&apos;emploi sont publiées par les employeurs, sur Workie ou sur leurs propres sites, d&apos;où Workie les reprend avec un lien vers l&apos;offre d&apos;origine. Workie s&apos;engage à corriger ou retirer, dans les meilleurs délais, toute information signalée comme inexacte ou illicite.</p>
+        <p>Les fiches d&apos;entreprise sont établies par Workie à partir d&apos;informations publiques, ou par l&apos;entreprise elle-même lorsqu&apos;elle gère sa fiche. Les offres d&apos;emploi sont publiées par les employeurs sur leurs propres sites, d&apos;où Workie les reprend avec un lien vers l&apos;offre d&apos;origine. Workie s&apos;engage à corriger ou retirer, dans les meilleurs délais, toute information signalée comme inexacte ou illicite.</p>
         <p>Pour signaler un contenu : {mail}</p>
       </Section>
 
@@ -58,7 +58,7 @@ function MentionsFr() {
       </Section>
 
       <Section title="Droit applicable et for juridique">
-        <p>Les présentes mentions légales sont régies par le droit suisse. Tout litige est soumis à la compétence exclusive des tribunaux du canton de domicile de l&apos;exploitant, sous réserve des dispositions impératives applicables au consommateur.</p>
+        <p>Les présentes mentions légales sont régies par le droit suisse. Tout litige est soumis aux tribunaux du canton de Genève, sous réserve des dispositions impératives applicables au consommateur.</p>
       </Section>
 
       <Section title="Liens externes">
@@ -76,7 +76,7 @@ function MentionsDe() {
   return (
     <>
       <h1 style={styleTitre}>Impressum</h1>
-      <p style={styleDate}>Letzte Aktualisierung: 25. November 2026</p>
+      <p style={styleDate}>Letzte Aktualisierung: 24. Dezember 2026</p>
       <VersionFaitFoi />
 
       <Section title="Betreiberin der Plattform">
@@ -98,7 +98,7 @@ function MentionsDe() {
       </Section>
 
       <Section title="Verantwortung für Inhalte">
-        <p>Die Unternehmensprofile werden von Workie auf Grundlage öffentlicher Informationen erstellt oder vom Unternehmen selbst, wenn es sein Profil verwaltet. Die Stellenangebote werden von den Arbeitgebern veröffentlicht, auf Workie oder auf ihren eigenen Websites, von wo Workie sie mit einem Link zum ursprünglichen Inserat übernimmt. Workie verpflichtet sich, jede als unrichtig oder rechtswidrig gemeldete Information so rasch wie möglich zu korrigieren oder zu entfernen.</p>
+        <p>Die Unternehmensprofile werden von Workie auf Grundlage öffentlicher Informationen erstellt oder vom Unternehmen selbst, wenn es sein Profil verwaltet. Die Stellenangebote werden von den Arbeitgebern auf ihren eigenen Websites veröffentlicht, von wo Workie sie mit einem Link zum ursprünglichen Inserat übernimmt. Workie verpflichtet sich, jede als unrichtig oder rechtswidrig gemeldete Information so rasch wie möglich zu korrigieren oder zu entfernen.</p>
         <p>Um einen Inhalt zu melden: {mail}</p>
       </Section>
 
@@ -107,7 +107,7 @@ function MentionsDe() {
       </Section>
 
       <Section title="Anwendbares Recht und Gerichtsstand">
-        <p>Dieses Impressum untersteht schweizerischem Recht. Streitigkeiten unterliegen der ausschliesslichen Zuständigkeit der Gerichte am Wohnsitzkanton der Betreiberin, vorbehaltlich zwingender Bestimmungen zum Schutz der Konsumentinnen und Konsumenten.</p>
+        <p>Dieses Impressum untersteht schweizerischem Recht. Streitigkeiten unterliegen der Zuständigkeit der Gerichte des Kantons Genf, vorbehaltlich zwingender Bestimmungen zum Schutz der Konsumentinnen und Konsumenten.</p>
       </Section>
 
       <Section title="Externe Links">

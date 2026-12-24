@@ -36,7 +36,7 @@ function CguFr() {
   return (
     <>
       <h1 style={styleTitre}>Conditions générales d&apos;utilisation</h1>
-      <p style={styleDate}>Dernière mise à jour : 25 novembre 2026</p>
+      <p style={styleDate}>Dernière mise à jour : 24 décembre 2026</p>
 
       <Section title="1. Présentation de Workie">
         <p>Workie est un catalogue en ligne des entreprises suisses : ce qu&apos;elles font, où elles se trouvent, dans quelle langue on y travaille, et leurs offres d&apos;emploi. Workie est exploité depuis la Suisse.</p>
@@ -61,7 +61,7 @@ function CguFr() {
       </Section>
 
       <Section title="4. Offres d'emploi">
-        <p>Les offres d&apos;emploi affichées sur Workie proviennent des employeurs : soit publiées par l&apos;entreprise sur Workie, soit reprises de la page carrière de son site officiel, avec un lien vers l&apos;offre d&apos;origine. Elles sont mises à jour chaque jour ; une offre retirée par l&apos;employeur est signalée comme clôturée.</p>
+        <p>Les offres d&apos;emploi affichées sur Workie proviennent des employeurs : elles sont reprises de la page carrière de leur site officiel, avec un lien vers l&apos;offre d&apos;origine. Elles sont mises à jour chaque jour ; une offre retirée par l&apos;employeur est signalée comme clôturée.</p>
         <p>Les offres sont affichées dans la langue où l&apos;employeur les a publiées. Workie ne les traduit pas et n&apos;en modifie pas le contenu.</p>
       </Section>
 
@@ -102,7 +102,7 @@ function CguFr() {
       </Section>
 
       <Section title="11. Droit applicable">
-        <p>Les présentes CGU sont régies par le droit suisse. Tout litige sera soumis à la juridiction des tribunaux du canton de Genève, Suisse.</p>
+        <p>Les présentes CGU sont régies par le droit suisse. Tout litige est soumis aux tribunaux du canton de Genève, sous réserve des dispositions impératives applicables au consommateur.</p>
       </Section>
 
       <Section title="12. Contact">
@@ -116,7 +116,7 @@ function CguDe() {
   return (
     <>
       <h1 style={styleTitre}>Allgemeine Nutzungsbedingungen</h1>
-      <p style={styleDate}>Letzte Aktualisierung: 25. November 2026</p>
+      <p style={styleDate}>Letzte Aktualisierung: 24. Dezember 2026</p>
       <VersionFaitFoi />
 
       <Section title="1. Was ist Workie">
@@ -142,7 +142,7 @@ function CguDe() {
       </Section>
 
       <Section title="4. Stellenangebote">
-        <p>Die auf Workie angezeigten Stellenangebote stammen von den Arbeitgebern: entweder vom Unternehmen auf Workie veröffentlicht oder von der Karriereseite seiner offiziellen Website übernommen, mit einem Link zum ursprünglichen Inserat. Sie werden täglich aktualisiert; ein vom Arbeitgeber zurückgezogenes Inserat wird als besetzt gekennzeichnet.</p>
+        <p>Die auf Workie angezeigten Stellenangebote stammen von den Arbeitgebern: Sie werden von der Karriereseite ihrer offiziellen Website übernommen, mit einem Link zum ursprünglichen Inserat. Sie werden täglich aktualisiert; ein vom Arbeitgeber zurückgezogenes Inserat wird als besetzt gekennzeichnet.</p>
         <p>Die Inserate werden in der Sprache angezeigt, in der der Arbeitgeber sie veröffentlicht hat. Workie übersetzt sie nicht und verändert ihren Inhalt nicht.</p>
       </Section>
 
@@ -183,7 +183,7 @@ function CguDe() {
       </Section>
 
       <Section title="11. Anwendbares Recht">
-        <p>Diese Nutzungsbedingungen unterstehen schweizerischem Recht. Streitigkeiten unterliegen der Zuständigkeit der Gerichte des Kantons Genf, Schweiz.</p>
+        <p>Diese Nutzungsbedingungen unterstehen schweizerischem Recht. Streitigkeiten unterliegen der Zuständigkeit der Gerichte des Kantons Genf, vorbehaltlich zwingender Bestimmungen zum Schutz der Konsumentinnen und Konsumenten.</p>
       </Section>
 
       <Section title="12. Kontakt">
