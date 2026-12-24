@@ -103,7 +103,9 @@
     "hebergement": "Schweizer Plattform, Daten in Europa gespeichert",
     "annonceurs": "Werbekunden",
     "cguCourt": "Nutzungsbedingungen",
-    "contact": "Kontakt"
+    "contact": "Kontakt",
+    "apprentissages": "Lehrstellen",
+    "stages": "Praktikum"
   },
   "filtres": {
     "tous": "Alle",
@@ -245,7 +247,19 @@
     "metaDescription": "{nom}, {secteur} in {ville}. Stellenangebote, Arbeitssprachen und Unternehmen in der Nähe.",
     "tousMetiers": "Alle Berufe",
     "tousCantons": "Alle Kantone",
-    "surTotal": "von {n}"
+    "surTotal": "von {n}",
+    "metaTitreOffres": {
+      "one": "{nom} Jobs: {n} offene Stelle in der Schweiz",
+      "other": "{nom} Jobs: {n} offene Stellen in der Schweiz"
+    },
+    "metaDescOffres": {
+      "one": "{n} offene Stelle bei {nom}. Lernen Sie das Unternehmen kennen und bewerben Sie sich direkt.",
+      "other": "{n} offene Stellen bei {nom}. Lernen Sie das Unternehmen kennen und bewerben Sie sich direkt."
+    },
+    "metaDescOffresExemples": {
+      "one": "{n} offene Stelle bei {nom}: {exemples}. Lernen Sie das Unternehmen kennen und bewerben Sie sich direkt.",
+      "other": "{n} offene Stellen bei {nom}, darunter {exemples}. Lernen Sie das Unternehmen kennen und bewerben Sie sich direkt."
+    }
   },
   "swipe": {
     "voirResume": "Zusammenfassung ansehen",
@@ -615,7 +629,17 @@
     "indexDescription": "Finden Sie einen Job in der Schweiz: die Arbeitgeber auf Workie, nach Branche und Kanton geordnet, mit direktem Zugang zu ihren offiziellen Stellenangeboten.",
     "indexH1": "Jobs in der Schweiz",
     "indexIntro": "{n} Arbeitgeber auf Workie, nach Branche und Kanton geordnet.",
-    "offresRecentes": "Neueste Stellen"
+    "offresRecentes": "Neueste Stellen",
+    "introOffresMetier": "{metier} {ou}: {o} offene Stellen bei {n} Arbeitgebern, die Sie vor der Bewerbung kennenlernen. Jede Stelle führt zum offiziellen Inserat.",
+    "enSuisse": "in der Schweiz",
+    "parVille": "Nach Ort",
+    "parMetier": "Nach Bereich",
+    "villesProches": "Im selben Kanton",
+    "autresMetiers": "Weitere Berufe",
+    "parPoste": "Nach Beruf",
+    "voirCesOffres": "Diese Stellen ansehen",
+    "metaNu": "{secteur}: {o} offene Stellen in der Schweiz",
+    "metaNuLieu": "{secteur} {lieu}: {o} offene Stellen"
   },
   "pro": {
     "metaTitre": "Für Unternehmen: Verwalten Sie Ihr Arbeitgeberprofil",
@@ -1649,11 +1673,14 @@
     "toutes": "Alle Stellen von {nom}",
     "postuler": "Auf der Website von {nom} bewerben",
     "decouvrir": "{nom} auf Workie entdecken",
-    "decouvrirTexte": "Arbeitsklima, Löhne und Bewertungen von Mitarbeitenden: Machen Sie sich ein Bild vom Arbeitgeber, bevor Sie sich bewerben.",
+    "decouvrirTexte": "Tätigkeit, Standorte, Arbeitssprachen und alle offenen Stellen.",
     "suisse": "Schweiz",
     "source": "Stelle von {nom} auf der offiziellen Website veröffentlicht.",
     "lireComplete": "Vollständiges Inserat auf der Website von {nom} lesen",
-    "lireCompleteCourt": "Vollständige Stelle lesen"
+    "lireCompleteCourt": "Vollständige Stelle lesen",
+    "metaTitreLieu": "{titre} bei {nom}, {lieu}",
+    "autres": "Weitere Stellen bei {nom}",
+    "ailleurs": "Stellen am selben Ort"
   },
   "metiers": {
     "logistique": "Logistik",

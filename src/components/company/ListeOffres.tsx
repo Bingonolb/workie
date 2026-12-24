@@ -57,7 +57,7 @@ export function ListeOffres({ jobs, total, companyName, companyId }: { jobs: Off
     if (history.state?.offresFiche) history.back(); else setOuvert(false);
   }, []);
 
-  const titre = <><span className="bloc-offres-titre">{t("fiche.offresEmploi")}</span><span className="bloc-offres-nombre">{total}</span></>;
+  const titre = <><span className="bloc-offres-titre">{t("fiche.offresEmploi")}</span>{" "}<span className="bloc-offres-nombre">{total}</span></>;
   return (
     <>
       <h2 style={{ margin: 0 }}>

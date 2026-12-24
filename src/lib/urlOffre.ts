@@ -1,4 +1,4 @@
-import { slugifier } from "@/lib/pagesEmploi";
+import { slugifier } from "@/lib/slugifier";
 import { RE_UUID } from "@/lib/urlFiche";
 
 /**

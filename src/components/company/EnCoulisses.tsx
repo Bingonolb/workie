@@ -75,9 +75,9 @@ export function EnCoulisses({ photos, nom }: { photos: PhotoPublique[]; nom: str
       {/* Ordinateur : trois photos au plus, en mosaïque. */}
       <div className="coulisses-grille coulisses-desktop" data-n={visibles.length}>
         {visibles.map((p, i) => (
-          <button key={p.id} type="button" className="coulisses-tuile" onClick={() => setOuverte(i)} aria-label={alt(p)}>
+          <button key={p.id} type="button" className="coulisses-tuile" onClick={() => setOuverte(i)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={largeurCouverture(p.url, 940)} srcSet={srcSet(p.url)} sizes={i === 0 ? "(max-width: 900px) 60vw, 380px" : "(max-width: 900px) 30vw, 190px"} alt="" loading="lazy" decoding="async" />
+            <img src={largeurCouverture(p.url, 940)} srcSet={srcSet(p.url)} sizes={i === 0 ? "(max-width: 900px) 60vw, 380px" : "(max-width: 900px) 30vw, 190px"} alt={alt(p)} loading="lazy" decoding="async" />
             {i === visibles.length - 1 && reste > 0 && (
               <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(10,10,14,0.5)", color: "#fff", fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em" }}>
                 {t("coulisses.plus", { n: reste })}
@@ -90,9 +90,9 @@ export function EnCoulisses({ photos, nom }: { photos: PhotoPublique[]; nom: str
       {/* Téléphone : toutes les photos, en bande à faire glisser. */}
       <div className="coulisses-grille coulisses-mobile" data-n={photos.length}>
         {photos.map((p, i) => (
-          <button key={p.id} type="button" className="coulisses-tuile" onClick={() => setOuverte(i)} aria-label={alt(p)}>
+          <button key={p.id} type="button" className="coulisses-tuile" onClick={() => setOuverte(i)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={largeurCouverture(p.url, 640)} srcSet={srcSet(p.url)} sizes="82vw" alt="" loading="lazy" decoding="async" />
+            <img src={largeurCouverture(p.url, 640)} srcSet={srcSet(p.url)} sizes="82vw" alt={alt(p)} loading="lazy" decoding="async" />
           </button>
         ))}
       </div>

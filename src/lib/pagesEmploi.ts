@@ -3,10 +3,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { lu } from "@/lib/lu";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { offresSynchro } from "@/lib/ouverture";
+import { slugifier } from "@/lib/slugifier";
+import { POSTES, PAR_SLUG, motifSql, type Poste } from "@/lib/postes";
 
 /**
  * Pages d'atterrissage SEO : /emploi, /emploi/{secteur}, /emploi/{canton},
- * /emploi/{secteur}/{canton}.
+ * /emploi/{secteur}/{canton}, /emploi/{ville}, /emploi/metier/{metier} et
+ * /emploi/metier/{metier}/{canton}.
  *
  * Elles répondent aux recherches du type « entreprises horlogerie Genève ».
  * Tout est calculé à partir d'une seule lecture en cache des fiches en ligne
@@ -51,10 +54,7 @@ export const CANTONS: Record<string, { nom: string; dans: string; slug: string }
   JU: { nom: "Jura", dans: "dans le canton du Jura", slug: "jura" },
 };
 
-export function slugifier(t: string): string {
-  return t.replace(/&/g, " et ").normalize("NFD").replace(/[̀-ͯ]/g, "")
-    .toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
+export { slugifier };
 
 export type FicheEmploi = {
   id: string; slug: string; name: string; sector: string; subsector: string | null;
@@ -80,10 +80,54 @@ const lireFiches = unstable_cache(
 export type Page =
   | { type: "secteur"; secteur: string; slug: string; fiches: FicheEmploi[] }
   | { type: "canton"; canton: string; slug: string; locales: FicheEmploi[]; nationales: FicheEmploi[] }
-  | { type: "croise"; secteur: string; canton: string; slug: string; locales: FicheEmploi[]; nationales: FicheEmploi[] };
+  | { type: "croise"; secteur: string; canton: string; slug: string; locales: FicheEmploi[]; nationales: FicheEmploi[] }
+  | { type: "ville"; ville: string; canton: string; slug: string; o: number; employeurs: number; locales: FicheEmploi[] }
+  | { type: "metier"; metier: string; canton: string | null; slug: string; o: number; employeurs: number }
+  | { type: "poste"; poste: Poste; canton: string | null; slug: string; o: number; employeurs: number };
+
+/** Noms sous lesquels une ville figure dans les offres. */
+export const variantesVille = (ville: string) => (ville === "Winterthour" ? ["Winterthour", "Winterthur"] : ville === "Rapperswil-Jona" ? ["Rapperswil-Jona", "Rapperswil", "Jona"] : [ville]);
+
+/** Ces domaines ont déjà leur page de secteur : deux pages pour « emploi finance » se feraient concurrence. */
+const DEJA_SECTEUR = new Set(["finance", "droit", "logistique", "construction", "hotellerie"]);
+
+/**
+ * Les pages de ville et de métier : « emploi Lausanne », « job informatique ».
+ * Une ville qui porte le nom de son canton (Genève, Zurich) garde la page du
+ * canton : deux pages pour la même recherche se feraient concurrence.
+ */
+export function pagesVillesMetiers(c: Comptes, prises: Set<string>, fiches: FicheEmploi[]): Page[] {
+  const pages: Page[] = [];
+  // Un ou deux employeurs : la page ne ferait que répéter leur fiche.
+  const assez = (x: { employeurs: number }) => x.employeurs >= MIN;
+  for (const v of [...c.villes].sort((a, b) => b.n - a.n)) {
+    const slug = slugifier(v.ville);
+    if (!assez(v) || !CANTONS[v.canton] || !slug || slug === "offre" || slug === "metier" || prises.has(slug)) continue;
+    prises.add(slug);
+    pages.push({ type: "ville", ville: v.ville, canton: v.canton, slug, o: v.n, employeurs: v.employeurs, locales: fiches.filter(f => f.canton === v.canton && variantesVille(v.ville).includes(f.city)) });
+  }
+  for (const m of c.metiers) {
+    if (!assez(m) || !/^[a-z]+$/.test(m.metier) || DEJA_SECTEUR.has(m.metier) || (m.canton && !CANTONS[m.canton])) continue;
+    pages.push({ type: "metier", metier: m.metier, canton: m.canton, slug: `metier/${m.metier}${m.canton ? `/${CANTONS[m.canton].slug}` : ""}`, o: m.n, employeurs: m.employeurs });
+  }
+  // Les métiers précis (« infirmier », « comptable ») : ce que les gens tapent.
+  for (const x of c.postes ?? []) {
+    const poste = PAR_SLUG.get(x.poste);
+    if (!poste || !assez(x) || prises.has(poste.slug) || (x.canton && !CANTONS[x.canton])) continue;
+    pages.push({ type: "poste", poste, canton: x.canton, slug: `${poste.slug}${x.canton ? `/${CANTONS[x.canton].slug}` : ""}`, o: x.n, employeurs: x.employeurs });
+  }
+  return pages;
+}
+
+/** En dessous, une ville n'est plus proposée ni annoncée à Google, mais sa page répond encore. */
+const VILLE_ANNONCEE = 20;
+
+/** Une page dont les chiffres viennent du comptage par ville, métier ou poste. */
+type Comptee = Extract<Page, { type: "ville" | "metier" | "poste" }>;
+export const estComptee = (p: Page): p is Comptee => p.type === "ville" || p.type === "metier" || p.type === "poste";
 
 export async function catalogueEmploi() {
-  const [fiches, zones] = await Promise.all([lireFiches(), lireZones().catch(() => null)]);
+  const [fiches, zones, comptes] = await Promise.all([lireFiches(), lireZones().catch(() => null), lireComptes().catch(() => null)]);
   const offres = (canton: string, secteur?: string) => (zones ?? []).reduce((n, z) => n + (z.canton === canton && (!secteur || z.secteur === secteur) ? z.n : 0), 0);
   const secteurs = new Map<string, FicheEmploi[]>();
   for (const f of fiches) secteurs.set(f.sector, [...(secteurs.get(f.sector) ?? []), f]);
@@ -107,12 +151,15 @@ export async function catalogueEmploi() {
       }
     }
   }
-  return { pages, total: fiches.length, complet: zones !== null };
+  const comptees = comptes ? pagesVillesMetiers(comptes, new Set(pages.map(p => p.slug)), fiches) : [];
+  const discrete = (p: Page) => p.type === "ville" && p.o < VILLE_ANNONCEE;
+  pages.push(...comptees.filter(p => !discrete(p)));
+  return { pages, discretes: comptees.filter(discrete), total: fiches.length, complet: zones !== null && comptes !== null };
 }
 
 export async function pageEmploi(slug: string): Promise<{ page: Page; pages: Page[] } | null> {
-  const { pages, complet } = await catalogueEmploi();
-  const page = pages.find(p => p.slug === slug);
+  const { pages, discretes, complet } = await catalogueEmploi();
+  const page = pages.find(p => p.slug === slug) ?? discretes.find(p => p.slug === slug);
   // Chiffres illisibles : cette page existe peut-être. Lever garde la dernière
   // version en ligne, là où un « introuvable » la ferait sortir de Google.
   if (!page && !complet) throw new Error("offres par zone illisibles");
@@ -120,6 +167,7 @@ export async function pageEmploi(slug: string): Promise<{ page: Page; pages: Pag
 }
 
 export function nombre(p: Page): number {
+  if (estComptee(p)) return p.employeurs;
   return p.type === "secteur" ? p.fiches.length : p.locales.length + p.nationales.length;
 }
 
@@ -134,6 +182,24 @@ const lireZones = unstable_cache(
   { revalidate: 3600, tags: ["companies", "secteurs-en-ligne"] }
 );
 
+export type Comptes = {
+  villes: { ville: string; canton: string; n: number; employeurs: number }[];
+  metiers: { metier: string; canton: string | null; n: number; employeurs: number }[];
+  postes?: { poste: string; canton: string | null; n: number; employeurs: number }[];
+};
+const lireComptes = unstable_cache(
+  async (): Promise<Comptes> => {
+    const { data, error } = await (createAdminClient().rpc("compter_offres_villes_metiers" as never, { avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: Comptes | null; error: unknown }>);
+    if (error || !data) throw new Error("offres par ville et métier illisibles");
+    const motifs = POSTES.map(p => ({ poste: p.slug, re: motifSql(p.re), sauf: p.sauf ? motifSql(p.sauf) : null, contrat: p.contrat ?? null }));
+    const { data: postes, error: e2 } = await (createAdminClient().rpc("compter_offres_postes" as never, { motifs, avec_synchro: offresSynchro } as never) as unknown as PromiseLike<{ data: Comptes["postes"] | null; error: unknown }>);
+    if (e2 || !postes) throw new Error("offres par poste illisibles");
+    return { ...data, postes };
+  },
+  ["offres-villes-metiers-postes-2"],
+  { revalidate: 3600, tags: ["companies", "secteurs-en-ligne"] }
+);
+
 /**
  * Combien d'offres ouvertes sur chaque page (le poste se trouve dans le
  * canton), et chez combien d'employeurs : mêmes règles que le filtre d'Explorer
@@ -143,20 +209,25 @@ const lireZones = unstable_cache(
 export async function compteurOffres(): Promise<{ total: number; de: (p: Page) => number; employeurs: (p: Page) => number }> {
   const zones = await lireZones().catch(() => [] as Zone[]);
   const somme = (quoi: "n" | "employeurs", garde: (z: Zone) => boolean) => zones.reduce((s, z) => s + (garde(z) ? z[quoi] : 0), 0);
-  const dans = (p: Page) => (z: Zone) => (p.type === "canton" || z.secteur === p.secteur) && (p.type === "secteur" || z.canton === p.canton);
+  type ParZone = Extract<Page, { type: "secteur" | "canton" | "croise" }>;
+  const dans = (p: ParZone) => (z: Zone) => (p.type === "canton" || z.secteur === p.secteur) && (p.type === "secteur" || z.canton === p.canton);
   return {
     total: somme("n", () => true),
-    de: p => somme("n", dans(p)),
+    de: p => (estComptee(p) ? p.o : somme("n", dans(p))),
     // Une entreprise n'a qu'un secteur : la somme par secteur ne compte pas
     // double. Pour un secteur entier, on compte ses fiches.
-    employeurs: p => (p.type === "secteur" ? p.fiches.length : somme("employeurs", dans(p))),
+    employeurs: p => (estComptee(p) ? p.employeurs : p.type === "secteur" ? p.fiches.length : somme("employeurs", dans(p))),
   };
 }
 
 /** Explorer, sur les offres de cette page. */
 export function lienOffres(p: Page): string {
   const q = new URLSearchParams({ vue: "offres" });
-  if (p.type !== "canton") q.set("sector", p.secteur);
-  if (p.type !== "secteur") q.set("canton", p.canton);
+  if (p.type === "ville") q.set("q", p.ville);
+  if (p.type === "metier") q.set("metier", p.metier);
+  if (p.type === "poste" && p.poste.contrat) q.set("contrat", p.poste.contrat);
+  else if (p.type === "poste") q.set("q", p.poste.q ?? p.poste.fr.split(" / ")[0]);
+  if (p.type === "secteur" || p.type === "croise") q.set("sector", p.secteur);
+  if (p.type !== "secteur" && p.canton) q.set("canton", p.canton);
   return `/explore?${q}`;
 }

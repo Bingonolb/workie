@@ -50,6 +50,8 @@ export async function PiedAccueil() {
         ...(langue === "de" ? ["ZH", "BE", "BS", "LU", "AG"] : ["GE", "VD", "FR", "NE", "VS"])
           .flatMap(code => cantons.filter(p => p.canton === code))
           .map(p => ({ href: cheminLangue(`/emploi/${p.slug}`, langue), label: t("pied.emploiCanton", { canton: nom(p.canton) }) })),
+        { href: cheminLangue("/emploi/apprentissage", langue), label: t("pied.apprentissages") },
+        { href: cheminLangue("/emploi/stage", langue), label: t("pied.stages") },
         { href: cheminLangue("/emploi", langue), label: t("pied.tousCantons") },
       ],
     },

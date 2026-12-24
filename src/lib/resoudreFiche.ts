@@ -2,6 +2,8 @@ import { unstable_cache } from "next/cache";
 import { notFound, permanentRedirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lu } from "@/lib/lu";
+import { cheminLangue } from "@/i18n/chemin";
+import { langueDeLaPage } from "@/i18n/page";
 import { RE_UUID } from "@/lib/urlFiche";
 
 type Resolution = { id: string } | { vers: string } | null;
@@ -41,6 +43,6 @@ const resoudre = unstable_cache(
 export async function idDeFiche(segment: string): Promise<string> {
   const r = await resoudre(decodeURIComponent(segment).toLowerCase());
   if (!r) notFound();
-  if ("vers" in r) permanentRedirect(`/entreprise/${r.vers}`);
+  if ("vers" in r) permanentRedirect(cheminLangue(`/entreprise/${r.vers}`, await langueDeLaPage()));
   return r.id;
 }

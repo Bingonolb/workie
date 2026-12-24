@@ -103,7 +103,9 @@
     "hebergement": "Plateforme suisse, données hébergées en Europe",
     "annonceurs": "Annonceurs",
     "cguCourt": "CGU",
-    "contact": "Contact"
+    "contact": "Contact",
+    "apprentissages": "Apprentissage",
+    "stages": "Stage"
   },
   "filtres": {
     "tous": "Tous",
@@ -245,7 +247,19 @@
     "metaDescription": "{nom}, {secteur} à {ville}. Offres d'emploi, langues de travail et entreprises voisines.",
     "tousMetiers": "Tous les métiers",
     "tousCantons": "Tous les cantons",
-    "surTotal": "sur {n}"
+    "surTotal": "sur {n}",
+    "metaTitreOffres": {
+      "one": "{nom} emploi : {n} offre d'emploi en Suisse",
+      "other": "{nom} emploi : {n} offres et jobs en Suisse"
+    },
+    "metaDescOffres": {
+      "one": "{n} offre d'emploi ouverte chez {nom}. Découvrez l'entreprise, puis postulez directement.",
+      "other": "{n} offres d'emploi ouvertes chez {nom}. Découvrez l'entreprise, puis postulez directement."
+    },
+    "metaDescOffresExemples": {
+      "one": "{n} offre d'emploi ouverte chez {nom} : {exemples}. Découvrez l'entreprise, puis postulez directement.",
+      "other": "{n} offres d'emploi ouvertes chez {nom}, dont {exemples}. Découvrez l'entreprise, puis postulez directement."
+    }
   },
   "swipe": {
     "voirResume": "Voir le résumé",
@@ -615,7 +629,17 @@
     "indexDescription": "Trouvez un emploi en Suisse : les employeurs référencés sur Workie, classés par secteur et par canton, avec un accès direct à leurs offres de job officielles.",
     "indexH1": "Emploi en Suisse",
     "indexIntro": "{n} employeurs référencés sur Workie, classés par secteur et par canton.",
-    "offresRecentes": "Dernières offres"
+    "offresRecentes": "Dernières offres",
+    "introOffresMetier": "{metier} {ou} : {o} offres d'emploi, chez {n} employeurs que vous découvrez avant de postuler. Chaque offre mène à l'annonce officielle.",
+    "enSuisse": "en Suisse",
+    "parVille": "Par ville",
+    "parMetier": "Par domaine",
+    "villesProches": "Dans le même canton",
+    "autresMetiers": "Autres métiers",
+    "parPoste": "Par métier",
+    "voirCesOffres": "Voir ces offres",
+    "metaNu": "{secteur} : {o} offres en Suisse",
+    "metaNuLieu": "{secteur} {lieu} : {o} offres"
   },
   "pro": {
     "metaTitre": "Pour les entreprises : gérez votre fiche employeur",
@@ -1649,11 +1673,14 @@
     "toutes": "Toutes les offres de {nom}",
     "postuler": "Postuler sur le site de {nom}",
     "decouvrir": "Découvrir {nom} sur Workie",
-    "decouvrirTexte": "Ambiance, salaires et avis des employés : faites-vous une idée de l'employeur avant de postuler.",
+    "decouvrirTexte": "Son activité, ses lieux, ses langues de travail et toutes ses offres.",
     "suisse": "Suisse",
     "source": "Offre publiée par {nom} sur son site officiel.",
     "lireComplete": "Lire l'offre complète sur le site de {nom}",
-    "lireCompleteCourt": "Lire l'offre complète"
+    "lireCompleteCourt": "Lire l'offre complète",
+    "metaTitreLieu": "{titre} chez {nom}, {lieu}",
+    "autres": "Autres offres chez {nom}",
+    "ailleurs": "Offres au même endroit"
   },
   "metiers": {
     "logistique": "Logistique",

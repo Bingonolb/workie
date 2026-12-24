@@ -69,7 +69,6 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   authors: [{ name: "Workie", url: "https://www.workie.ch" }],
   creator: "Workie",
   publisher: "Workie",
-  alternates: { canonical: "https://www.workie.ch" },
   openGraph: {
     siteName: "Workie",
     locale: langue === "de" ? "de_CH" : "fr_CH",

@@ -16,6 +16,7 @@ import { BoutonPartagerOffre } from "@/components/offres/BoutonPartagerOffre";
 import Link from "next/link";
 import { urlFiche } from "@/lib/urlFiche";
 import { urlOffre } from "@/lib/urlOffre";
+import { cheminLangue } from "@/i18n/chemin";
 
 type Job = {
   id: string;
@@ -140,7 +141,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
 
   // Un vrai lien vers la page de l'offre : les moteurs le suivent, un clic
   // molette l'ouvre dans un onglet ; un clic simple garde l'aperçu sur place.
-  const lienOffre = urlOffre(job, companyName);
+  const lienOffre = cheminLangue(urlOffre(job, companyName), langue);
   // Sur téléphone, l'aperçu prend tout l'écran : sous une offre courte reste
   // un grand blanc vide. Le toucher ferme l'aperçu, comme la croix. Seul ce
   // blanc compte (sous le bouton), jamais le texte ni ses marges.

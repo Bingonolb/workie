@@ -13,6 +13,13 @@ import { urlFiche } from "@/lib/urlFiche";
 import { urlOffre, idDOffre } from "@/lib/urlOffre";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { adresse } from "@/i18n/meta";
+import { cheminLangue } from "@/i18n/chemin";
+import { nomCanton } from "@/i18n/cantons";
+import { nomVille } from "@/i18n/lieux";
+import { langueCanonique } from "@/lib/langueCanonique";
+import { catalogueEmploi, variantesVille, CANTONS } from "@/lib/pagesEmploi";
+import { postesDuTitre } from "@/lib/postes";
+import { offresSynchro } from "@/lib/ouverture";
 import { SITE_URL } from "@/lib/siteUrl";
 import { BoutonPartagerOffre } from "@/components/offres/BoutonPartagerOffre";
 import { libelleContrat, libelleValeurOffre } from "@/i18n/contrat";
@@ -47,6 +54,27 @@ async function offreDe(cle: string) {
   return id ? lireOffre(id) : null;
 }
 
+/**
+ * Les offres suivantes du même employeur, dans la même langue. « Suivantes »
+ * par identifiant, en revenant au début : chaque offre est ainsi liée depuis
+ * d'autres, et un moteur de recherche les atteint toutes, pas seulement les
+ * quatre que montre la fiche.
+ */
+async function autresOffres(o: { id: string; langue?: string | null; entreprise: { id: string } }) {
+  const lire = async (apres: boolean, n: number) => {
+    let q = createAdminClient().from("job_offers").select("id, title, location")
+      .eq("company_id", o.entreprise.id).eq("is_active", true).or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+      // Une offre sans texte n'a pas de page : ne jamais y mener.
+      .like("description", "_".repeat(40) + "%");
+    if (o.langue) q = q.eq("langue" as "langues", o.langue as never);
+    if (!offresSynchro) q = q.is("source", null);
+    const { data } = await (apres ? q.gt("id", o.id) : q.lt("id", o.id)).order("id").limit(n);
+    return (data ?? []) as { id: string; title: string; location: string | null }[];
+  };
+  const suite = await lire(true, 6);
+  return suite.length < 6 ? [...suite, ...await lire(false, 6 - suite.length)] : suite;
+}
+
 function taux(min: number | null, max: number | null): string | null {
   const a = Number(min) || null, b = Number(max) || null;
   if (!a && !b) return null;
@@ -75,7 +103,7 @@ function typeEmploi(contrat: string | null, max: number | null): string[] {
   if (contrat === "Stage" || contrat === "Apprentissage") t.push("INTERN");
   else if (contrat === "CDD" || contrat === "Temporaire") t.push("TEMPORARY");
   const m = Number(max) || 0;
-  if (m && m < 100) t.push("PART_TIME"); else if (m === 100 || contrat === "CDI") t.push("FULL_TIME");
+  if (m && m < 100) t.push("PART_TIME"); else if (m === 100) t.push("FULL_TIME");
   return t;
 }
 
@@ -83,10 +111,14 @@ export async function generateMetadata({ params }: { params: Promise<{ cle: stri
   const [o, t, langue] = await Promise.all([offreDe((await params).cle), tServeur(), langueDeLaPage()]);
   if (!o) return { title: t("emploi.introuvable"), robots: { index: false } };
   const nom = o.entreprise.name;
-  const lieu = o.location || o.entreprise.city || t("pageOffre.suisse");
-  const titre = t("pageOffre.metaTitre", { titre: o.title, nom });
+  const lieu = nomVille(o.location || o.entreprise.city || "", langue) || t("pageOffre.suisse");
+  // Le lieu dans le titre, sauf s'il y est déjà : « vendeur Lausanne » est ce qu'on tape.
+  const titre = o.location && !o.title.toLowerCase().includes(o.location.toLowerCase())
+    ? t("pageOffre.metaTitreLieu", { titre: o.title, nom, lieu: nomVille(o.location, langue) })
+    : t("pageOffre.metaTitre", { titre: o.title, nom });
   const description = t("pageOffre.metaDescription", { titre: o.title, nom, lieu });
-  const url = adresse(urlOffre(o, nom), langue);
+  // Une offre n'est jamais traduite : une seule adresse compte pour les moteurs.
+  const url = adresse(urlOffre(o, nom), langueCanonique(o.langue));
   // Carte d'aperçu pour le partage : intitulé, employeur, lieu, contrat.
   const image = { url: `${SITE_URL}/api/og/offre/${o.id}?l=${langue}&v=${VERSION_CARTE}`, width: 1200, height: 630, alt: titre, type: "image/jpeg" };
   return {
@@ -107,7 +139,7 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
   const chemin = urlOffre(o, nom);
   // Un titre modifié depuis : l'ancienne adresse mène à la nouvelle.
   if (!chemin.endsWith(`/${cle}`)) permanentRedirect(langue === "fr" ? chemin : `/${langue}${chemin}`);
-  const fiche = urlFiche(o.entreprise);
+  const fiche = cheminLangue(urlFiche(o.entreprise), langue);
   const lieu = o.location || o.entreprise.city;
   const canton = cantonPoste(o.location, o.entreprise.canton);
   const pastilles = [taux(o.taux_min, o.taux_max), libelleContrat(t, o.contract_type), libelleValeurOffre(t, o.work_mode), libelleValeurOffre(t, o.experience_level)].filter(Boolean) as string[];
@@ -116,6 +148,16 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
   const surWorkie = await entrepriseRecoit(o.entreprise.id);
   const texteComplet = [o.description, o.missions && `${t("fiche.missions")}\n${o.missions}`, o.requirements && `${t("fiche.profil")}\n${o.requirements}`, o.avantages && `${t("fiche.offrons")}\n${o.avantages}`].filter(Boolean).join("\n\n");
 
+  const [autres, { pages }] = await Promise.all([autresOffres(o).catch(() => []), catalogueEmploi().catch(() => ({ pages: [] }))]);
+  // Où continuer : le même métier (dans le canton s'il y a assez d'offres), la ville, le canton.
+  const memes = postesDuTitre(o.title).slice(0, 2).flatMap(x => {
+    const p = pages.find(y => y.slug === `${x.slug}/${canton ? CANTONS[canton]?.slug : ""}`) ?? pages.find(y => y.slug === x.slug);
+    return p?.type === "poste" ? [{ slug: p.slug, nom: `${x[langue === "de" ? "de" : "fr"]}${p.canton ? `, ${nomCanton(p.canton, langue, CANTONS[p.canton].nom)}` : ""}` }] : [];
+  });
+  const ailleurs = [...memes, ...pages.flatMap(p =>
+    p.type === "ville" && o.location && p.canton === canton && variantesVille(p.ville).includes(o.location) ? [{ slug: p.slug, nom: nomVille(p.ville, langue) }]
+    : p.type === "canton" && p.canton === canton ? [{ slug: p.slug, nom: nomCanton(p.canton, langue, CANTONS[p.canton].nom) }] : [])];
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
@@ -123,15 +165,16 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
     description: texteHtml(texteComplet),
     datePosted: o.created_at ?? undefined,
     ...(typeEmploi(o.contract_type, o.taux_max).length ? { employmentType: typeEmploi(o.contract_type, o.taux_max) } : {}),
-    hiringOrganization: { "@type": "Organization", name: nom, url: adresse(fiche, langue) },
+    hiringOrganization: { "@type": "Organization", name: nom, url: adresse(urlFiche(o.entreprise), langue) },
     jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", ...(lieu ? { addressLocality: lieu } : {}), ...(canton ? { addressRegion: canton } : {}), addressCountry: "CH" } },
     directApply: surWorkie,
-    url: adresse(chemin, langue),
+    url: adresse(chemin, langueCanonique(o.langue)),
   };
 
   return (
     <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 16px 120px" }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      {/* Lieu du poste inconnu : pas d'annonce à Google plutôt que la ville du siège. */}
+      {o.location && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />}
       <Link href={fiche} style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 12, fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", textDecoration: "none", marginBottom: 6 }}>
         {nom}<ChevronRight size={13} aria-hidden="true" />
       </Link>
@@ -185,6 +228,31 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
         <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 700, fontSize: 15 }}>{t("pageOffre.decouvrir", { nom })}<ChevronRight size={18} aria-hidden="true" /></span>
         <span style={{ display: "block", marginTop: 4, fontSize: 13.5, color: "var(--text-muted)" }}>{t("pageOffre.decouvrirTexte")}</span>
       </Link>
+
+      {autres.length > 0 && (
+        <section style={{ marginTop: 28 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 6px" }}>{t("pageOffre.autres", { nom })}</h2>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            {autres.map(a => (
+              <li key={a.id} style={{ borderBottom: "1px solid var(--border)" }}>
+                <Link href={cheminLangue(urlOffre(a, nom), langue)} prefetch={false} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 56, padding: "8px 0", textDecoration: "none", color: "var(--text)" }}>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{a.title}</span>
+                    {a.location && <span style={{ display: "block", fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>{nomVille(a.location, langue)}</span>}
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" style={{ flexShrink: 0, color: "var(--text-muted)" }} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {ailleurs.length > 0 && (
+        <nav aria-label={t("pageOffre.ailleurs")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}>
+          {ailleurs.map(a => <Link key={a.slug} href={cheminLangue(`/emploi/${a.slug}`, langue)} className="lien-emploi">{t("pied.emploiCanton", { canton: a.nom })}</Link>)}
+        </nav>
+      )}
     </main>
   );
 }

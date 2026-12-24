@@ -7,6 +7,7 @@ import { CoverImage } from "@/components/CoverImage";
 import { useFicheProche } from "@/lib/useFicheProche";
 import { urlFiche } from "@/lib/urlFiche";
 import { useLangue, useT } from "@/i18n/FournisseurLangue";
+import { cheminLangue } from "@/i18n/chemin";
 import { nomVille } from "@/i18n/lieux";
 
 /**
@@ -17,13 +18,15 @@ import { nomVille } from "@/i18n/lieux";
  * l'entoure reste un composant serveur, rendu une fois pour tout le monde.
  */
 export function LigneSuggestion({ c }: { c: { id: string; name: string; city: string; cover_url: string | null; cover_color: string | null; is_verified: boolean | null; subsector: string | null } }) {
-  const ref = useFicheProche(urlFiche(c), c.cover_url);
   const langue = useLangue();
+  // Dans la langue de la page : sans préfixe, un moteur quittait l'allemand à chaque lien.
+  const href = cheminLangue(urlFiche(c), langue);
+  const ref = useFicheProche(href, c.cover_url);
   const t = useT();
   return (
     <Link
       ref={ref}
-      href={urlFiche(c)}
+      href={href}
       onClick={() => noterFicheOuverte(c)}
       className="suggestion-ligne"
       style={{

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import type { Traduire } from "@/i18n/traduire";
+import type { Traduire, CleMessage } from "@/i18n/traduire";
 import type { Langue } from "@/i18n/config";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { LigneSuggestion } from "@/components/company/LigneSuggestion";
-import { catalogueEmploi, pageEmploi, compteurOffres, lienOffres, CANTONS, nombre, slugifier, type Page, type FicheEmploi } from "@/lib/pagesEmploi";
+import { catalogueEmploi, pageEmploi, compteurOffres, lienOffres, CANTONS, nombre, variantesVille, type Page, type FicheEmploi } from "@/lib/pagesEmploi";
+import { motifSql, PAR_SLUG } from "@/lib/postes";
 import { urlFiche } from "@/lib/urlFiche";
 import { urlOffre } from "@/lib/urlOffre";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,14 +17,22 @@ type OffreRecente = { id: string; title: string; location: string | null; compan
  * propre page : c'est ce qui fait de « emploi horlogerie Genève » une page
  * d'offres, et pas seulement une liste d'entreprises.
  */
-async function offresRecentes(p: Page): Promise<OffreRecente[]> {
+async function offresRecentes(p: Page, langue: Langue): Promise<OffreRecente[]> {
   let q = createAdminClient().from("offres_explorer" as "job_offers")
     .select("id, title, location, companies!inner(name, city, sector)")
-    .in("companies.sector", p.type === "canton" ? await getSecteursEnLigne() : [p.secteur]);
+    .in("companies.sector", p.type === "secteur" || p.type === "croise" ? [p.secteur] : await getSecteursEnLigne());
   if (!offresSynchro) q = q.is("source", null);
-  if (p.type !== "secteur") q = q.eq("canton", p.canton);
+  if (p.type !== "secteur" && p.canton) q = q.eq("canton", p.canton);
+  if (p.type === "ville") q = q.in("location", variantesVille(p.ville));
+  if (p.type === "poste" && p.poste.contrat) q = q.eq("contract_type", p.poste.contrat);
+  else if (p.type === "poste") {
+    q = q.filter("titre_norm", "match", motifSql(p.poste.re));
+    if (p.poste.sauf) q = q.not("titre_norm", "match", motifSql(p.poste.sauf));
+  }
+  if (p.type === "metier") q = q.eq("metier" as "langues", p.metier as never);
   // Une offre par employeur d'abord : douze annonces du même n'aident personne.
-  const { data } = await q.order("rang_entreprise" as "created_at").order("created_at", { ascending: false }).limit(12);
+  // Et les offres dans la langue de la page en premier, comme dans Explorer.
+  const { data } = await q.order((langue === "de" ? "rang_langue_de" : "rang_langue_fr") as "created_at").order("rang_entreprise" as "created_at").order("created_at", { ascending: false }).limit(p.type === "poste" || p.type === "metier" ? 36 : 24);
   return (data ?? []) as unknown as OffreRecente[];
 }
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
@@ -33,6 +42,7 @@ import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { alternates, adresse } from "@/i18n/meta";
 import { nomSecteur } from "@/i18n/secteurs";
 import { nomCanton, dansCanton } from "@/i18n/cantons";
+import { nomVille, aVille } from "@/i18n/lieux";
 import { localiserEntreprises } from "@/lib/traductionsEntreprises";
 
 export const revalidate = 300;
@@ -42,42 +52,46 @@ export async function generateStaticParams() {
     const { pages } = await catalogueEmploi();
     // Les pages « secteur + canton », plus de deux cents, se fabriquent à la
     // première visite : les préparer toutes chargeait la base à chaque mise en ligne.
-    return pages.filter(p => p.type !== "croise").map(p => ({ chemin: p.slug.split("/") }));
+    return pages.filter(p => p.type === "secteur" || p.type === "canton").map(p => ({ chemin: p.slug.split("/") }));
   } catch {
     return [];
   }
 }
 
 /** Le secteur et le lieu d'une page, dans la langue de la page. */
-function mots(p: Page, langue: Langue) {
-  const secteur = p.type === "canton" ? "" : nomSecteur(p.secteur, langue);
-  const dans = p.type === "secteur" ? "" : dansCanton(p.canton, langue, CANTONS[p.canton].dans, CANTONS[p.canton].nom);
-  return { secteur, dans };
+function mots(p: Page, t: Traduire, langue: Langue) {
+  const secteur = p.type === "metier" ? t(`metiers.${p.metier}` as CleMessage) : p.type === "poste" ? p.poste[langue === "de" ? "de" : "fr"] : p.type === "canton" || p.type === "ville" ? "" : nomSecteur(p.secteur, langue);
+  const canton = p.type === "secteur" ? null : p.canton;
+  const dans = p.type === "ville" ? aVille(p.ville, langue) : canton ? dansCanton(canton, langue, CANTONS[canton].dans, CANTONS[canton].nom) : "";
+  const lieu = p.type === "ville" ? nomVille(p.ville, langue) : canton ? nomCanton(canton, langue, CANTONS[canton].nom) : "";
+  return { secteur, dans, lieu };
+}
+
+/** Une ville se dit comme un canton, un métier comme un secteur (avec ou sans lieu). */
+function forme(p: Page): "Secteur" | "Canton" | "Croise" {
+  if (p.type === "metier" || p.type === "poste") return p.canton ? "Croise" : "Secteur";
+  return p.type === "secteur" ? "Secteur" : p.type === "croise" ? "Croise" : "Canton";
 }
 
 /** En dessous, un chiffre dans le titre desservirait la page plus qu'il ne l'aide. */
 const ASSEZ = 5;
 
 function titre(p: Page, t: Traduire, langue: Langue, o: number): string {
-  const v = mots(p, langue);
-  if (o >= ASSEZ) {
-    const lieu = p.type === "secteur" ? "" : nomCanton(p.canton, langue, CANTONS[p.canton].nom);
-    return t(p.type === "secteur" ? "emploi.metaOffresSecteur" : p.type === "canton" ? "emploi.metaOffresCanton" : "emploi.metaOffresCroise", { ...v, lieu, o });
-  }
-  return t("emploi.metaTitre", { titre: t(p.type === "secteur" ? "emploi.titreSecteur" : p.type === "canton" ? "emploi.titreCanton" : "emploi.titreCroise", v), n: nombre(p) });
+  const v = mots(p, t, langue);
+  if (p.type === "poste" && p.poste.nu) return t(p.canton ? "emploi.metaNuLieu" : "emploi.metaNu", { ...v, o });
+  if (o >= ASSEZ) return t(`emploi.metaOffres${forme(p)}`, { ...v, o });
+  return t("emploi.metaTitre", { titre: t(`emploi.titre${forme(p)}`, v), n: nombre(p) });
 }
 
 function h1(p: Page, t: Traduire, langue: Langue, o: number): string {
-  const v = mots(p, langue);
-  if (o >= ASSEZ) return t(p.type === "secteur" ? "emploi.h1OffresSecteur" : p.type === "canton" ? "emploi.h1OffresCanton" : "emploi.h1OffresCroise", v);
-  return t(p.type === "secteur" ? "emploi.h1Secteur" : p.type === "canton" ? "emploi.h1Canton" : "emploi.h1Croise", v);
+  if (p.type === "poste" && p.poste.nu) return `${p.poste[langue === "de" ? "de" : "fr"]} ${mots(p, t, langue).dans || t("emploi.enSuisse")}`;
+  return t(o >= ASSEZ ? `emploi.h1Offres${forme(p)}` : `emploi.h1${forme(p)}`, mots(p, t, langue));
 }
 
 function intro(p: Page, t: Traduire, langue: Langue, o: number, n: number): string {
-  const v = mots(p, langue);
-  if (o >= ASSEZ) {
-    return t(p.type === "secteur" ? "emploi.introOffresSecteur" : p.type === "canton" ? "emploi.introOffresCanton" : "emploi.introOffresCroise", { ...v, o, n });
-  }
+  const v = mots(p, t, langue);
+  if (p.type === "metier" || p.type === "poste") return t("emploi.introOffresMetier", { metier: v.secteur, ou: v.dans || t("emploi.enSuisse"), o, n });
+  if (o >= ASSEZ || p.type === "ville") return t(`emploi.introOffres${forme(p)}`, { ...v, o, n });
   const fin = t("emploi.introFin");
   if (p.type === "secteur") {
     const c = new Set(p.fiches.map(f => f.canton).filter(x => x && x !== "CH")).size;
@@ -134,10 +148,15 @@ function Liens({ titre, liens }: { titre: string; liens: { href: string; label: 
 
 export default async function PageEmploi({ params }: { params: Promise<{ chemin: string[] }> }) {
   const r = await pageEmploi((await params).chemin.join("/"));
-  if (!r) notFound();
+  if (!r) {
+    // Un métier qui n'a plus assez d'offres dans ce canton : la page suisse répond.
+    const [poste, canton] = (await params).chemin;
+    if (canton && PAR_SLUG.has(poste) && Object.values(CANTONS).some(c => c.slug === canton)) redirect(cheminLangue(`/emploi/${poste}`, await langueDeLaPage()));
+    notFound();
+  }
   const { page: p, pages } = r;
   const [t, langue] = await Promise.all([tServeur(), langueDeLaPage()]);
-  const v = mots(p, langue);
+  const v = mots(p, t, langue);
   const compteur = await compteurOffres();
   const o = compteur.de(p);
   // Le chiffre à côté d'un lien : ses offres, ou ses employeurs à défaut.
@@ -147,29 +166,60 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
   // Maillage interne : depuis un secteur, ses cantons ; depuis un canton, ses
   // secteurs ; depuis une page croisée, les deux pages parentes.
   const croisees = pages.filter((x): x is Extract<Page, { type: "croise" }> => x.type === "croise");
+  const lien = (x: Page, label: string) => ({ href: cheminLangue(`/emploi/${x.slug}`, langue), label, n: chiffre(x) });
+  const tri = <T extends Page>(l: T[]) => l.sort((a, b) => chiffre(b) - chiffre(a));
+  const villes = (canton: string) => tri(pages.filter((x): x is Extract<Page, { type: "ville" }> => x.type === "ville" && x.canton === canton && x.slug !== p.slug)).map(x => lien(x, nomVille(x.ville, langue)));
+  const metiers = (canton: string | null) => tri(pages.filter((x): x is Extract<Page, { type: "metier" }> => x.type === "metier" && x.canton === canton)).map(x => lien(x, t(`metiers.${x.metier}` as CleMessage)));
+  const postes = (canton: string | null, max: number) => tri(pages.filter((x): x is Extract<Page, { type: "poste" }> => x.type === "poste" && x.canton === canton && x.slug !== p.slug)).slice(0, max).map(x => lien(x, x.poste[langue === "de" ? "de" : "fr"]));
+  const cantonPage = (canton: string) => pages.find(x => x.type === "canton" && x.canton === canton);
   let liens: { titre: string; liens: { href: string; label: string; n: number }[] }[] = [];
+  let parent: { href: string; nom: string } | null = null;
   if (p.type === "secteur") {
-    liens = [{ titre: t("emploi.parCanton"), liens: croisees.filter(x => x.secteur === p.secteur).map(x => ({ href: cheminLangue(`/emploi/${x.slug}`, langue), label: nomC(x.canton), n: chiffre(x) })) }];
+    liens = [{ titre: t("emploi.parCanton"), liens: croisees.filter(x => x.secteur === p.secteur).map(x => lien(x, nomC(x.canton))) }];
   } else if (p.type === "canton") {
-    liens = [{ titre: t("emploi.parSecteur"), liens: croisees.filter(x => x.canton === p.canton).map(x => ({ href: cheminLangue(`/emploi/${x.slug}`, langue), label: nomSecteur(x.secteur, langue), n: chiffre(x) })) }];
+    liens = [
+      { titre: t("emploi.parVille"), liens: villes(p.canton) },
+      { titre: t("emploi.parPoste"), liens: postes(p.canton, 40) },
+      { titre: t("emploi.parMetier"), liens: metiers(p.canton) },
+      { titre: t("emploi.parSecteur"), liens: croisees.filter(x => x.canton === p.canton).map(x => lien(x, nomSecteur(x.secteur, langue))) },
+    ];
+  } else if (p.type === "ville") {
+    const cant = cantonPage(p.canton);
+    if (cant) parent = { href: `/emploi/${cant.slug}`, nom: nomC(p.canton) };
+    liens = [
+      { titre: t("emploi.elargir"), liens: cant ? [lien(cant, t("emploi.toutCanton", { canton: nomC(p.canton) }))] : [] },
+      { titre: t("emploi.villesProches"), liens: villes(p.canton) },
+    ];
+  } else if (p.type === "poste" && !p.canton) {
+    liens = [
+      { titre: t("emploi.parCanton"), liens: tri(pages.filter((x): x is Extract<Page, { type: "poste" }> => x.type === "poste" && x.poste.slug === p.poste.slug && !!x.canton)).map(x => lien(x, nomC(x.canton!))) },
+      { titre: t("emploi.autresMetiers"), liens: postes(null, 24) },
+    ];
+  } else if (p.type === "metier" && !p.canton) {
+    liens = [
+      { titre: t("emploi.parCanton"), liens: tri(pages.filter((x): x is Extract<Page, { type: "metier" }> => x.type === "metier" && x.metier === p.metier && !!x.canton)).map(x => lien(x, nomC(x.canton!))) },
+      { titre: t("emploi.autresMetiers"), liens: metiers(null).filter(x => x.label !== v.secteur) },
+    ];
   } else {
-    const sect = pages.find(x => x.type === "secteur" && x.secteur === p.secteur);
-    const cant = pages.find(x => x.type === "canton" && x.canton === p.canton);
+    const large = p.type === "poste" ? pages.find(x => x.type === "poste" && x.poste.slug === p.poste.slug && !x.canton) : p.type === "metier"
+      ? pages.find(x => x.type === "metier" && x.metier === p.metier && !x.canton)
+      : pages.find(x => x.type === "secteur" && x.secteur === p.secteur);
+    const cant = cantonPage(p.canton!);
+    if (large) parent = { href: `/emploi/${large.slug}`, nom: v.secteur };
     liens = [{ titre: t("emploi.elargir"), liens: [
-      ...(sect ? [{ href: cheminLangue(`/emploi/${sect.slug}`, langue), label: t("emploi.secteurSuisse", { secteur: v.secteur }), n: chiffre(sect) }] : []),
-      ...(cant ? [{ href: cheminLangue(`/emploi/${cant.slug}`, langue), label: t("emploi.toutCanton", { canton: nomC(p.canton) }), n: chiffre(cant) }] : []),
-    ] }];
+      ...(large ? [lien(large, t("emploi.secteurSuisse", { secteur: v.secteur }))] : []),
+      ...(cant ? [lien(cant, t("emploi.toutCanton", { canton: nomC(p.canton!) }))] : []),
+    ] }, ...(p.type === "poste" ? [{ titre: t("emploi.autresMetiers"), liens: postes(p.canton, 16) }] : [])];
   }
 
   const ariane = [
     { name: "Workie", item: adresse("/", langue) },
     { name: t("emploi.emploi"), item: adresse(`/emploi`, langue) },
-    ...(p.type === "croise"
-      ? [{ name: v.secteur, item: adresse(`/emploi/${slugifier(p.secteur)}`, langue) }, { name: nomC(p.canton), item: adresse(`/emploi/${p.slug}`, langue) }]
-      : [{ name: p.type === "secteur" ? v.secteur : nomC(p.canton), item: adresse(`/emploi/${p.slug}`, langue) }]),
+    ...(parent ? [{ name: parent.nom, item: adresse(parent.href, langue) }] : []),
+    { name: v.lieu || v.secteur, item: adresse(`/emploi/${p.slug}`, langue) },
   ];
-  const brutes = p.type === "secteur" ? p.fiches : [...p.locales, ...p.nationales];
-  const recentes = await offresRecentes(p).catch(() => []);
+  const brutes = p.type === "secteur" ? p.fiches : p.type === "metier" || p.type === "poste" ? [] : p.type === "ville" ? p.locales : [...p.locales, ...p.nationales];
+  const recentes = await offresRecentes(p, langue).catch(() => []);
   // Sous-secteurs dans la langue de la page.
   const tous = await localiserEntreprises(brutes, langue);
   const parId = new Map(tous.map(f => [f.id, f]));
@@ -177,8 +227,10 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
   const jsonLd = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList",
       itemListElement: ariane.map((a, i) => ({ "@type": "ListItem", position: i + 1, name: a.name, item: a.item })) },
-    { "@context": "https://schema.org", "@type": "ItemList", name: h1(p, t, langue, o), numberOfItems: tous.length,
-      itemListElement: tous.slice(0, 50).map((f, i) => ({ "@type": "ListItem", position: i + 1, name: f.name, url: adresse(urlFiche(f), langue) })) },
+    // Sans employeur à nommer (page de métier), on énumère les offres affichées.
+    ...(tous.length === 0 ? (recentes.length ? [{ "@context": "https://schema.org", "@type": "ItemList", name: h1(p, t, langue, o), numberOfItems: recentes.length,
+      itemListElement: recentes.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.title, url: adresse(urlOffre(x, x.companies.name), langue) })) }] : []) : [{ "@context": "https://schema.org", "@type": "ItemList", name: h1(p, t, langue, o), numberOfItems: tous.length,
+      itemListElement: tous.slice(0, 50).map((f, i) => ({ "@type": "ListItem", position: i + 1, name: f.name, url: adresse(urlFiche(f), langue) })) }]),
   ];
 
   return (
@@ -187,11 +239,11 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
       <main className="page-main-md">
         <nav aria-label={t("emploi.ariane")} style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14, display: "flex", gap: 6, flexWrap: "wrap" }}>
           <Link href={cheminLangue("/emploi", langue)} style={{ color: "inherit" }}>{t("emploi.emploi")}</Link>
-          {p.type === "croise" && <><span aria-hidden="true">/</span><Link href={cheminLangue(`/emploi/${slugifier(p.secteur)}`, langue)} style={{ color: "inherit" }}>{v.secteur}</Link></>}
+          {parent && <><span aria-hidden="true">/</span><Link href={cheminLangue(parent.href, langue)} style={{ color: "inherit" }}>{parent.nom}</Link></>}
         </nav>
         <h1 style={{ fontSize: "clamp(22px, 3.2vw, 30px)", fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.15, marginBottom: 10, textWrap: "balance" }}>{h1(p, t, langue, o)}</h1>
         <p style={{ fontSize: 15, color: "var(--text-muted)", lineHeight: 1.6, maxWidth: 640, marginBottom: 20 }}>{intro(p, t, langue, o, compteur.employeurs(p))}</p>
-        {o > 0 && <Link href={lienOffres(p)} rel="nofollow" className="btn btn-encre" style={{ marginBottom: 28 }}>{t("emploi.voirOffres", { o })}</Link>}
+        {o > 0 && <Link href={lienOffres(p)} rel="nofollow" className="btn btn-encre" style={{ marginBottom: 28 }}>{p.type === "poste" ? t("emploi.voirCesOffres") : t("emploi.voirOffres", { o })}</Link>}
 
         {recentes.length > 0 && (
           <section style={{ marginBottom: 28 }}>
@@ -213,6 +265,8 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
 
         {p.type === "secteur"
           ? <Liste fiches={loc(p.fiches)} />
+          : p.type === "metier" || p.type === "poste" ? null
+          : p.type === "ville" ? <Liste titre={t("emploi.basees", { dans: v.dans })} fiches={loc(p.locales)} />
           : <>
               <Liste titre={t("emploi.basees", { dans: v.dans })} fiches={loc(p.locales)} />
               <Liste titre={t("emploi.nationales")} fiches={loc(p.nationales)} />

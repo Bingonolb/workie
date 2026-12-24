@@ -9,9 +9,10 @@ import { ExploreClient } from "./ExploreClient";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import type { Company } from "@/lib/types";
 import { urlFiche } from "@/lib/urlFiche";
-import { langueDeLaPage } from "@/i18n/page";
+import { langueDeLaPage, tServeur } from "@/i18n/page";
 
 export default async function ExplorePage() {
+  const t = await tServeur();
   // No searchParams — ISR requires no dynamic input.
   // Filters are applied client-side via ExploreClient → fetchGridPage (cached).
   const [{ companies: initialCompanies, total: initialTotal }, secteurs] = await Promise.all([
@@ -58,6 +59,8 @@ export default async function ExplorePage() {
         />
       ))}
       <main className="page-main explore-main">
+        {/* Le titre de la page, pour les lecteurs d'écran et les moteurs. */}
+        <h1 style={{ position: "absolute", width: 1, height: 1, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" }}>{t("meta.exploreTitre")}</h1>
         <ExploreClient
           initialCompanies={initialCompanies}
           initialTotal={initialTotal}

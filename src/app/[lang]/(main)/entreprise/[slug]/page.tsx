@@ -1,5 +1,6 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
-import { VERSION_CARTE } from "@/lib/versionCarte";
+import { carteFiche } from "@/lib/carteFiche";
 import type { Metadata } from "next";
 import { HautDePage } from "@/components/HautDePage";
 import Link from "next/link";
@@ -12,13 +13,18 @@ import { Suspense } from "react";
 import { idDeFiche } from "@/lib/resoudreFiche";
 import { urlFiche } from "@/lib/urlFiche";
 import { SITE_URL } from "@/lib/siteUrl";
-import { slugifier } from "@/lib/pagesEmploi";
+import { slugifier, catalogueEmploi } from "@/lib/pagesEmploi";
+
+// La fiche et ses métadonnées lisent les mêmes offres : une seule lecture par rendu.
+const offresDeLaFiche = cache(getCachedJobOffers);
 
 /**
- * Le titre que Google affiche : le nom, ce qu'on y cherche (l'emploi), le
- * lieu et le métier. « Omega : emploi à Bienne, Horlogerie de luxe ».
+ * Le titre que Google affiche. Les gens tapent « rolex emploi », « zkb jobs » :
+ * le titre répond avec ces mots et le nombre d'offres. Sans offre, le nom, le
+ * lieu et le métier : « Omega : emploi à Bienne, Horlogerie de luxe ».
  */
-function titreFiche(c: { name: string; city: string | null; sector: string; subsector?: string | null }, t: Traduire, langue: Langue): string {
+function titreFiche(c: { name: string; city: string | null; sector: string; subsector?: string | null }, t: Traduire, langue: Langue, n: number): string {
+  if (n > 0) return t("fiche.metaTitreOffres", { nom: c.name, n });
   const metier = c.subsector || nomSecteur(c.sector, langue);
   return !c.city || /multi/i.test(c.city)
     ? t("fiche.metaTitreSuisse", { nom: c.name, metier })
@@ -52,6 +58,8 @@ import { nomSecteur } from "@/i18n/secteurs";
 import { nomCanton } from "@/i18n/cantons";
 import { nomVille } from "@/i18n/lieux";
 import type { Langue } from "@/i18n/config";
+import { adresse, alternates } from "@/i18n/meta";
+import { cheminLangue } from "@/i18n/chemin";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.workie.ch";
 
@@ -92,22 +100,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const t = await tServeur();
   const company = await localiserEntreprise(await getCachedCompany(id), langue);
   if (!company) return { title: t("fiche.metaIntrouvable") };
-  const desc = company.description
+  const offres = await offresDeLaFiche(id).catch(() => []);
+  // Avec des offres : combien, lesquelles, et quoi en faire. Des intitulés
+  // courts et différents, pour que l'extrait ne soit pas coupé.
+  const exemples = [...new Set(offres.map(o => o.title.trim()))].filter(x => x.length <= 38).slice(0, 2).join(", ");
+  const desc = offres.length > 0
+    ? t(exemples ? "fiche.metaDescOffresExemples" : "fiche.metaDescOffres", { nom: company.name, n: offres.length, exemples })
+    : company.description
     ? company.description.slice(0, 155) + (company.description.length > 155 ? "…" : "")
     : t("fiche.metaDescription", { nom: company.name, secteur: nomSecteur(company.sector, langue), ville: nomVille(company.city ?? "", langue) });
-  const url = `${BASE_URL}${urlFiche(company)}`;
+  // Une adresse par langue : la fiche allemande se déclarait copie de la
+  // française, et Google ne la gardait donc jamais.
+  const url = adresse(urlFiche(company), langue);
   // Carte d'aperçu dessinée pour le partage (WhatsApp, iMessage…) : photo,
   // marque, nom, ville, secteur et nombre d'offres, en JPEG 1200 × 630.
-  // La version dans l'adresse change avec la fiche : les messageries gardent
-  // un aperçu en mémoire par adresse, et une carte périmée resterait affichée.
-  let h = 5381;
-  for (const c of `${company.cover_url ?? ""}|${company.name}|${company.city ?? ""}|${company.subsector ?? ""}`) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
-  const version = h.toString(36);
-  const ogImage = [{ url: `${BASE_URL}/api/og/fiche/${company.id}?l=${langue}&v=${version}${VERSION_CARTE}`, width: 1200, height: 630, alt: company.name, type: "image/jpeg" }];
+  const ogImage = [{ url: carteFiche(BASE_URL, company, langue), width: 1200, height: 630, alt: company.name, type: "image/jpeg" }];
   return {
-    title: titreFiche(company, t, langue),
+    title: titreFiche(company, t, langue, offres.length),
     description: desc,
-    alternates: { canonical: url },
+    alternates: alternates(urlFiche(company), langue),
     openGraph: {
       title: t("fiche.metaSurWorkie", { nom: company.name }),
       description: desc,
@@ -184,12 +195,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
   const t = await tServeur();
 
 
-  const [jobs, groupesBruts, photos] = await Promise.all([
-    getCachedJobOffers(id),
+  const [jobs, groupesBruts, photos, { pages: pagesEmploi }] = await Promise.all([
+    offresDeLaFiche(id),
     getCachedSuggestions(company.id, company.sector, brute?.subsector ?? null, company.canton ?? null).catch(() => []),
     // Réservé aux fiches abonnées : à la fin de l'abonnement, les photos
     // restent en base mais ne s'affichent plus.
     company.is_subscribed ? getCachedPhotosCoulisses(company.id).catch(() => []) : Promise.resolve([]),
+    catalogueEmploi().catch(() => ({ pages: [] })),
   ]);
 
   // Les suggestions dans la langue de la page : titre, sous-secteurs, villes.
@@ -244,9 +256,9 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "Workie", "item": BASE_URL },
-        { "@type": "ListItem", "position": 2, "name": "Emploi", "item": `${BASE_URL}/emploi` },
-        { "@type": "ListItem", "position": 3, "name": company.sector, "item": `${BASE_URL}/emploi/${slugifier(company.sector)}` },
-        { "@type": "ListItem", "position": 4, "name": company.name, "item": `${BASE_URL}${urlFiche(company)}` },
+        { "@type": "ListItem", "position": 2, "name": t("emploi.emploi"), "item": adresse("/emploi", langue) },
+        { "@type": "ListItem", "position": 3, "name": nomSecteur(company.sector, langue), "item": adresse(`/emploi/${slugifier(company.sector)}`, langue) },
+        { "@type": "ListItem", "position": 4, "name": company.name, "item": adresse(urlFiche(company), langue) },
       ],
     },
   ];
@@ -454,6 +466,13 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 {groupe.entreprises.map(c => <LigneSuggestion key={c.id} c={c} />)}
               </div>
             ))}
+            {/* Vers les offres du même canton et du même secteur, chez tous les employeurs. */}
+            <nav aria-label={t("emploi.elargir")} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {pagesEmploi.flatMap(p =>
+                p.type === "canton" && p.canton === company.canton ? [{ slug: p.slug, nom: nomCanton(p.canton, langue, CANTON_NAMES[p.canton] ?? p.canton) }]
+                : p.type === "secteur" && p.secteur === company.sector ? [{ slug: p.slug, nom: nomSecteur(p.secteur, langue) }] : [],
+              ).map(p => <Link key={p.slug} href={cheminLangue(`/emploi/${p.slug}`, langue)} className="lien-emploi">{t("pied.emploiCanton", { canton: p.nom })}</Link>)}
+            </nav>
           </div>
 
           {/* Right sidebar */}

@@ -22,3 +22,9 @@ const NOMS: Partial<Record<Langue, Record<string, string>>> = { de: DE };
 export function nomVille(ville: string, langue: Langue): string {
   return NOMS[langue]?.[ville] ?? ville;
 }
+
+/** « à Lausanne », « au Locle », « in Lausanne » : la ville avec sa préposition. */
+export function aVille(ville: string, langue: Langue): string {
+  if (langue === "de") return `in ${nomVille(ville, langue)}`;
+  return ville.startsWith("Le ") ? `au ${ville.slice(3)}` : ville.startsWith("Les ") ? `aux ${ville.slice(4)}` : `à ${ville}`;
+}
