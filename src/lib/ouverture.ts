@@ -18,8 +18,13 @@ export const creationOuverte = revendicationOuverte && (process.env.NEXT_PUBLIC_
 export const offresSynchro = (process.env.OFFRES_SYNCHRO ?? "").trim() === "1";
 
 /**
- * Pro Max, candidatures reçues sur Workie : NEXT_PUBLIC_CANDIDATURES_OUVERTES = 1.
- * Adresse d'essai seulement, tant que le contrat de traitement des données
- * n'a pas été relu. Même ouverte, seules les fiches pilotes reçoivent.
+ * Pro Max, candidatures reçues sur Workie : FERMÉ le 2026-12-24, décision de Luc.
+ *
+ * Transmettre des candidatures contre paiement est du placement privé soumis à
+ * autorisation (art. 2 LSE, art. 1 et 3 OSE ; directives du SECO, 2.1.1 c et
+ * 2.1.2.2), même automatique et même payé par l'entreprise seule. Amende
+ * jusqu'à 100 000 CHF (art. 39 LSE). Ne rouvrir qu'avec l'autorisation du
+ * canton : la variable NEXT_PUBLIC_CANDIDATURES_OUVERTES ne suffit plus.
  */
-export const candidaturesOuvertes = (process.env.NEXT_PUBLIC_CANDIDATURES_OUVERTES ?? "").trim() === "1";
+const AUTORISATION_DE_PLACEMENT: boolean = false;
+export const candidaturesOuvertes = AUTORISATION_DE_PLACEMENT && (process.env.NEXT_PUBLIC_CANDIDATURES_OUVERTES ?? "").trim() === "1";

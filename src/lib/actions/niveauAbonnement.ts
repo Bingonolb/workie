@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { tarif, montantFacture, prixEnTest, type Formule, type Niveau } from "@/lib/tarifs";
 import { estProMax, ouvrirProMax, fermerProMax, abonnementVivant } from "@/lib/proMax";
 import { proMaxEnVente, creeEnTest } from "@/lib/venteProMax";
+import { candidaturesOuvertes } from "@/lib/ouverture";
 import { produitDeFiche } from "@/lib/produitStripe";
 import { revaliderPage } from "@/lib/revaliderPage";
 import { tRequete } from "@/i18n/requete";
@@ -65,6 +66,7 @@ async function contexte() {
 }
 
 async function estPilote(companyId: string): Promise<boolean> {
+  if (!candidaturesOuvertes) return false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data } = await (createAdminClient().from("candidatures_ouvertes" as any) as any).select("origine").eq("company_id", companyId).maybeSingle();
   return data?.origine === "pilote";

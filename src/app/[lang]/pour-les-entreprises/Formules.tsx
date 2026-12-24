@@ -16,9 +16,8 @@ import { retenirNiveau } from "@/components/abonnement/ChoixNiveau";
  * - Gratuit : ce que toute entreprise a déjà, sans rien faire. On le montre
  *   pour ce qu'il est : une vraie présence, pas une version au rabais.
  * - Pro : la fiche entre les mains de l'entreprise.
- * - Pro Max : les candidatures sur Workie. Vendu là où les candidatures
- *   sont ouvertes ; ailleurs, le prix est annoncé et le bouton recueille
- *   l'intérêt au lieu d'encaisser.
+ * - Pro Max : les candidatures sur Workie. Montré seulement là où elles sont
+ *   ouvertes (voir ouverture.ts : fermé faute d'autorisation de placement).
  *
  * Les prix viennent de `tarifs.ts`, comme ceux de la page de paiement : ce qui
  * est affiché ici est ce qui sera encaissé.
@@ -54,6 +53,10 @@ const LIGNES: { groupe: CleMessage; lignes: { cle: CleMessage; dans: Niveau[] }[
     { cle: "formules.lEquipe", dans: ["max"] },
   ] },
 ];
+
+const NIVEAUX: Niveau[] = candidaturesOuvertes ? ["gratuit", "pro", "max"] : ["gratuit", "pro"];
+/** Sans Pro Max, ses lignes n'ont plus de formule où se cocher. */
+const VISIBLES = LIGNES.map(g => ({ ...g, lignes: g.lignes.filter(l => l.dans.some(n => NIVEAUX.includes(n))) })).filter(g => g.lignes.length > 0);
 
 export function Formules() {
   const t = useT();
@@ -101,6 +104,7 @@ export function Formules() {
         .fo-bascule button { border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 650; padding: 9px 18px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
         .fo-bascule button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
         .fo-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 34px; align-items: stretch; }
+        .fo-cartes.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 780px; margin-left: auto; margin-right: auto; }
         .fo-carte { position: relative; display: flex; flex-direction: column; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 22px; padding: 28px 26px 26px; }
         .fo-carte.vedette { border: 2px solid var(--brand); box-shadow: 0 22px 60px rgba(110,86,207,0.18); }
         .fo-etiquette { position: absolute; top: -13px; left: 24px; font-size: 12px; font-weight: 750; letter-spacing: 0.02em; padding: 5px 12px; border-radius: 999px; }
@@ -137,7 +141,7 @@ export function Formules() {
         .fo-table td.non svg { color: var(--border2); }
         .fo-table td.vedette { background: rgba(110,86,207,0.05); }
         @media (max-width: 900px) {
-          .fo-cartes { grid-template-columns: 1fr; gap: 26px; max-width: 460px; margin-left: auto; margin-right: auto; }
+          .fo-cartes, .fo-cartes.deux { grid-template-columns: 1fr; gap: 26px; max-width: 460px; margin-left: auto; margin-right: auto; }
           .fo-accroche { min-height: 0; }
           .fo-carte.vedette { order: -1; }
         }
@@ -165,8 +169,8 @@ export function Formules() {
         </div>
       </div>
 
-      <div className="fo-cartes">
-        {cartes.map(c => (
+      <div className={`fo-cartes${NIVEAUX.length === 2 ? " deux" : ""}`}>
+        {cartes.filter(c => NIVEAUX.includes(c.id)).map(c => (
           <section key={c.id} className={`fo-carte${c.vedette ? " vedette" : ""}${c.bientot ? " bientot" : ""}`} aria-labelledby={`fo-${c.id}`}>
             {c.vedette && <span className="fo-etiquette vedette">{t("formules.recommande")}</span>}
             {c.bientot && <span className="fo-etiquette bientot"><Sparkles size={12} aria-hidden="true" /> {t("formules.bientot")}</span>}
@@ -187,22 +191,22 @@ export function Formules() {
         <h3>{t("formules.comparer")}</h3>
         <div className="fo-table-cadre">
           <table className="fo-table">
-            <colgroup><col /><col className="fo-col-niveau" /><col className="fo-col-niveau" /><col className="fo-col-niveau" /></colgroup>
+            <colgroup><col />{NIVEAUX.map(n => <col key={n} className="fo-col-niveau" />)}</colgroup>
             <thead>
               <tr>
                 <th scope="col" style={{ fontSize: 13, fontWeight: 650, color: "var(--text-muted)" }}>{t("formules.fonction")}</th>
                 <th scope="col">{t("formules.gratuitNom")}</th>
                 <th scope="col" className="vedette">{t("formules.proNom")}</th>
-                <th scope="col">{t("formules.maxNom")}</th>
+                {candidaturesOuvertes && <th scope="col">{t("formules.maxNom")}</th>}
               </tr>
             </thead>
             <tbody>
-              {LIGNES.flatMap(g => [
-                <tr key={g.groupe} className="fo-groupe"><td colSpan={4}>{t(g.groupe)}</td></tr>,
+              {VISIBLES.flatMap(g => [
+                <tr key={g.groupe} className="fo-groupe"><td colSpan={NIVEAUX.length + 1}>{t(g.groupe)}</td></tr>,
                 ...g.lignes.map(l => (
                   <tr key={l.cle}>
                     <th scope="row" style={{ fontWeight: 500 }}>{t(l.cle)}</th>
-                    {(["gratuit", "pro", "max"] as Niveau[]).map(n => {
+                    {NIVEAUX.map(n => {
                       const oui = l.dans.includes(n);
                       return (
                         <td key={n} className={`${oui ? "oui" : "non"}${n === "pro" ? " vedette" : ""}`}>
