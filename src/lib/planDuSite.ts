@@ -85,16 +85,11 @@ export async function planDuSite(): Promise<MetadataRoute.Sitemap> {
 
   // Une entrée par offre ouverte : la vue offres_explorer ne garde que les
   // offres actives, avec du texte, de fiches visibles.
-  const offres: { id: string; company_id: string; title: string; langue: string | null; created_at: string | null; companies: { name: string } }[] = [];
-  for (let from = 0; from < 40_000; from += PAGE) {
-    const { data, error } = await admin.from("offres_explorer" as "job_offers")
-      .select("id, company_id, title, langue, created_at, companies!inner(name, sector)")
-      .in("companies.sector", enLigne).order("id").range(from, from + PAGE - 1);
-    if (error) throw new Error("plan du site illisible");
-    if (!data || data.length === 0) break;
-    offres.push(...(data as unknown as typeof offres));
-    if (data.length < PAGE) break;
-  }
+  // En une lecture : par pages de 1000, la base relisait tout à chaque page et
+  // le plan mettait plus de 45 secondes.
+  const { data: brut, error: illisible } = await (admin.rpc("plan_offres" as never) as unknown as PromiseLike<{ data: [string, string, string, string | null, string | null, string][] | null; error: unknown }>);
+  if (illisible || !brut?.length) throw new Error("plan du site illisible");
+  const offres = brut.map(([id, company_id, title, langue, created_at, nom]) => ({ id, company_id, title, langue, created_at, companies: { name: nom } }));
   const derniere = new Map<string, Date>();
   for (const o of offres) {
     const d = o.created_at ? new Date(o.created_at) : null;
