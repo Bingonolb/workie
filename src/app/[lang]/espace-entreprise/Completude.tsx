@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check, ArrowRight } from "lucide-react";
+import { publicationOffres } from "@/lib/ouverture";
 import type { FicheGeree, Offre } from "@/lib/actions/espaceEntreprise";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 
@@ -17,7 +18,7 @@ export async function Completude({ c, offres }: { c: FicheGeree; offres: Offre[]
     { ok: !!c.website_url, t: t("espace.c4"), href: "/espace-entreprise/fiche" },
     { ok: (c.langues ?? []).length > 0, t: t("espace.c5"), href: "/espace-entreprise/fiche" },
     { ok: !!c.employee_range, t: t("espace.c6"), href: "/espace-entreprise/fiche" },
-    { ok: offres.some(o => o.is_active), t: t("espace.c7"), href: "/espace-entreprise/offres" },
+    ...(publicationOffres ? [{ ok: offres.some(o => o.is_active), t: t("espace.c7"), href: "/espace-entreprise/offres" }] : []),
   ];
   const faits = points.filter(p => p.ok).length;
   const pct = Math.round((faits / points.length) * 100);

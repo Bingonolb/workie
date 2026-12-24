@@ -12,14 +12,18 @@
  * - Pro Max : les candidatures reçues et traitées sur Workie. Pas encore
  *   ouvert : présenté comme « bientôt », avec une liste d'intérêt.
  *
+ * 2026-12-24 : Pro Max est fermé et Pro ne vend plus la publication d'offres
+ * (placement soumis à autorisation, voir ouverture.ts). Luc porte Pro au prix
+ * de Pro Max : 49.90 par mois au lieu de 16.90. Un abonnement déjà en cours
+ * garde son prix chez Stripe.
+ *
  * Prix de l'ancienne formule (avant le 2026-12-14) : 129 CHF par mois ou
  * 1 290 CHF par an.
  */
 export const ABONNEMENT = {
-  mensuel: { chf: 16.9, intervalle: "month" as const },
-  // Un mois offert : 11 × 16.90 = 185.90 (décision de Luc, 2026-12-15 ; la
-  // veille, 199 arrondi sans mois offert).
-  annuel: { chf: 185.9, intervalle: "year" as const },
+  mensuel: { chf: 49.9, intervalle: "month" as const },
+  // Un mois offert : 11 × 49.90 = 548.90.
+  annuel: { chf: 548.9, intervalle: "year" as const },
 } as const;
 
 export type Formule = keyof typeof ABONNEMENT;
@@ -58,7 +62,7 @@ export function montantFacture(chf: number): number {
 }
 
 /**
- * Un prix écrit à la suisse : « 16.90 », « 169 ». Jamais « 16,9 » : la
+ * Un prix écrit à la suisse : « 49.90 », « 169 ». Jamais « 49,9 » : la
  * locale française des navigateurs met une virgule et tronque le zéro, alors
  * qu'un prix en francs s'écrit avec un point et deux décimales.
  */
@@ -67,7 +71,7 @@ export function prixChf(chf: number): string {
   return chf.toLocaleString("de-CH", { minimumFractionDigits: entier ? 0 : 2, maximumFractionDigits: 2 });
 }
 
-/** « 16.90 CHF par mois » / « CHF 16.90 pro Monat ». */
+/** « 49.90 CHF par mois » / « CHF 49.90 pro Monat ». */
 export function libellePrix(f: Formule, langue: "fr" | "de" = "fr", niveau: Niveau = "pro"): string {
   const p = prixChf(tarif(niveau, f).chf);
   if (langue === "de") return f === "annuel" ? `CHF ${p} pro Jahr` : `CHF ${p} pro Monat`;

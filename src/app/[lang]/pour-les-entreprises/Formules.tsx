@@ -5,7 +5,7 @@ import { Check, Minus, ArrowRight, Sparkles } from "lucide-react";
 import { useT } from "@/i18n/FournisseurLangue";
 import type { CleMessage } from "@/i18n/traduire";
 import { ABONNEMENT, PRO_MAX, prixChf, type Formule } from "@/lib/tarifs";
-import { candidaturesOuvertes } from "@/lib/ouverture";
+import { candidaturesOuvertes, publicationOffres } from "@/lib/ouverture";
 import { retenirNiveau } from "@/components/abonnement/ChoixNiveau";
 
 /**
@@ -39,7 +39,7 @@ const LIGNES: { groupe: CleMessage; lignes: { cle: CleMessage; dans: Niveau[] }[
     { cle: "formules.lPerso", dans: ["pro", "max"] },
     { cle: "formules.lPhotos", dans: ["pro", "max"] },
     { cle: "formules.lBadge", dans: ["pro", "max"] },
-    { cle: "formules.lPublier", dans: ["pro", "max"] },
+    ...(publicationOffres ? [{ cle: "formules.lPublier" as CleMessage, dans: ["pro", "max"] as Niveau[] }] : []),
   ] },
   { groupe: "formules.gMesure", lignes: [
     { cle: "formules.lStats", dans: ["pro", "max"] },
@@ -81,7 +81,7 @@ export function Formules() {
       prix: <>{prixChf(annuel ? ABONNEMENT.annuel.chf : ABONNEMENT.mensuel.chf)} <span className="fo-devise">CHF</span>{annuel && <span className="fo-offert">{t("formules.moisOffert")}</span>}</>,
       detail: annuel ? t("formules.proDetailAn", { mois: prixChf(parMois) }) : t("formules.proDetailMois"),
       avant: t("formules.toutGratuit"),
-      points: ["formules.lCompte", "formules.lPerso", "formules.lPhotos", "formules.lPublier", "formules.lStats", "formules.lTableau", "formules.lBadge"],
+      points: ["formules.lCompte", "formules.lPerso", "formules.lPhotos", ...(publicationOffres ? ["formules.lPublier" as CleMessage] : []), "formules.lStats", "formules.lTableau", "formules.lBadge"],
       action: <a href="#trouver-prix-cadre" onClick={() => retenir("pro")} className="btn btn-marque btn-bloc">{t("formules.proAction")} <ArrowRight size={16} aria-hidden="true" /></a>,
     },
     {

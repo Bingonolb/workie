@@ -2,7 +2,7 @@ import { NavbarClient } from "@/components/NavbarClient";
 import { Footer } from "@/components/Footer";
 import { meta } from "@/i18n/meta";
 import { langueDeLaPage } from "@/i18n/page";
-import { revendicationOuverte, candidaturesOuvertes } from "@/lib/ouverture";
+import { revendicationOuverte, candidaturesOuvertes, publicationOffres } from "@/lib/ouverture";
 import { libellePrix } from "@/lib/tarifs";
 import { Section, VersionFaitFoi, PiedJuridique, styleTitre, styleDate } from "@/components/juridique/Juridique";
 import { AGE_MINIMUM } from "@/lib/ageMinimum";
@@ -73,7 +73,7 @@ function CguFr() {
         <p>Les comptes Business permettent aux entreprises de :</p>
         <ul>
           {revendicationOuverte && <li>Gérer et tenir à jour leur fiche</li>}
-          <li>Publier leurs offres d&apos;emploi</li>
+          {publicationOffres && <li>Publier leurs offres d&apos;emploi</li>}
           <li>Diffuser des campagnes publicitaires</li>
         </ul>
         {revendicationOuverte && <p>La demande de gestion d&apos;une fiche est vérifiée avant d&apos;être accordée : par un code envoyé à une adresse email du domaine officiel de l&apos;entreprise, ou à la main par notre équipe.</p>}
@@ -154,7 +154,7 @@ function CguDe() {
         <p>Mit Business-Konten können Unternehmen:</p>
         <ul>
           {revendicationOuverte && <li>Ihr Profil verwalten und aktuell halten</li>}
-          <li>Ihre Stellenangebote veröffentlichen</li>
+          {publicationOffres && <li>Ihre Stellenangebote veröffentlichen</li>}
           <li>Werbekampagnen schalten</li>
         </ul>
         {revendicationOuverte && <p>Die Anfrage zur Verwaltung eines Profils wird geprüft, bevor sie gewährt wird: mit einem Code, der an eine E-Mail-Adresse der offiziellen Domain des Unternehmens gesendet wird, oder von Hand durch unser Team.</p>}

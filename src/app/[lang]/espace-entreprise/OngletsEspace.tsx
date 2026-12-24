@@ -6,14 +6,16 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { useT } from "@/i18n/FournisseurLangue";
+import { publicationOffres } from "@/lib/ouverture";
 
-const ONGLETS = [
+const TOUS = [
   { href: "/espace-entreprise", label: "espace.ongletBord" },
   { href: "/espace-entreprise/fiche", label: "espace.ongletFiche" },
   { href: "/espace-entreprise/offres", label: "espace.ongletOffres" },
   { href: "/espace-entreprise/abonnement", label: "espace.ongletAbo" },
   { href: "/espace-entreprise/publicites", label: "espace.ongletPub" },
 ] as const;
+const ONGLETS = TOUS.filter(o => publicationOffres || o.href !== "/espace-entreprise/offres");
 
 export function OngletsEspace({ slug, candidatures = false, nouvelles = 0 }: { slug: string; candidatures?: boolean; nouvelles?: number }) {
   const chemin = cheminSansLangue(usePathname());
@@ -29,7 +31,7 @@ export function OngletsEspace({ slug, candidatures = false, nouvelles = 0 }: { s
   return (
     <nav ref={barre} aria-label={t("espace.titre")} className="espace-onglets" style={{ display: "flex", gap: 2, padding: "0 18px", overflowX: "auto", scrollbarWidth: "none" }}>
       {(candidatures
-        ? [...ONGLETS.slice(0, 3), { href: "/espace-entreprise/candidatures", label: "espace.ongletCand" } as const, ...ONGLETS.slice(3)]
+        ? [...ONGLETS.slice(0, -2), { href: "/espace-entreprise/candidatures", label: "espace.ongletCand" } as const, ...ONGLETS.slice(-2)]
         : ONGLETS).map(o => {
         const actif = chemin === o.href || (o.href === "/espace-entreprise/publicites" && (chemin ?? "").startsWith(o.href + "/"));
         return (

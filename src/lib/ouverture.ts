@@ -28,3 +28,11 @@ export const offresSynchro = (process.env.OFFRES_SYNCHRO ?? "").trim() === "1";
  */
 const AUTORISATION_DE_PLACEMENT: boolean = false;
 export const candidaturesOuvertes = AUTORISATION_DE_PLACEMENT && (process.env.NEXT_PUBLIC_CANDIDATURES_OUVERTES ?? "").trim() === "1";
+
+/**
+ * « Publier vos propres offres » faisait partie de Pro : des annonces d'emploi
+ * payées par l'employeur relèvent du même texte (directives 2.1.1.2). Pro ne
+ * vend plus que la fiche, les photos, les statistiques et le badge. Les offres
+ * reprises du site de l'employeur restent gratuites, pour toutes les fiches.
+ */
+export const publicationOffres = AUTORISATION_DE_PLACEMENT;

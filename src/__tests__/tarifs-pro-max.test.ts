@@ -14,14 +14,14 @@ describe("prix encaissés", () => {
     process.env.VERCEL_ENV = "production"; process.env.ABO_PRIX_TEST = "1";
     expect(prixEnTest()).toBe(false);
     expect(montantFacture(tarif("pro_max", "mensuel").chf)).toBe(4990);
-    expect(montantFacture(tarif("pro", "annuel").chf)).toBe(18590);
+    expect(montantFacture(tarif("pro", "annuel").chf)).toBe(54890);
   });
-  it("à l'essai, Pro Max reste plus cher que Pro, et l'année que le mois", () => {
+  it("à l'essai, Pro Max ne coûte jamais moins que Pro, et l'année plus que le mois", () => {
     process.env.VERCEL_ENV = "preview"; process.env.ABO_PRIX_TEST = "1";
     const pro = montantFacture(tarif("pro", "mensuel").chf);
     const max = montantFacture(tarif("pro_max", "mensuel").chf);
     expect(pro).toBe(100);
-    expect(max).toBeGreaterThan(pro);
+    expect(max).toBeGreaterThanOrEqual(pro);
     expect(montantFacture(tarif("pro", "annuel").chf)).toBeGreaterThan(pro);
   });
 });

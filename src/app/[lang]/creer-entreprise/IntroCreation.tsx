@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, BarChart3, Briefcase, Inbox, PenLine } from "lucide-react";
+import { BadgeCheck, BarChart3, Images, Inbox, PenLine } from "lucide-react";
 import { tServeur } from "@/i18n/page";
 import { candidaturesOuvertes } from "@/lib/ouverture";
 import { ABONNEMENT, PRO_MAX, prixChf } from "@/lib/tarifs";
@@ -13,7 +13,7 @@ export async function IntroCreation() {
   const t = await tServeur();
   const avantages = [
     { icone: PenLine, titre: t("creationIntro.a1Titre"), texte: t("creationIntro.a1") },
-    { icone: Briefcase, titre: t("creationIntro.a2Titre"), texte: t("creationIntro.a2") },
+    { icone: Images, titre: t("creationIntro.a2Titre"), texte: t("creationIntro.a2") },
     { icone: BarChart3, titre: t("creationIntro.a3Titre"), texte: t("creationIntro.a3") },
     { icone: BadgeCheck, titre: t("creationIntro.a4Titre"), texte: t("creationIntro.a4") },
   ];

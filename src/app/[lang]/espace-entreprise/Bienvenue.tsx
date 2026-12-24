@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ImagePlus, PenLine, Briefcase, ArrowRight, ExternalLink } from "lucide-react";
+import { ImagePlus, PenLine, Images, ArrowRight, ExternalLink } from "lucide-react";
 import type { FicheGeree } from "@/lib/actions/espaceEntreprise";
 import { tServeur } from "@/i18n/page";
 import { urlFiche } from "@/lib/urlFiche";
@@ -14,7 +14,7 @@ export async function Bienvenue({ c }: { c: FicheGeree }) {
   const etapes = [
     { I: ImagePlus, t: t("espace.bienvenue1"), href: "/espace-entreprise/fiche", fait: !!c.cover_url && !!c.logo_url },
     { I: PenLine, t: t("espace.bienvenue2"), href: "/espace-entreprise/fiche", fait: (c.description ?? "").trim().length >= 200 },
-    { I: Briefcase, t: t("espace.bienvenue3"), href: "/espace-entreprise/offres", fait: false },
+    { I: Images, t: t("espace.bienvenue3"), href: "/espace-entreprise/fiche", fait: false },
   ];
   return (
     <section className="carte-espace" style={{ borderColor: "color-mix(in srgb, var(--brand) 40%, var(--border))" }}>

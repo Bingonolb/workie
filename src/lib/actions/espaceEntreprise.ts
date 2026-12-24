@@ -1,6 +1,7 @@
 "use server";
 
 import { revaliderPage } from "@/lib/revaliderPage";
+import { publicationOffres } from "@/lib/ouverture";
 import { SITE_URL } from "@/lib/siteUrl";
 import Stripe from "stripe";
 import { revalidateTag } from "next/cache";
@@ -230,7 +231,7 @@ function rafraichirFiche() {
 export async function enregistrerOffre(formData: FormData): Promise<{ error?: string }> {
   try {
     const c = await ficheGeree();
-    if (!c) return { error: (await tRequete())("offresForm.eAcces") };
+    if (!c || !publicationOffres) return { error: (await tRequete())("offresForm.eAcces") };
     const id = String(formData.get("id") || "");
     const titre = String(formData.get("title") || "").trim().slice(0, 120);
     let lien = String(formData.get("apply_url") || "").trim();
