@@ -31,8 +31,9 @@ import { entrepriseRecoit } from "@/lib/candidatures";
  * fenêtre d'aperçu, sans adresse : rien à indexer, rien à partager.
  *
  * Mêmes règles que partout ailleurs : seulement les secteurs en ligne, jamais
- * une fiche masquée, jamais une offre close ou sans texte (une page vide est
- * pire que pas de page). Le bouton mène à l'annonce officielle : Workie ne
+ * une fiche masquée, jamais une offre sans texte (une page vide est pire que
+ * pas de page). Une offre close le dit, sans son texte et hors de Google, et
+ * mène aux autres postes de l'employeur. Le bouton mène à l'annonce officielle : Workie ne
  * reçoit pas de candidatures, il y conduit.
  */
 export const revalidate = 3600;
@@ -43,7 +44,7 @@ const lireOffre = cache(async (id: string) => {
   if (!data) return null;
   const o = versOffreAffichee(data);
   const texte = [o.description, o.missions, o.requirements, o.avantages].filter(Boolean).join(" ");
-  if (o.cloturee || texte.replace(/\s+/g, " ").trim().length < 40) return null;
+  if (!o.cloturee && texte.replace(/\s+/g, " ").trim().length < 40) return null;
   const enLigne = await getSecteursEnLigne();
   if (!o.entreprise.sector || !enLigne.includes(o.entreprise.sector)) return null;
   return o;
@@ -111,6 +112,7 @@ export async function generateMetadata({ params }: { params: Promise<{ cle: stri
   const [o, t, langue] = await Promise.all([offreDe((await params).cle), tServeur(), langueDeLaPage()]);
   if (!o) return { title: t("emploi.introuvable"), robots: { index: false } };
   const nom = o.entreprise.name;
+  if (o.cloturee) return { title: t("pageOffre.metaTitre", { titre: o.title, nom }), robots: { index: false, follow: true } };
   const lieu = nomVille(o.location || o.entreprise.city || "", langue) || t("pageOffre.suisse");
   // Le lieu dans le titre, sauf s'il y est déjà : « vendeur Lausanne » est ce qu'on tape.
   const titre = o.location && !o.title.toLowerCase().includes(o.location.toLowerCase())
@@ -152,11 +154,55 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
   // Où continuer : le même métier (dans le canton s'il y a assez d'offres), la ville, le canton.
   const memes = postesDuTitre(o.title).slice(0, 2).flatMap(x => {
     const p = pages.find(y => y.slug === `${x.slug}/${canton ? CANTONS[canton]?.slug : ""}`) ?? pages.find(y => y.slug === x.slug);
-    return p?.type === "poste" ? [{ slug: p.slug, nom: `${x[langue === "de" ? "de" : "fr"]}${p.canton ? `, ${nomCanton(p.canton, langue, CANTONS[p.canton].nom)}` : ""}` }] : [];
+    return p?.type === "poste" ? [{ slug: p.slug, nu: x.nu, nom: `${x[langue === "de" ? "de" : "fr"]}${p.canton ? `, ${nomCanton(p.canton, langue, CANTONS[p.canton].nom)}` : ""}` }] : [];
   });
-  const ailleurs = [...memes, ...pages.flatMap(p =>
+  const ailleurs: { slug: string; nom: string; nu?: boolean }[] = [...memes, ...pages.flatMap(p =>
     p.type === "ville" && o.location && p.canton === canton && variantesVille(p.ville).includes(o.location) ? [{ slug: p.slug, nom: nomVille(p.ville, langue) }]
     : p.type === "canton" && p.canton === canton ? [{ slug: p.slug, nom: nomCanton(p.canton, langue, CANTONS[p.canton].nom) }] : [])];
+
+  // Où aller ensuite : la fiche, les autres offres de l'employeur, les pages voisines.
+  const suite = (
+    <>
+      <Link href={fiche} style={{ display: "block", marginTop: 28, padding: 18, borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", textDecoration: "none", color: "var(--text)" }}>
+        <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 700, fontSize: 15 }}>{t("pageOffre.decouvrir", { nom })}<ChevronRight size={18} aria-hidden="true" /></span>
+        <span style={{ display: "block", marginTop: 4, fontSize: 13.5, color: "var(--text-muted)" }}>{t("pageOffre.decouvrirTexte")}</span>
+      </Link>
+
+      {autres.length > 0 && (
+        <section style={{ marginTop: 28 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 6px" }}>{t("pageOffre.autres", { nom })}</h2>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+            {autres.map(a => (
+              <li key={a.id} style={{ borderBottom: "1px solid var(--border)" }}>
+                <Link href={cheminLangue(urlOffre(a, nom), langue)} prefetch={false} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 56, padding: "8px 0", textDecoration: "none", color: "var(--text)" }}>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{a.title}</span>
+                    {a.location && <span style={{ display: "block", fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>{nomVille(a.location, langue)}</span>}
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" style={{ flexShrink: 0, color: "var(--text-muted)" }} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {ailleurs.length > 0 && (
+        <nav aria-label={t("pageOffre.ailleurs")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}>
+          {ailleurs.map(a => <Link key={a.slug} href={cheminLangue(`/emploi/${a.slug}`, langue)} className="lien-emploi">{a.nu ? a.nom : t("pied.emploiCanton", { canton: a.nom })}</Link>)}
+        </nav>
+      )}
+    </>
+  );
+
+  if (o.cloturee) return (
+    <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 16px 120px" }}>
+      <p style={{ fontSize: 14, fontWeight: 600, color: "var(--text-muted)", margin: "0 0 8px" }}>{t("pageOffre.closeTitre")}</p>
+      <h1 style={{ fontSize: "clamp(22px, 5vw, 30px)", fontWeight: 800, lineHeight: 1.2, color: "var(--text)", margin: "0 0 10px", textWrap: "balance" }}>{o.title}</h1>
+      <p style={{ fontSize: 15, lineHeight: 1.6, color: "var(--text-muted)", margin: 0 }}>{t("pageOffre.closeTexte", { nom })}</p>
+      {suite}
+    </main>
+  );
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -227,35 +273,7 @@ export default async function PageOffre({ params }: { params: Promise<{ cle: str
         </a>
       )}
 
-      <Link href={fiche} style={{ display: "block", marginTop: 28, padding: 18, borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", textDecoration: "none", color: "var(--text)" }}>
-        <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 700, fontSize: 15 }}>{t("pageOffre.decouvrir", { nom })}<ChevronRight size={18} aria-hidden="true" /></span>
-        <span style={{ display: "block", marginTop: 4, fontSize: 13.5, color: "var(--text-muted)" }}>{t("pageOffre.decouvrirTexte")}</span>
-      </Link>
-
-      {autres.length > 0 && (
-        <section style={{ marginTop: 28 }}>
-          <h2 style={{ fontSize: 17, fontWeight: 700, margin: "0 0 6px" }}>{t("pageOffre.autres", { nom })}</h2>
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {autres.map(a => (
-              <li key={a.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                <Link href={cheminLangue(urlOffre(a, nom), langue)} prefetch={false} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 56, padding: "8px 0", textDecoration: "none", color: "var(--text)" }}>
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>{a.title}</span>
-                    {a.location && <span style={{ display: "block", fontSize: 13, color: "var(--text-muted)", marginTop: 2 }}>{nomVille(a.location, langue)}</span>}
-                  </span>
-                  <ChevronRight size={16} aria-hidden="true" style={{ flexShrink: 0, color: "var(--text-muted)" }} />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {ailleurs.length > 0 && (
-        <nav aria-label={t("pageOffre.ailleurs")} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 20 }}>
-          {ailleurs.map(a => <Link key={a.slug} href={cheminLangue(`/emploi/${a.slug}`, langue)} className="lien-emploi">{t("pied.emploiCanton", { canton: a.nom })}</Link>)}
-        </nav>
-      )}
+      {suite}
     </main>
   );
 }

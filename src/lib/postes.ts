@@ -117,6 +117,9 @@ export const POSTES: Poste[] = [
   P("apprentissage", "Apprentissage", "Lehrstellen", String.raw`\bapprenti|\blehrstelle|\blernende|\blehre\b`, { contrat: "Apprentissage", nu: true }),
   P("stage", "Stage", "Praktikum", String.raw`\bstagiaire|\bstage\b|\bpraktik|\binternship|\bintern\b|\btrainee`, { contrat: "Stage", nu: true }),
   P("job-etudiant", "Job étudiant", "Studentenjobs", String.raw`etudiant|\bwerkstudent|\bstudent`, { sauf: String.raw`\bph.?d\b|doctora|studentship|summer student`, q: "étudiant", nu: true }),
+  P("premier-emploi", "Débutant et premier emploi", "Berufseinstieg und Quereinstieg", String.raw`\bjunior|\bgraduate\b|jeunes? diplome|\b(hochschul)?absolvent|\bberufseinst|\bquereinst|\bdebutant|sans experience|premier emploi|\bentry.?level|\btrainee`, { sauf: String.raw`\bsenior`, q: "junior", nu: true }),
+  P("job-d-appoint", "Auxiliaire et job d'appoint", "Aushilfe und Nebenjob", String.raw`\bauxiliaire|\baushilf|sur appel|\bauf abruf|\bstundenlohn|\bnebenjob`, { sauf: "auxiliaire de sante|auxiliaire de vie", q: "auxiliaire", nu: true }),
+  P("travail-saisonnier", "Travail saisonnier", "Saisonstellen", String.raw`\bsaison`, { q: "saison", nu: true }),
 ];
 
 export const PAR_SLUG = new Map(POSTES.map(p => [p.slug, p]));
@@ -126,7 +129,9 @@ export const motifSql = (re: string) => re.replace(/\\b/g, "\\y");
 
 /** [titre normalisé, contrat, canton, employeur, nombre d'offres] */
 export type GroupeOffres = [string | null, string | null, string | null, string, number];
-export type CompteDePoste = { poste: string; canton: string | null; n: number; employeurs: number };
+export type CompteDePoste = { poste: string; canton: string | null; n: number; employeurs: number; premiers: [string, number][] };
+/** Combien d'employeurs une page de métier nomme sous « Qui recrute ». */
+const PREMIERS = 12;
 
 /**
  * Combien d'offres et d'employeurs par métier, en Suisse et par canton (au
@@ -138,17 +143,17 @@ export function compterPostes(groupes: GroupeOffres[], min = 10): CompteDePoste[
   const sortie: CompteDePoste[] = [];
   for (const p of POSTES) {
     const re = new RegExp(p.re), sauf = p.sauf ? new RegExp(p.sauf) : null;
-    const zones = new Map<string | null, { n: number; qui: Set<string> }>();
+    const zones = new Map<string | null, { n: number; qui: Map<string, number> }>();
     const ajouter = (zone: string | null, n: number, qui: string) => {
-      const z = zones.get(zone) ?? { n: 0, qui: new Set<string>() };
-      z.n += n; z.qui.add(qui); zones.set(zone, z);
+      const z = zones.get(zone) ?? { n: 0, qui: new Map<string, number>() };
+      z.n += n; z.qui.set(qui, (z.qui.get(qui) ?? 0) + n); zones.set(zone, z);
     };
     for (const [titre, contrat, canton, employeur, n] of groupes) {
       if (p.contrat ? contrat !== p.contrat : !titre || !re.test(titre) || (sauf && sauf.test(titre))) continue;
       ajouter(null, n, employeur);
       if (canton) ajouter(canton, n, employeur);
     }
-    for (const [canton, z] of zones) if (z.n >= min) sortie.push({ poste: p.slug, canton, n: z.n, employeurs: z.qui.size });
+    for (const [canton, z] of zones) if (z.n >= min) sortie.push({ poste: p.slug, canton, n: z.n, employeurs: z.qui.size, premiers: [...z.qui].sort((a, b) => b[1] - a[1]).slice(0, PREMIERS) });
   }
   return sortie;
 }

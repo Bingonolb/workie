@@ -99,8 +99,11 @@ describe("compterPostes", () => {
       ["lehrstelle verkaufer", "Apprentissage", "ZH", "c", 12], [null, null, "ZH", "c", 50],
     ]);
     const de = (poste: string) => r.filter(x => x.poste === poste);
-    expect(de("infirmier")).toEqual([{ poste: "infirmier", canton: null, n: 12, employeurs: 2 }, { poste: "infirmier", canton: "GE", n: 10, employeurs: 2 }]);
+    expect(de("infirmier")).toEqual([{ poste: "infirmier", canton: null, n: 12, employeurs: 2, premiers: [["a", 11], ["b", 1]] }, { poste: "infirmier", canton: "GE", n: 10, employeurs: 2, premiers: [["a", 9], ["b", 1]] }]);
     expect(de("vendeur")).toEqual([]);
+    expect(postesDuTitre("Junior Consultant").map(p => p.slug)).toContain("premier-emploi");
+    expect(postesDuTitre("Junior / Senior Consultant").map(p => p.slug)).not.toContain("premier-emploi");
+    expect(postesDuTitre("Auxiliaire de santé").map(p => p.slug)).not.toContain("job-d-appoint");
     expect(de("apprentissage").map(x => [x.canton, x.n])).toEqual([[null, 12], ["ZH", 12]]);
   });
 });

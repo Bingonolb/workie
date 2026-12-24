@@ -638,6 +638,7 @@
     "autresMetiers": "Autres métiers",
     "parPoste": "Par métier",
     "voirCesOffres": "Voir ces offres",
+    "quiRecrute": "Qui recrute",
     "metaNu": "{secteur} : {o} offres en Suisse",
     "metaNuLieu": "{secteur} {lieu} : {o} offres"
   },
@@ -1680,6 +1681,8 @@
     "lireCompleteCourt": "Lire l'offre complète",
     "metaTitreLieu": "{titre} chez {nom}, {lieu}",
     "autres": "Autres offres chez {nom}",
+    "closeTitre": "Offre clôturée",
+    "closeTexte": "{nom} ne publie plus ce poste.",
     "ailleurs": "Offres au même endroit"
   },
   "metiers": {

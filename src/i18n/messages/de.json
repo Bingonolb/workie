@@ -638,6 +638,7 @@
     "autresMetiers": "Weitere Berufe",
     "parPoste": "Nach Beruf",
     "voirCesOffres": "Diese Stellen ansehen",
+    "quiRecrute": "Wer stellt ein",
     "metaNu": "{secteur}: {o} offene Stellen in der Schweiz",
     "metaNuLieu": "{secteur} {lieu}: {o} offene Stellen"
   },
@@ -1680,6 +1681,8 @@
     "lireCompleteCourt": "Vollständige Stelle lesen",
     "metaTitreLieu": "{titre} bei {nom}, {lieu}",
     "autres": "Weitere Stellen bei {nom}",
+    "closeTitre": "Stelle nicht mehr ausgeschrieben",
+    "closeTexte": "{nom} schreibt diese Stelle nicht mehr aus.",
     "ailleurs": "Stellen am selben Ort"
   },
   "metiers": {

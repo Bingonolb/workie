@@ -266,6 +266,8 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
           </section>
         )}
 
+        {p.type === "poste" && <Liens titre={t("emploi.quiRecrute")} liens={p.recruteurs.map(x => ({ href: cheminLangue(urlFiche(x.fiche), langue), label: x.fiche.name, n: x.n }))} />}
+
         {liens.map(l => <Liens key={l.titre} {...l} />)}
 
         {p.type === "secteur"

@@ -92,7 +92,7 @@ export type Page =
   | { type: "croise"; secteur: string; canton: string; slug: string; locales: FicheEmploi[]; nationales: FicheEmploi[] }
   | { type: "ville"; ville: string; canton: string; slug: string; o: number; employeurs: number; locales: FicheEmploi[] }
   | { type: "metier"; metier: string; canton: string | null; slug: string; o: number; employeurs: number }
-  | { type: "poste"; poste: Poste; canton: string | null; slug: string; o: number; employeurs: number };
+  | { type: "poste"; poste: Poste; canton: string | null; slug: string; o: number; employeurs: number; recruteurs: { fiche: FicheEmploi; n: number }[] };
 
 /** Noms sous lesquels une ville figure dans les offres. */
 export const variantesVille = (ville: string) => (ville === "Winterthour" ? ["Winterthour", "Winterthur"] : ville === "Rapperswil-Jona" ? ["Rapperswil-Jona", "Rapperswil", "Jona"] : [ville]);
@@ -120,10 +120,12 @@ export function pagesVillesMetiers(c: Comptes, prises: Set<string>, fiches: Fich
     pages.push({ type: "metier", metier: m.metier, canton: m.canton, slug: `metier/${m.metier}${m.canton ? `/${CANTONS[m.canton].slug}` : ""}`, o: m.n, employeurs: m.employeurs });
   }
   // Les métiers précis (« infirmier », « comptable ») : ce que les gens tapent.
+  const parId = new Map(fiches.map(f => [f.id, f]));
   for (const x of c.postes ?? []) {
     const poste = PAR_SLUG.get(x.poste);
     if (!poste || !assez(x) || prises.has(poste.slug) || (x.canton && !CANTONS[x.canton])) continue;
-    pages.push({ type: "poste", poste, canton: x.canton, slug: `${poste.slug}${x.canton ? `/${CANTONS[x.canton].slug}` : ""}`, o: x.n, employeurs: x.employeurs });
+    pages.push({ type: "poste", poste, canton: x.canton, slug: `${poste.slug}${x.canton ? `/${CANTONS[x.canton].slug}` : ""}`, o: x.n, employeurs: x.employeurs,
+      recruteurs: (x.premiers ?? []).flatMap(([id, n]) => { const fiche = parId.get(id); return fiche ? [{ fiche, n }] : []; }) });
   }
   return pages;
 }
@@ -194,7 +196,7 @@ const lireZones = uneSeuleFois(unstable_cache(
 export type Comptes = {
   villes: { ville: string; canton: string; n: number; employeurs: number }[];
   metiers: { metier: string; canton: string | null; n: number; employeurs: number }[];
-  postes?: { poste: string; canton: string | null; n: number; employeurs: number }[];
+  postes?: { poste: string; canton: string | null; n: number; employeurs: number; premiers?: [string, number][] }[];
 };
 const lireComptes = uneSeuleFois(unstable_cache(
   async (): Promise<Comptes> => {
@@ -204,7 +206,7 @@ const lireComptes = uneSeuleFois(unstable_cache(
     if (e2 || !groupes) throw new Error("offres par poste illisibles");
     return { ...data, postes: compterPostes(groupes) };
   },
-  ["offres-villes-metiers-postes-3"],
+  ["offres-villes-metiers-postes-4"],
   { revalidate: 3600, tags: ["companies", "secteurs-en-ligne"] }
 ));
 
