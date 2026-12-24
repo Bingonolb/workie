@@ -135,7 +135,15 @@ export function PileSwipe<T>({
       setGlisse(false);
       if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
         // Un toucher sur un bouton de la carte est laissé au bouton.
-        if (!(e.target as HTMLElement).closest("button") && courantRef.current) toucheRef.current(courantRef.current);
+        if (!(e.target as HTMLElement).closest("button") && courantRef.current) {
+          // Le navigateur envoie un clic juste après le toucher. L'aperçu est
+          // alors déjà ouvert, et ce clic tombait sur « En savoir plus », arrivé
+          // sous le doigt : on partait chez l'employeur sans l'avoir demandé.
+          if (e.cancelable) e.preventDefault();
+          // Sans ce clic, le champ de recherche garderait le clavier ouvert.
+          (document.activeElement as HTMLElement | null)?.blur?.();
+          toucheRef.current(courantRef.current);
+        }
         setDrag(0);
         return;
       }
@@ -153,7 +161,7 @@ export function PileSwipe<T>({
 
     el.addEventListener("touchstart", debut, { passive: true });
     el.addEventListener("touchmove", mouvement, { passive: false });
-    el.addEventListener("touchend", fin, { passive: true });
+    el.addEventListener("touchend", fin, { passive: false });
     el.addEventListener("touchcancel", annule, { passive: true });
     el.addEventListener("click", clic, { capture: true });
     return () => {
