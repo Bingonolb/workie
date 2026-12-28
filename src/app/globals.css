@@ -1910,14 +1910,15 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .explore-grid .company-card { transition: none !important; }
 }
 
-/* La barre Entreprises | Offres | Filtres reste sous le menu, sur ordinateur
-   comme sur téléphone : elle se range quand on descend et revient dès qu'on
-   remonte, où que l'on soit dans la page. */
+/* La barre Entreprises | Offres | Filtres reste sous le menu : elle se range
+   quand on descend et revient dès qu'on remonte, où que l'on soit.
+   Ordinateur : elle glisse (classe sur <html>). Téléphone et tablette : elle
+   suit le doigt au pixel près (transform posé par ExploreFilters). */
+.barre-boutons { display: contents; }
 .barre-explorer {
   position: sticky; top: 56px; z-index: 30;
   margin-top: -12px; padding: 12px 0;
   isolation: isolate;
-  transition: transform .45s cubic-bezier(.2,.7,.2,1);
 }
 /* Fond uni, couleur de la page, sur toute la largeur de l'écran : la barre
    n'est plus une bande teintée qui s'arrête aux bords du contenu. */
@@ -1925,13 +1926,35 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   content: ""; position: absolute; inset: 0 -100vmax; z-index: -1;
   background: var(--bg);
 }
-/* On descend pour lire : elle se range sous le menu. On remonte : elle revient. */
-html.explorer-cache .barre-explorer { transform: translateY(calc(-100% - 56px)); }
+@media (min-width: 1000px) {
+  .barre-explorer { transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .15s !important; }
+  html.explorer-cache .barre-explorer { transform: translateY(calc(-100% - 56px)); }
+}
 @media (max-width: 999px) {
-  .barre-explorer { transition-duration: .3s; margin-bottom: 8px !important; }
+  /* Le trait du menu descend avec la barre : menu et barre ne font qu'un bloc. */
+  html.explorer-flotte .barre-haut { border-bottom-color: transparent !important; }
+  html.explorer-flotte .barre-explorer::before,
+  html.explorer-flotte .barre-explorer .barre-boutons::before { box-shadow: 0 1px 0 var(--nav-border); }
+}
+/* Téléphone : seule la rangée de boutons revient, la recherche reste en haut
+   de la liste. */
+@media (max-width: 699px) {
+  .barre-explorer, .barre-explorer > .ligne-filtres { display: contents !important; }
+  .barre-explorer::before { content: none; }
+  .barre-explorer .barre-boutons {
+    display: flex; gap: 8px; align-items: flex-start;
+    position: sticky; top: 56px; z-index: 30;
+    margin: -10px 0 -2px; padding: 10px 0;
+    isolation: isolate;
+  }
+  .barre-explorer .barre-boutons::before {
+    content: ""; position: absolute; inset: 0 -100vmax; z-index: -1;
+    background: var(--bg);
+  }
+  .barre-explorer > .ligne-filtres > .recherche-offres { position: relative; z-index: 20; margin: 0 0 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .barre-explorer { transition: none; }
+  .barre-explorer { transition: none !important; }
 }
 
 /* Le bas de la couverture tombe souvent sur une fraction de pixel (format
