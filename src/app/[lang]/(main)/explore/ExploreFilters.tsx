@@ -281,98 +281,31 @@ export function ExploreFilters({
 }
 
 /**
- * La barre Entreprises | Offres | Filtres se range quand on descend (on lit) et
- * revient dès qu'on remonte.
- * Ordinateur : deux états, une classe sur <html> (pas de :has(), voir CLAUDE.md).
- * Téléphone et tablette : la barre suit le doigt, un pixel pour un pixel, et
- * sort de sous le menu. Une animation lancée à part partait en décalage du
- * geste : elle semblait sauter.
+ * Sur ordinateur, la barre Entreprises | Offres | Filtres reste en haut :
+ * elle se range quand on descend (on lit) et revient dès qu'on remonte.
+ * Deux classes sur <html>, posées par le code (pas de :has(), voir CLAUDE.md).
  */
 function BarreSelonDefilement() {
-  const repere = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const racine = document.documentElement;
-    let precedent = window.scrollY, largeur = window.innerWidth;
-    let cache = 0;            // pixels de la barre rangés sous le menu (2 de plus que sa hauteur : rien ne dépasse)
-    let sens = 0, touche = false, glisse = false;
-    let minuterie: ReturnType<typeof setTimeout> | undefined;
-
-    const barre = () => repere.current?.parentElement?.querySelector<HTMLElement>(".barre-explorer") ?? null;
-    const poser = (el: HTMLElement, y: number, fixeA: number, anime = false) => {
-      glisse = anime;
-      el.style.transition = anime && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "transform .22s cubic-bezier(.2,.7,.2,1)" : "none";
-      el.style.transform = cache > 0 ? `translate3d(0, ${-cache}px, 0)` : "";
-      racine.classList.toggle("explorer-bloc", cache < el.offsetHeight);
-      racine.classList.toggle("explorer-flotte", y > fixeA && cache < el.offsetHeight);
-    };
-    // Position de la page à partir de laquelle la barre se colle au menu.
-    const collee = (el: HTMLElement) => {
-      const marge = parseFloat(getComputedStyle(el).marginTop) || 0;
-      return (repere.current?.getBoundingClientRect().top ?? 0) + window.scrollY + marge - 56;
-    };
-    const nettoyer = () => {
-      clearTimeout(minuterie);
-      cache = 0; glisse = false;
-      document.querySelectorAll<HTMLElement>(".barre-explorer").forEach(e => { e.style.transform = ""; e.style.transition = ""; });
-      racine.classList.remove("explorer-cache", "explorer-bloc", "explorer-flotte");
-    };
-    // Geste fini à mi-chemin : la barre termine son mouvement, jamais coupée en deux.
-    const finir = () => {
-      clearTimeout(minuterie);
-      if (touche || window.innerWidth >= 1000) return;
-      minuterie = setTimeout(() => {
-        const el = barre();
-        if (!el) return;
-        const h = el.offsetHeight + 2, y = window.scrollY, fixeA = collee(el);
-        if (cache <= 0 || cache >= h) return;
-        const montrer = y - fixeA < h || (sens < 0 ? h - cache > 10 : cache < 10);
-        cache = montrer ? 0 : h;
-        poser(el, y, fixeA, true);
-      }, 110);
-    };
+    let precedent = window.scrollY, planifie = false;
     const maj = () => {
-      // Page figée sous une fenêtre ouverte (filtres, offre) : ce n'est pas un
-      // défilement, la barre garde son état.
-      if (document.body.style.position === "fixed") return;
-      // Sur iPhone, la page rebondit au-delà de ses bords : borné, sinon le
-      // rebond du bas passerait pour une remontée.
-      const y = Math.max(0, Math.min(window.scrollY, racine.scrollHeight - window.innerHeight));
-      const ecart = y - precedent;
-      if (window.innerWidth >= 1000) {
-        // Un seuil évite que la barre clignote au moindre frémissement.
-        if (y < 160) racine.classList.remove("explorer-cache");
-        else if (ecart > 6) racine.classList.add("explorer-cache");
-        else if (ecart < -6) racine.classList.remove("explorer-cache");
-        if (Math.abs(ecart) > 6 || y < 160) precedent = y;
-        return;
-      }
-      precedent = y;
-      const el = barre();
-      if (!el) return;
-      if (glisse) cache = Math.max(0, -new DOMMatrix(getComputedStyle(el).transform).m42);
-      if (ecart) sens = ecart;
-      const fixeA = collee(el);
-      cache = Math.max(0, Math.min(cache + ecart, el.offsetHeight + 2, y - fixeA));
-      poser(el, y, fixeA);
-      finir();
+      planifie = false;
+      const y = window.scrollY, ecart = y - precedent;
+      racine.classList.toggle("explorer-defile", y > 8);
+      // Un seuil évite que la barre clignote au moindre frémissement.
+      if (y < 160) racine.classList.remove("explorer-cache");
+      else if (ecart > 6) racine.classList.add("explorer-cache");
+      else if (ecart < -6) racine.classList.remove("explorer-cache");
+      if (Math.abs(ecart) > 6 || y < 160) precedent = y;
     };
-    const debutTouche = () => { touche = true; clearTimeout(minuterie); };
-    const finTouche = () => { touche = false; finir(); };
-    const surTaille = () => { if (window.innerWidth !== largeur) { largeur = window.innerWidth; nettoyer(); } };
-    window.addEventListener("scroll", maj, { passive: true });
-    window.addEventListener("resize", surTaille);
-    window.addEventListener("touchstart", debutTouche, { passive: true });
-    window.addEventListener("touchend", finTouche, { passive: true });
-    window.addEventListener("touchcancel", finTouche, { passive: true });
+    const surDefilement = () => { if (!planifie) { planifie = true; requestAnimationFrame(maj); } };
+    window.addEventListener("scroll", surDefilement, { passive: true });
     maj();
     return () => {
-      window.removeEventListener("scroll", maj);
-      window.removeEventListener("resize", surTaille);
-      window.removeEventListener("touchstart", debutTouche);
-      window.removeEventListener("touchend", finTouche);
-      window.removeEventListener("touchcancel", finTouche);
-      nettoyer();
+      window.removeEventListener("scroll", surDefilement);
+      racine.classList.remove("explorer-cache", "explorer-defile");
     };
   }, []);
-  return <div ref={repere} aria-hidden="true" />;
+  return null;
 }
