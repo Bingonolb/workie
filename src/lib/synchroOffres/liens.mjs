@@ -16,11 +16,18 @@ const FERMEE = new RegExp([
   "no longer (?:available|active|accepting|online|open)", "might have closed, or it has been removed",
   "(?:job|position|vacancy|posting) (?:has been|is) (?:closed|expired|removed)", "(?:position|vacancy) has been filled",
   "nicht mehr (?:verfügbar|aktiv|ausgeschrieben|online)", "bereits besetzt", "keine publikation gefunden",
-  "(?:offre|annonce|poste)[^.]{0,40} n['’]est plus (?:disponible|en ligne|active|d['’]actualité|ouverte?)", "(?:offre|annonce) (?:expirée|clôturée)", "déjà (?:été )?pourvu",
+  "(?:offre|annonce|poste)[^.]{0,40} n['’]est plus (?:disponible|en ligne|active|d['’]actualité)", "n['’]est plus ouverte? aux candidatures", "(?:offre|annonce) (?:expirée|clôturée)", "déjà (?:été )?pourvu",
 ].join("|"), "i");
 
 const mots = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(m => m.length > 3);
 const lisible = html => String(html ?? "").replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+function pageGenerale(demandee, finale, cherches) {
+  const chemin = u => { try { return decodeURIComponent(new URL(u).pathname).replace(/\/+$/, ""); } catch { return String(u); } };
+  if (!finale || chemin(finale) === chemin(demandee)) return false;
+  const but = mots(chemin(finale)).join(" ");
+  return !/\d{3}/.test(chemin(finale)) && !cherches.some(m => but.includes(m));
+}
 
 /**
  * Ce que dit la page d'une offre.
@@ -31,16 +38,14 @@ export function jugerPage({ status, html, titre, demandee, finale }) {
   if (status !== 200) return "inconnue";
   if (FERMEE.test(entites(lisible(html)))) return "disparue";
   const cherches = mots(titre).slice(0, 6);
+  if (!cherches.length) return "inconnue";
   const presents = [...new Set(mots(entites(String(html ?? ""))))].join(" ");
-  if (cherches.length && cherches.filter(m => presents.includes(m)).length / cherches.length >= 0.5) return "ouverte";
-  // Renvoyée vers une page générale (accueil, liste) : son adresse ne porte ni numéro d'offre ni mot du titre.
-  const chemin = u => { try { return new URL(u).pathname.replace(/\/+$/, ""); } catch { return u; } };
-  if (cherches.length && finale && chemin(finale) !== chemin(demandee)) {
-    let adresse = finale;
-    try { adresse = decodeURIComponent(finale); } catch { /* adresse mal codée */ }
-    const but = mots(adresse).join(" ");
-    if (!/\d{4}/.test(chemin(finale)) && !cherches.some(m => but.includes(m))) return "disparue";
-  }
+  const part = cherches.filter(m => presents.includes(m)).length / cherches.length;
+  // Renvoyée vers une page générale (accueil, liste) : son adresse ne porte ni
+  // numéro ni mot du titre. Elle peut citer le poste par hasard : il faut alors
+  // tous les mots pour la croire ouverte.
+  if (pageGenerale(demandee, finale, cherches)) return part === 1 ? "inconnue" : "disparue";
+  if (part >= 0.5) return "ouverte";
   return "inconnue";
 }
 

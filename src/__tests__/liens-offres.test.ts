@@ -16,6 +16,8 @@ describe("page d'une offre", () => {
   it("ne prend pas une nouvelle adresse de l'offre pour une disparition", () => {
     expect(juger({ titre: "Verkäufer/in 100%", html: "<h1>Verk&auml;uferin 100%</h1>", finale: "https://x.ch/job/Kloten/1165636855" })).toBe("ouverte");
     expect(juger({ html: "<div id=app></div>", finale: "https://x.ch/job/Kloten/1165636855" })).toBe("inconnue");
+    expect(juger({ html: "Keine Details", demandee: "https://x.ch/Vacancies/877/Description/1", finale: "https://x.ch/Vacancies/877/Description/1/Default" })).toBe("inconnue");
+    expect(juger({ titre: "Support Operator Technik Schienenfahrzeuge", html: "Support, Operator, Technik", finale: "https://x.ch/careers" })).toBe("disparue");
   });
   it("ne conclut rien d'un refus, d'une panne ou d'une page vide sans navigateur", () => {
     for (const status of [403, 429, 500, 503]) expect(juger({ status })).toBe("inconnue");
