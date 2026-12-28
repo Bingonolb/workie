@@ -281,7 +281,7 @@ export function ExploreFilters({
 }
 
 /**
- * Sur ordinateur, la barre Entreprises | Offres | Filtres reste en haut :
+ * La barre Entreprises | Offres | Filtres reste en haut, sur tous les écrans :
  * elle se range quand on descend (on lit) et revient dès qu'on remonte.
  * Deux classes sur <html>, posées par le code (pas de :has(), voir CLAUDE.md).
  */
@@ -291,7 +291,13 @@ function BarreSelonDefilement() {
     let precedent = window.scrollY, planifie = false;
     const maj = () => {
       planifie = false;
-      const y = window.scrollY, ecart = y - precedent;
+      // Page figée sous une fenêtre ouverte (filtres, offre) : ce n'est pas un
+      // défilement, la barre garde son état.
+      if (document.body.style.position === "fixed") return;
+      // Sur iPhone, la page rebondit au-delà de ses bords : borné, sinon le
+      // rebond du bas passerait pour une remontée.
+      const y = Math.max(0, Math.min(window.scrollY, racine.scrollHeight - window.innerHeight));
+      const ecart = y - precedent;
       racine.classList.toggle("explorer-defile", y > 8);
       // Un seuil évite que la barre clignote au moindre frémissement.
       if (y < 160) racine.classList.remove("explorer-cache");

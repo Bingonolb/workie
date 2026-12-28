@@ -1910,26 +1910,27 @@ html.light .etat-offre[data-expiree] { color: #b91c1c; }
   .explore-grid .company-card { transition: none !important; }
 }
 
-/* Essai (staging) : sur ordinateur, la barre Entreprises | Offres | Filtres
-   reste sous le menu pendant le défilement, comme la rangée de filtres de
-   YouTube. Fond translucide et flou, comme la barre du haut. */
-@media (min-width: 1000px) {
-  .barre-explorer {
-    position: sticky; top: 56px; z-index: 30;
-    margin-top: -12px; padding: 12px 0 12px;
-    isolation: isolate;
-    transition: transform .45s cubic-bezier(.2,.7,.2,1);
-  }
-  /* Fond uni, couleur de la page, sur toute la largeur de l'écran : la barre
-     n'est plus une bande teintée qui s'arrête aux bords du contenu. */
-  .barre-explorer::before {
-    content: ""; position: absolute; inset: 0 -100vmax; z-index: -1;
-    background: var(--bg);
-  }
-  /* On descend pour lire : elle se range sous le menu. On remonte : elle revient. */
-  html.explorer-cache .barre-explorer { transform: translateY(calc(-100% - 56px)); }
+/* La barre Entreprises | Offres | Filtres reste sous le menu, sur ordinateur
+   comme sur téléphone : elle se range quand on descend et revient dès qu'on
+   remonte, où que l'on soit dans la page. */
+.barre-explorer {
+  position: sticky; top: 56px; z-index: 30;
+  margin-top: -12px; padding: 12px 0;
+  isolation: isolate;
+  transition: transform .45s cubic-bezier(.2,.7,.2,1);
 }
-@media (min-width: 1000px) and (prefers-reduced-motion: reduce) {
+/* Fond uni, couleur de la page, sur toute la largeur de l'écran : la barre
+   n'est plus une bande teintée qui s'arrête aux bords du contenu. */
+.barre-explorer::before {
+  content: ""; position: absolute; inset: 0 -100vmax; z-index: -1;
+  background: var(--bg);
+}
+/* On descend pour lire : elle se range sous le menu. On remonte : elle revient. */
+html.explorer-cache .barre-explorer { transform: translateY(calc(-100% - 56px)); }
+@media (max-width: 999px) {
+  .barre-explorer { transition-duration: .3s; margin-bottom: 8px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
   .barre-explorer { transition: none; }
 }
 
