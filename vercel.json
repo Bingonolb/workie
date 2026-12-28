@@ -25,6 +25,10 @@
       "schedule": "0 11 * * *"
     },
     {
+      "path": "/api/cron/liens-offres",
+      "schedule": "*/10 0-2,5-23 * * *"
+    },
+    {
       "path": "/api/cron/purge-candidatures",
       "schedule": "15 2 * * *"
     }

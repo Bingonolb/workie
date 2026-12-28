@@ -1,7 +1,7 @@
 // Que faire quand la lecture d'un employeur échoue.
 
-/** Sans lecture réussie depuis ce nombre de jours, ses offres sont retirées. */
-export const JOURS_SANS_LECTURE = 7;
+/** Sans lecture réussie depuis ce nombre de jours, ses offres sont retirées : une offre affichée doit être sûre. */
+export const JOURS_SANS_LECTURE = 2;
 
 /** Une panne de réseau ou du serveur, qui passe souvent d'elle-même. Un refus (403, 429) n'en est pas une : on n'insiste pas. */
 export const panneCourte = m => /ETIMEDOUT|ECONNRESET|ECONNREFUSED|EHOSTUNREACH|EAI_AGAIN|socket hang up|délai dépassé|^5\d\d /.test(String(m ?? ""));

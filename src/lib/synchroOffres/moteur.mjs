@@ -69,7 +69,7 @@ function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, r
         const decodeur = new StringDecoder("utf8");
         flux.on("data", m => surMorceau(decodeur.write(m)));
         flux.on("error", rejeter);
-        flux.on("end", () => { surMorceau(decodeur.end()); resoudre({ ok: true, status: rep.statusCode, text: async () => "", json: async () => null }); });
+        flux.on("end", () => { surMorceau(decodeur.end()); resoudre({ ok: true, status: rep.statusCode, url, text: async () => "", json: async () => null }); });
         return;
       }
       const morceaux = [];
@@ -82,7 +82,7 @@ function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, r
         const brut = Buffer.concat(morceaux);
         const annonce = (String(rep.headers["content-type"] ?? "").match(/charset=([\w-]+)/i)?.[1] ?? brut.subarray(0, 2048).toString("latin1").match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? "utf-8").toLowerCase();
         const txt = /^(iso-8859-1|latin1|windows-1252|iso-8859-15)$/.test(annonce) ? brut.toString("latin1") : brut.toString("utf8");
-        resoudre({ ok: rep.statusCode >= 200 && rep.statusCode < 300, status: rep.statusCode, text: async () => txt, json: async () => JSON.parse(txt) });
+        resoudre({ ok: rep.statusCode >= 200 && rep.statusCode < 300, status: rep.statusCode, url, text: async () => txt, json: async () => JSON.parse(txt) });
       });
     });
     req.on("timeout", () => req.destroy(new Error("délai dépassé")));
@@ -154,6 +154,29 @@ function villeSuccursale(societe, table, prefixe) {
   for (const [cle, ville] of Object.entries(table)) if (nom.toLowerCase().startsWith(cle.toLowerCase())) return ville || undefined;
   return villeLibre(nom.split(/\s+/)[0]) ?? undefined;
 }
+/** Numéro de l'offre chez SuccessFactors → sa page sur le site de l'employeur (site Craft : liste publique, numéro lu dans le lien « Postuler »). */
+async function pagesParNumero({ api, site, section, type }) {
+  const uris = new Set();
+  for (let offset = 0; offset < 3000; offset += 200) {
+    const query = `query JobsFilter { entries(section: "${section}", orderBy: "title ASC", limit: 200, offset: ${offset}) { id ... on ${type} { uri jobsArbeitsortLand } } }`;
+    const d = await json(api, { method: "POST", body: JSON.stringify({ query }) });
+    const lot = d?.data?.entries;
+    if (!lot) throw new Error(`liste des pages illisible : ${api}`);
+    for (const e of lot) if (e.uri && SUISSE_PAYS.test(e.jobsArbeitsortLand ?? "")) uris.add(e.uri);
+    if (lot.length < 200) break;
+  }
+  const trouvees = new Map(), file = [...uris];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (file.length) {
+      const url = site + file.shift();
+      const numero = (await (await lireUrl(url)).text()).match(/career_job_req_id=(\d+)/)?.[1];
+      if (numero && !trouvees.has(numero)) trouvees.set(numero, url);
+      await pause(150);
+    }
+  }));
+  return trouvees;
+}
+
 const LECTEURS = {
   // Phenom : la recherche publique que la page carrière interroge elle-même
   // (/widgets, « refineSearch »), filtrée sur la Suisse quand le site a un
@@ -415,7 +438,13 @@ const LECTEURS = {
   // publié est la page de l'offre chez SuccessFactors, celle où l'on postule.
   // `toutSuisse` : l'employeur n'a d'offres qu'en Suisse et son flux ne
   // donne pas le pays (UNIL, Ville de Zurich).
-  async sfclassique({ hote, compte, toutSuisse }) {
+  // `pages` : l'employeur affiche ses offres sur son propre site (Pilatus) et
+  // les adresses du flux y mènent à une page introuvable. On retient la page
+  // officielle qui porte le même numéro ; sans page, l'offre n'est pas publiée.
+  async sfclassique({ hote, compte, toutSuisse, pages }) {
+    const parNumero = pages ? new Map() : null;
+    // Une liste par langue du site : certains postes n'existent que dans une.
+    for (const p of pages ?? []) for (const [n, u] of await pagesParNumero(p)) if (!parNumero.has(n)) parNumero.set(n, u);
     const base = `https://${hote}/career?company=${encodeURIComponent(compte)}`;
     // Le flux ne rend que les offres publiées dans la langue demandée (UNIL :
     // 8 en français, 14 en anglais). On lit les trois, fusion par référence,
@@ -435,14 +464,14 @@ const LECTEURS = {
       if (pays ? !SUISSE_PAYS.test(pays) : !toutSuisse) return null;
       const lieu = Object.entries(libres).find(([l]) => /^(city|ort|ville|posting location|location|standort|arbeitsort)/.test(l))?.[1];
       const ref = champ("ReqId");
-      if (!ref || vuesRef.has(ref)) return null;
+      if (!ref || vuesRef.has(ref) || (parNumero && !parNumero.has(ref))) return null;
       vuesRef.add(ref);
       const [m, j, a] = champ("Posted-Date").split("/");
       return ref ? {
         ref, titre: entites(champ("JobTitle")), lieu, html: champ("Job-Description"),
         contrat: Object.entries(libres).filter(([l]) => /employment|schedule|rate|taux|pensum|type/.test(l)).map(([, v]) => v).join(" "),
         date: a ? `${a}-${m.padStart(2, "0")}-${j.padStart(2, "0")}` : undefined,
-        url: `${base}&career_job_req_id=${ref}&career_ns=job_listing&navBarLevel=JOB_SEARCH`,
+        url: parNumero?.get(ref) ?? `${base}&career_job_req_id=${ref}&career_ns=job_listing&navBarLevel=JOB_SEARCH`,
         // Flux sans texte (Manor) : le texte se lit sur la page de l'offre,
         // dans son bloc « jobdescription ».
         detail: champ("Job-Description") ? undefined : async () => {
@@ -1418,6 +1447,13 @@ async function synchroniser(src, essai) {
     if (data.length < 1000) break;
   }
   const parRef = new Map((existantes ?? []).map(o => [o.source_ref, o]));
+  // Pages disparues constatées par liens.mjs : on relit l'offre pour prendre sa
+  // nouvelle adresse, et une page toujours morte n'est pas remise en ligne.
+  const { data: liens, error: erreurLiens } = await db.from("liens_offres").select("offre_id,url,echecs,job_offers!inner(company_id)")
+    .eq("job_offers.company_id", company_id).eq("etat", "disparue").limit(1000);
+  if (erreurLiens) throw new Error(`lecture des liens : ${erreurLiens.message}`);
+  const mortes = new Map(liens.map(l => [l.offre_id, l]));
+  const lienMort = ex => mortes.has(ex.id) && mortes.get(ex.id).url === ex.apply_url;
   const actives = (existantes ?? []).filter(o => o.is_active).length;
 
   // Garde-fou : un flux qui revient soudain vide alors qu'il portait plusieurs
@@ -1430,7 +1466,7 @@ async function synchroniser(src, essai) {
   }
 
   const maintenant = new Date().toISOString();
-  const bilan = { lues: 0, ajoutees: [], modifiees: [], fermees: [], inchangees: 0 };
+  const bilan = { lues: 0, ajoutees: [], modifiees: [], fermees: [], inchangees: 0, liensMorts: 0 };
 
   // 1. Lecture des pages d'offre utiles. Le détail (texte, date) ne se lit que
   // pour une offre nouvelle ou dont le titre a changé : d'un jour à l'autre,
@@ -1445,11 +1481,11 @@ async function synchroniser(src, essai) {
   for (const b of brutes) {
     const ex = parRef.get(String(b.ref));
     b._detailLu = !b.detail;
-    if (b.detail && Date.now() > finLecture && (complet || !ex || ex.title !== titrePropre(b.titre) || !ex.description)) {
+    if (b.detail && Date.now() > finLecture && (complet || !ex || ex.title !== titrePropre(b.titre) || !ex.description || lienMort(ex))) {
       if (!ex) { b._ecartee = true; b._illisible = true; }
       continue;
     }
-    if (b.detail && (complet || !ex || ex.title !== titrePropre(b.titre) || !ex.description)) {
+    if (b.detail && (complet || !ex || ex.title !== titrePropre(b.titre) || !ex.description || lienMort(ex))) {
       // Une page d'offre illisible (404, retirée entre la liste et la
       // lecture) ne doit pas arrêter toute l'entreprise : on garde ce que
       // la liste a donné. Avant, une seule 404 bloquait Migros entière.
@@ -1508,7 +1544,9 @@ async function synchroniser(src, essai) {
     // une passe sans relecture garde tout ce que la page avait apporté. Sans
     // cela, la nuit remplaçait le lieu lu sur la page par celui, plus pauvre,
     // de la liste : les données se dégradaient à chaque passe.
+    const lienListe = o.apply_url;
     if (!detailLu && ex) for (const k of CHAMPS) o[k] = ex[k];
+    if (!detailLu && ex && lienMort(ex) && lienListe) o.apply_url = lienListe;
     // Même règle pour le texte : un flux qui ne le porte pas (Manor, dont le
     // texte vient de la page de l'offre) ne doit pas effacer celui déjà lu.
     if (!detailLu && ex?.description && !o.description) o.description = ex.description;
@@ -1528,6 +1566,7 @@ async function synchroniser(src, essai) {
       }
       continue;
     }
+    if (!ex.is_active && lienMort(ex) && mortes.get(ex.id).echecs >= 2 && o.apply_url === ex.apply_url) { bilan.liensMorts++; continue; }
     const descriptionChange = o.description !== undefined && (ex.description ?? null) !== (o.description ?? null);
     if (!ex.is_active || descriptionChange || CHAMPS.some(k => (ex[k] ?? null) !== (o[k] ?? null))) {
       if (process.env.SYNCHRO_DEBUG && bilan.modifiees.length < 3) {
@@ -1573,6 +1612,7 @@ async function synchroniser(src, essai) {
 
 
 /**
+ * Rien ne reste en ligne sans preuve récente : ni liste lue, ni page ouverte.
  * Retire les offres des employeurs dont la lecture échoue depuis trop
  * longtemps : on ne sait plus si elles sont encore ouvertes. Rien n'est
  * supprimé, la première lecture réussie les remet en ligne. Si trop
@@ -1587,9 +1627,13 @@ async function fermerPerimees(journal) {
   if (tropDePannes(muettes.length, sources.length)) { journal(`⚠ ${muettes.length} employeurs sans lecture depuis ${JOURS_SANS_LECTURE} jours : trop pour être leur faute, rien n'est fermé`); return 0; }
   let n = 0;
   for (const m of muettes) {
-    const { data } = await db.from("job_offers").update({ is_active: false, synced_at: new Date().toISOString() })
-      .eq("company_id", m.company_id).eq("is_active", true).not("source", "is", null).select("id");
-    if (data?.length) { n += data.length; journal(`${m.companies.name} : illisible depuis ${JOURS_SANS_LECTURE} jours, ${data.length} offre(s) retirée(s)`); }
+    // La liste ne répond plus, mais la page de l'offre, elle, vient d'être vue ouverte : elle reste.
+    const { data: ouvertes, error: e1 } = await db.from("job_offers").select("id,liens_offres(ouverte_le)")
+      .eq("company_id", m.company_id).eq("is_active", true).not("source", "is", null).limit(1000);
+    if (e1) throw new Error(e1.message);
+    const ids = ouvertes.filter(o => !([o.liens_offres].flat()[0]?.ouverte_le >= limite)).map(o => o.id);
+    for (let i = 0; i < ids.length; i += 100) await db.from("job_offers").update({ is_active: false, synced_at: new Date().toISOString() }).in("id", ids.slice(i, i + 100));
+    if (ids.length) { n += ids.length; journal(`${m.companies.name} : sans preuve depuis ${JOURS_SANS_LECTURE} jours, ${ids.length} offre(s) retirée(s)`); }
   }
   return n;
 }
@@ -1687,4 +1731,4 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
 }
 
 // Lecteurs exposés pour les essais (scripts, tests).
-export { LECTEURS };
+export { LECTEURS, requete };
