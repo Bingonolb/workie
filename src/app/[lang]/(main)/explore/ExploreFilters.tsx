@@ -197,7 +197,6 @@ export function ExploreFilters({
     {collante && <BarreSelonDefilement />}
     <div className={collante ? "barre-explorer" : undefined} style={{ marginBottom: 20, opacity: isPending ? 0.65 : 1, transition: "opacity 0.15s" }}>
       <div className={apres ? "ligne-filtres" : undefined} style={{ display: "flex", gap: 8, alignItems: "flex-start", marginBottom: 8 }}>
-        <div className="barre-boutons">
         {avant}
 
         {/* Filtres button */}
@@ -266,7 +265,6 @@ export function ExploreFilters({
             document.body,
           )}
         </div>
-        </div>
 
         {apres}
       </div>
@@ -295,16 +293,16 @@ function BarreSelonDefilement() {
   useEffect(() => {
     const racine = document.documentElement;
     let precedent = window.scrollY, largeur = window.innerWidth;
-    let cache = 0;            // pixels de la barre rangés sous le menu
+    let cache = 0;            // pixels de la barre rangés sous le menu (2 de plus que sa hauteur : rien ne dépasse)
     let sens = 0, touche = false, glisse = false;
     let minuterie: ReturnType<typeof setTimeout> | undefined;
 
-    const barre = () => repere.current?.parentElement?.querySelector<HTMLElement>(
-      window.innerWidth < 700 ? ".barre-explorer .barre-boutons" : ".barre-explorer") ?? null;
+    const barre = () => repere.current?.parentElement?.querySelector<HTMLElement>(".barre-explorer") ?? null;
     const poser = (el: HTMLElement, y: number, fixeA: number, anime = false) => {
       glisse = anime;
       el.style.transition = anime && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "transform .22s cubic-bezier(.2,.7,.2,1)" : "none";
       el.style.transform = cache > 0 ? `translate3d(0, ${-cache}px, 0)` : "";
+      racine.classList.toggle("explorer-bloc", cache < el.offsetHeight);
       racine.classList.toggle("explorer-flotte", y > fixeA && cache < el.offsetHeight);
     };
     // Position de la page à partir de laquelle la barre se colle au menu.
@@ -315,8 +313,8 @@ function BarreSelonDefilement() {
     const nettoyer = () => {
       clearTimeout(minuterie);
       cache = 0; glisse = false;
-      document.querySelectorAll<HTMLElement>(".barre-explorer, .barre-explorer .barre-boutons").forEach(e => { e.style.transform = ""; e.style.transition = ""; });
-      racine.classList.remove("explorer-cache", "explorer-flotte");
+      document.querySelectorAll<HTMLElement>(".barre-explorer").forEach(e => { e.style.transform = ""; e.style.transition = ""; });
+      racine.classList.remove("explorer-cache", "explorer-bloc", "explorer-flotte");
     };
     // Geste fini à mi-chemin : la barre termine son mouvement, jamais coupée en deux.
     const finir = () => {
@@ -325,7 +323,7 @@ function BarreSelonDefilement() {
       minuterie = setTimeout(() => {
         const el = barre();
         if (!el) return;
-        const h = el.offsetHeight, y = window.scrollY, fixeA = collee(el);
+        const h = el.offsetHeight + 2, y = window.scrollY, fixeA = collee(el);
         if (cache <= 0 || cache >= h) return;
         const montrer = y - fixeA < h || (sens < 0 ? h - cache > 10 : cache < 10);
         cache = montrer ? 0 : h;
@@ -354,7 +352,7 @@ function BarreSelonDefilement() {
       if (glisse) cache = Math.max(0, -new DOMMatrix(getComputedStyle(el).transform).m42);
       if (ecart) sens = ecart;
       const fixeA = collee(el);
-      cache = Math.max(0, Math.min(cache + ecart, el.offsetHeight, y - fixeA));
+      cache = Math.max(0, Math.min(cache + ecart, el.offsetHeight + 2, y - fixeA));
       poser(el, y, fixeA);
       finir();
     };
