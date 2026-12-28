@@ -445,3 +445,16 @@ describe("lieuPropre, une seule forme par ville", () => {
     expect(lieuPropre("Bellinzone", null)).toBe("Bellinzona");
   });
 });
+
+describe("nouveaux employeurs (2026-12-28)", () => {
+  it("décode les accents encodés plusieurs fois, sans faire naître de balise", () => {
+    expect(entites("M&amp;amp;ouml;chtest &amp;uuml;ber")).toBe("Möchtest über");
+    expect(entites("&amp;lt;b>")).not.toContain("<b>");
+    expect(entites("Audit &amp; Conseil")).toBe("Audit & Conseil");
+  });
+  it("écarte la fiche technique sur une ligne, mais en lit le contrat", () => {
+    const html = "<p>Role type: Permanent | Location: Lausanne | Model: Hybrid</p><h2>Your tasks</h2><p>You will trade power options on the European markets every day.</p>";
+    expect(resume(html, "Alpiq")).toBe("You will trade power options on the European markets every day.");
+    expect(contratTexte(html)).toBe("CDI");
+  });
+});

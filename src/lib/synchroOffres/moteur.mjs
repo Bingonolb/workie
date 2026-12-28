@@ -423,7 +423,7 @@ const LECTEURS = {
     // Une nouvelle tentative relit tout depuis le début ; les doublons se
     // fondent par référence.
     await lireUrl(`${site.replace(/\/$/, "")}/sitemal.xml`, { surMorceau: m => lire(m) });
-    return [...offres.values()];
+    return [...offres.values()].sort((a, b) => String(a.ref).localeCompare(String(b.ref), "en", { numeric: true }));
   },
 
   // Prospective (outil suisse) : interface publique du « career center » que la
@@ -1174,6 +1174,57 @@ const LECTEURS = {
     }));
   },
 
+  // Site « maison » sans flux ni bloc JobPosting complet : la liste dit où sont
+  // les offres, la page de chacune donne son texte. Les réglages sont des
+  // expressions régulières écrites à la main pour ce site, vérifiées une à une.
+  // `bloc` : une offre dans la liste, groupes nommés url, titre, lieu.
+  // `titre`, `lieu` : lus dans la page quand la liste ne les donne pas.
+  // `corps` / `fin` : où commence et finit le texte de l'annonce.
+  // `suisse` : doit se trouver dans le bloc (ou la page) d'une offre en Suisse.
+  // `ville` : employeur d'un seul lieu. Sans ville ni lieu lu : aucun lieu.
+  async maison({ liste, bloc, titre, lieu, corps, fin, suisse, sauf, ville, pages }) {
+    const re = (m, o = "i") => (m ? new RegExp(m, o) : null);
+    const [reTitre, reLieu, reCorps, reFin, reSuisse, reSauf] = [titre, lieu, corps, fin, suisse, sauf].map(m => re(m));
+    const net = h => propreHtml(h ?? "").replace(/\s+/g, " ").trim();
+    const offres = new Map();
+    const adresses = [].concat(liste);
+    for (let i = 0; i < adresses.length; i++) {
+      const html = await lirePagePartagee(adresses[i]);
+      const avant = offres.size;
+      for (const m of html.matchAll(re(bloc, "gi"))) {
+        const g = m.groups;
+        let url; try { url = new URL(entites(g.url).replace(/#.*$/, ""), adresses[i]).href; } catch { continue; }
+        const t = net(g.titre);
+        if (offres.has(url) || reSauf?.test(`${t} ${url}`) || (reSuisse && g.lieu !== undefined && !reSuisse.test(g.lieu))) continue;
+        const lieuListe = net(g.lieu).replace(reSuisse ?? /(?!)/, "").replace(/^[\s,]+|[\s,]+$/g, "");
+        offres.set(url, { url, titre: t, lieu: lieuListe || ville, surListe: g.lieu !== undefined });
+      }
+      // `pages` : « ?page={n} », lues tant qu'elles apportent des offres.
+      if (pages && offres.size > avant && adresses.length < 30) adresses.push(pages.replace("{n}", String(adresses.length)));
+      await pause(300);
+    }
+    return [...offres.values()].map(o => {
+      const u = new URL(o.url);
+      return {
+        ref: (u.pathname.replace(/\/$/, "") + (u.searchParams.get("jobID") ? `?${u.searchParams.get("jobID")}` : "")).slice(-120),
+        titre: o.titre || "offre", url: o.url, lieu: o.lieu ?? "CH",
+        detail: async () => {
+          const page = (await lirePagePartagee(o.url)).replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style|nav|form|noscript|svg|button)\b[\s\S]*?<\/\1>/gi, "");
+          if (reSuisse && !o.surListe && !reSuisse.test(page)) return { suisse: false };
+          const debut = page.match(reCorps);
+          if (!debut) throw new Error("texte de l'annonce introuvable");
+          const suite = page.slice(debut.index + debut[0].length);
+          const arret = reFin ? suite.search(reFin) : -1;
+          const lu = net(page.match(reLieu ?? /(?!)/)?.[1]);
+          return {
+            titre: net(page.match(reTitre ?? /(?!)/)?.[1]) || undefined,
+            lieu: lu || undefined, html: suite.slice(0, arret > 0 ? arret : 20_000), suisse: true,
+          };
+        },
+      };
+    });
+  },
+
   // Helbling : la liste publique (helbling.ch/de/karriere/jobs) range chaque
   // offre dans un <li data-tags="{location, employmentRange, type}">. Le lieu
   // et le contrat viennent de ces étiquettes ; le texte, de la page de l'offre.
@@ -1414,7 +1465,7 @@ const LECTEURS = {
 };
 
 // ─── Synchronisation d'une entreprise ────────────────────────────────
-const CHAMPS = ["langue", "metier", "title", "location", "contract_type", "taux_min", "taux_max", "apply_url"];
+const CHAMPS = ["langue", "metier", "canton", "title", "location", "contract_type", "taux_min", "taux_max", "apply_url"];
 // Les deux fermetures qui attendent une confirmation la nuit suivante : le
 // message d'erreur de la première nuit sert de mémoire.
 const PREMIERE_NUIT_VIDE = "flux vide, première nuit";
@@ -1504,6 +1555,8 @@ async function synchroniser(src, essai) {
   // 2. Phrases communes de l'entreprise (avantages, slogans, présentation),
   // calculées quand assez de textes sont lus, et gardées pour les passes où
   // seules quelques offres nouvelles le sont.
+  // `sansTexte` : présentation de l'employeur placée avant le poste (Alpiq).
+  if (params.sansTexte) for (const b of brutes) if (b.html) b.html = b.html.replace(new RegExp(params.sansTexte, "i"), "");
   const avecTexte = brutes.filter(b => !b._ecartee && b.html).map(b => ({ html: b.html, titre: b.titre }));
   let communes;
   if (avecTexte.length >= 8) {
@@ -1513,6 +1566,7 @@ async function synchroniser(src, essai) {
     communes = new Set(src.phrases_communes ?? []);
   }
 
+  const jumelles = new Set();
   for (const b of brutes) {
     if (b._ecartee) continue;
     // Une offre sans intitulé (lien d'image ou de bandeau pris pour une offre)
@@ -1555,7 +1609,19 @@ async function synchroniser(src, essai) {
     // Métier (famille de postes), pour le tri par métier du panneau des offres et d'Explorer.
     o.metier = metierOffre(o.title, o.description ?? ex?.description ?? "");
     // Canton du lieu de travail, pour le filtre d'Explorer et les pages /emploi.
-    o.canton = cantonPoste(o.location === undefined ? ex?.location : o.location, src.companies.canton);
+    // `lieuxCantons` : ville homonyme dont la page donne le canton (Hilti est à
+    // Buchs SG, pas à Buchs ZH, alors que sa fiche est à Zurich).
+    const lieu = o.location === undefined ? ex?.location : o.location;
+    o.canton = params.lieuxCantons?.[lieu] ?? cantonPoste(lieu, src.companies.canton);
+    // SuccessFactors sort une annonce une fois par langue du site, même saisie
+    // dans une seule (Breitling : « Horloger » deux fois) : même titre, même
+    // lieu, même texte, une seule offre. Le lecteur les range par référence,
+    // le choix est donc le même chaque nuit ; la jumelle est fermée plus bas.
+    if (outil === "successfactors" && o.location && (o.description ?? "").length >= 40) {
+      const cle = `${o.title}|${o.location}|${o.description}`;
+      if (jumelles.has(cle)) continue;
+      jumelles.add(cle);
+    }
     bilan.lues++;
     parRef.delete(o.source_ref);
     if (!ex) {

@@ -45,6 +45,9 @@ function reparer(s) {
   return out;
 }
 const entites = s => reparer(reparer(s)
+  // « &amp;amp;uuml; » (CMS) : encodé deux ou trois fois. « &lt; » n'est pas
+  // concerné, pour ne jamais faire apparaître de balise dans un texte.
+  .replace(/&(?:amp;)+(?=(?!lt;|gt;|amp;)[a-z][a-z0-9]{1,9};|#)/gi, "&")
   .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
   .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
   .replace(/&([a-zA-Z])(acute|grave|circ|uml|cedil|tilde|ring|caron);/g, (_, l, a) => (l + ACCENTS[a]).normalize("NFC"))
@@ -226,6 +229,8 @@ function presenteEntreprise(l, entreprise) {
  * proprement.
  */
 // Lignes administratives sans rapport avec le travail (organisations internationales…).
+// « Role type: Permanent | Location: Lausanne | Model: Hybrid » (Alpiq).
+const FICHE_EN_LIGNE = /^[^|:]{3,30}:[^|:]*\|[^|:]{3,30}:[^|:]*\|/;
 const ADMINISTRATIF = /^(deadline for applications|hardship level|family type|residential location|grade\b|job location|location\b|lieu\b|standort\b|reference|référence|job id|req(uisition)? id|posting date|date de publication|no\.? du poste|vacancy (no|notice)|date de clôture|closing date|arbeitsort|einsatzort|lieu de travail|place of work|luogo di lavoro|online seit|en ligne depuis|online since|publiziert am|publié le)/i;
 // Citation d'un responsable sur le poste, sur toute sa ligne : « Das sagt Daniel
 // Eberhard, Leiter Bau zur Stelle: "Bauen ist deine Leidenschaft? …" ».
@@ -292,7 +297,7 @@ function resume(html, entreprise, titre = "", communes = null) {
   // Phrases communes retirées partout, avant tout le reste.
   const sansCommunes = l => (communes?.size ? phrasesDe(l).filter(p => !communes.has(clePhrase(p))).join(" ") : l);
   const lignes = texte(html)
-    .filter(l => !ADMINISTRATIF.test(l) && !LIGNE_FICHE(l) && !SIGNATURE(l) && !EN_TETE(l) && !CITATION.test(l))
+    .filter(l => !ADMINISTRATIF.test(l) && !FICHE_EN_LIGNE.test(l) && !LIGNE_FICHE(l) && !SIGNATURE(l) && !EN_TETE(l) && !CITATION.test(l))
     // Ligne qui commence par le titre de l'offre suivi de ses conditions
     // (« Key Account Manager Retail 100% Lenzburg, AG Du willst… », « Senior
     // IT/OT Systems Engineer (w/m/d) 80% - 100% Du möchtest… ») : on garde ce
@@ -366,7 +371,7 @@ function taux(titre) {
 function contratTexte(html) {
   const t = texte(html).join(" ").toLowerCase();
   if (/(?<!un)befristet(?:e[nrs]?)?\s+(?:auf|bis|für)\b|(?<!un)befristete\s+(?:stelle|anstellung|position)|\bcdd\b|durée déterminée|fixed[- ]term|tempo determinato/.test(t)) return "CDD";
-  if (/unbefristet|festanstellung|feste anstellung|\bcdi\b|durée indéterminée|permanent (?:position|contract|role|employment)|tempo indeterminato/.test(t)) return "CDI";
+  if (/unbefristet|festanstellung|feste anstellung|\bcdi\b|durée indéterminée|permanent (?:position|contract|role|employment)|role type: permanent|tempo indeterminato/.test(t)) return "CDI";
   return null;
 }
 function contrat(titre, indice) {
@@ -507,7 +512,7 @@ const VILLES_FR = {
   sciaffusa: "Schaffhouse", bienna: "Bienne",
   // Une seule forme pour Bellinzona, déjà la plus répandue dans les offres.
   bellinzone: "Bellinzona",
-  geneve: "Genève", neuchatel: "Neuchâtel", "la chaux-de-fonds": "La Chaux-de-Fonds", "villars sur glane": "Villars-sur-Glâne", "villars-sur-glane": "Villars-sur-Glâne",
+  lancy: "Lancy", geneve: "Genève", neuchatel: "Neuchâtel", "la chaux-de-fonds": "La Chaux-de-Fonds", "villars sur glane": "Villars-sur-Glâne", "villars-sur-glane": "Villars-sur-Glâne",
   staefa: "Stäfa", "st-gall": "Saint-Gall", "biel-bienne": "Bienne", "baden-daettwil": "Baden-Dättwil", thun: "Thoune", "dübendorf-stettbach": "Dübendorf",
   remote: "Télétravail", westschweiz: "Suisse romande", romandie: "Suisse romande", zentralschweiz: "Suisse centrale", ostschweiz: "Suisse orientale", nordwestschweiz: "Suisse du Nord-Ouest", deutschschweiz: "Suisse alémanique", tessin: "Tessin", "home office": "Télétravail", "homeoffice": "Télétravail",
 };
@@ -519,7 +524,7 @@ const VILLES_FR = {
  * mentions administratives), coupées proprement vers 420 signes.
  */
 function repli(html) {
-  const lignes = texte(html).filter(l => !ADMINISTRATIF.test(l) && l.split(/\s+/).length >= 6);
+  const lignes = texte(html).filter(l => !ADMINISTRATIF.test(l) && !FICHE_EN_LIGNE.test(l) && l.split(/\s+/).length >= 6);
   let out = "";
   for (const l of lignes) {
     if ((out + " " + l).length > 420) break;
