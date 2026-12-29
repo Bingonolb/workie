@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getUser, createClient } from "@/lib/supabase/server";
+import { publiciteOuverte } from "@/lib/ouverture";
 import { tRequete, langueRequete } from "@/i18n/requete";
 
 export async function POST(request: Request) {
   const baseUrl = SITE_URL;
 
   try {
+    if (!publiciteOuverte) return NextResponse.json({ error: (await tRequete())("pubs.eFerme") }, { status: 403 });
     if (!process.env.STRIPE_SECRET_KEY) {
       return NextResponse.json({ error: (await tRequete())("pubs.eStripe") }, { status: 500 });
     }

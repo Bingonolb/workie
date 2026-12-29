@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { revendicationOuverte, creationOuverte } from "@/lib/ouverture";
+import { revendicationOuverte, creationOuverte, publiciteOuverte } from "@/lib/ouverture";
 import { catalogueEmploi, CANTONS, type Page } from "@/lib/pagesEmploi";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { nomCanton } from "@/i18n/cantons";
@@ -60,7 +60,7 @@ export async function PiedAccueil() {
       liens: [
         ...(revendicationOuverte ? [{ href: "/pour-les-entreprises", label: t("pied.gererFiche") }] : []),
         ...(creationOuverte ? [{ href: "/creer-entreprise", label: t("accueil.ajouterEntreprise") }] : []),
-        { href: "/annonceurs", label: t("pied.publicite") },
+        ...(publiciteOuverte ? [{ href: "/annonceurs", label: t("pied.publicite") }] : []),
       ],
     },
     {
@@ -72,7 +72,7 @@ export async function PiedAccueil() {
         { href: "/mentions-legales", label: t("pied.mentions") },
       ],
     },
-  ];
+  ].filter(c => c.liens.length > 0);
 
   const ParCanton = cantons.length > 0 && (
     <details className="pied-cantons">
@@ -94,7 +94,7 @@ export async function PiedAccueil() {
         .pied-in { max-width: 980px; margin: 0 auto; }
         .pied a { color: var(--text-muted); text-decoration: none; transition: color .15s; }
         .pied a:hover { color: var(--text); }
-        .pied-haut { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 28px; }
+        .pied-haut { display: grid; grid-template-columns: 1.3fr repeat(${rubriques.length}, 1fr); gap: 28px; }
         .pied-marque p { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-top: 10px; max-width: 240px; }
         .pied-titre { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
         .pied-liste { display: grid; gap: 9px; justify-items: start; }

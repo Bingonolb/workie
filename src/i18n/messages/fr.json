@@ -1311,6 +1311,7 @@
     "eMontant": "Montant invalide",
     "eAuth": "Non authentifié",
     "eStripeUrl": "Stripe n'a pas retourné d'URL",
+    "eFerme": "L'achat de publicités est en pause pour le moment.",
     "eStripe": "Stripe non configuré",
     "eImage": "Une image est requise (upload ou URL)."
   },

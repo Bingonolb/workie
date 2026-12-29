@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/i18n/FournisseurLangue";
+import { publiciteOuverte } from "@/lib/ouverture";
 import { Logo } from "@/components/Logo";
 
 /**
@@ -32,7 +33,7 @@ export function Footer() {
         <nav className="pied-liens">
           {/* /salaires n'était liée depuis aucune navigation : page publique,
               indexée, mais introuvable depuis l'interface. */}
-          <Link href="/annonceurs" style={lien} className="pied-lien-large">{t("pied.annonceurs")}</Link>
+          {publiciteOuverte && <Link href="/annonceurs" style={lien} className="pied-lien-large">{t("pied.annonceurs")}</Link>}
           <Link href="/cgu" style={lien}>{t("pied.cguCourt")}</Link>
           <Link href="/confidentialite" style={lien}>{t("pied.confidentialite")}</Link>
           <Link href="/mentions-legales" style={lien}>{t("pied.mentions")}</Link>

@@ -17,6 +17,14 @@ const VENTE_PRO: boolean = false;
 export const revendicationOuverte = VENTE_PRO && (process.env.NEXT_PUBLIC_REVENDICATION_OUVERTE ?? "").trim() === "1";
 
 /**
+ * Vente de publicités : EN PAUSE depuis le 2026-12-29, accord de Luc. Vendre en
+ * ligne exige un nom clair et une adresse postale (LCD, art. 3 al. 1 let. s),
+ * et l'entreprise n'est créée qu'en 2027. Remettre `true` rouvre tout.
+ */
+const VENTE_PUBLICITE: boolean = false;
+export const publiciteOuverte = VENTE_PUBLICITE;
+
+/**
  * « Créer son entreprise » : NEXT_PUBLIC_CREATION_OUVERTE = 1. Activée sur
  * l'adresse d'essai seulement tant que Luc ne l'a pas validée.
  */

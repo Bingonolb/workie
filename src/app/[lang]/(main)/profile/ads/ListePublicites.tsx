@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { activerCampagneDepuisSession } from "@/lib/activationAbonnement";
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
+import { publiciteOuverte } from "@/lib/ouverture";
 import { getUserCampaigns, deleteUserCampaign } from "@/lib/actions/ads";
 
 import Image from "next/image";
@@ -81,7 +82,7 @@ export async function ListePublicites({ sp, dansEspace }: { sp: Record<string, s
           <section className="carte-espace" style={{ marginBottom: 16 }}>
             <div className="carte-titre">
               <h2 style={{ display: "flex", alignItems: "center", gap: 8 }}><Megaphone size={16} aria-hidden="true" /> {t("pubs.titre")}</h2>
-              {campaigns.length > 0 && <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque btn-sm"><Plus size={15} aria-hidden="true" /> {t("pubs.nouvelle")}</Link>}
+              {publiciteOuverte && campaigns.length > 0 && <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque btn-sm"><Plus size={15} aria-hidden="true" /> {t("pubs.nouvelle")}</Link>}
             </div>
             {campaigns.length > 0 ? (
               <p style={{ padding: "12px 22px 14px", fontSize: 13.5, color: "var(--text-muted)" }}>{resume}</p>
@@ -92,8 +93,8 @@ export async function ListePublicites({ sp, dansEspace }: { sp: Record<string, s
                   <Megaphone size={24} color="var(--brand)" strokeWidth={1.7} aria-hidden="true" />
                 </div>
                 <p style={{ fontSize: 16, fontWeight: 800, color: "var(--text)", marginBottom: 6 }}>{t("pubs.aucune")}</p>
-                <p style={{ fontSize: 13.5, color: "var(--text-muted)", maxWidth: 380, margin: "0 auto 20px", lineHeight: 1.6 }}>{t("pubs.aucuneTexte")}</p>
-                <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque"><Plus size={16} aria-hidden="true" /> {t("pubs.premiere")}</Link>
+                <p style={{ fontSize: 13.5, color: "var(--text-muted)", maxWidth: 380, margin: "0 auto 20px", lineHeight: 1.6 }}>{t(publiciteOuverte ? "pubs.aucuneTexte" : "pubs.eFerme")}</p>
+                {publiciteOuverte && <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque"><Plus size={16} aria-hidden="true" /> {t("pubs.premiere")}</Link>}
               </div>
             )}
           </section>
@@ -107,9 +108,9 @@ export async function ListePublicites({ sp, dansEspace }: { sp: Record<string, s
                 <h1 style={{ fontSize: 28, fontWeight: 900, color: "var(--text)", letterSpacing: "-0.03em", marginBottom: 4 }}>{t("pubs.titre")}</h1>
                 <p style={{ fontSize: 14, color: "var(--text-muted)" }}>{resume}</p>
               </div>
-              <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque">
+              {publiciteOuverte && <Link href="/profile/ads/new" className="btn btn-marque">
                 <Plus size={16} aria-hidden="true" /> {t("pubs.nouvelle")}
-              </Link>
+              </Link>}
             </div>
           </>
         )}
@@ -137,11 +138,11 @@ export async function ListePublicites({ sp, dansEspace }: { sp: Record<string, s
             </div>
             <h2 style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginBottom: 10 }}>{t("pubs.aucune")}</h2>
             <p style={{ fontSize: 14, color: "var(--text-muted)", maxWidth: 400, margin: "0 auto 28px", lineHeight: 1.7 }}>
-              {t("pubs.aucuneTexte")}
+              {t(publiciteOuverte ? "pubs.aucuneTexte" : "pubs.eFerme")}
             </p>
-            <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque btn-lg">
+            {publiciteOuverte && <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} className="btn btn-marque btn-lg">
               <Plus size={16} aria-hidden="true" /> {t("pubs.premiere")}
-            </Link>
+            </Link>}
           </div>
         ) : (
           <>
@@ -203,18 +204,18 @@ export async function ListePublicites({ sp, dansEspace }: { sp: Record<string, s
               ))}
             </div>
 
-            <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} style={{
+            {publiciteOuverte && <Link href={dansEspace ? "/espace-entreprise/publicites/nouvelle" : "/profile/ads/new"} style={{
               display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
               marginTop: 16, padding: "16px", borderRadius: 16,
               border: "1.5px dashed var(--border2)", background: "var(--surface2)",
               color: "#8b5cf6", fontWeight: 700, fontSize: 14, textDecoration: "none",
             }}>
               <Plus size={18} aria-hidden="true" /> {t("pubs.lancer")}
-            </Link>
+            </Link>}
           </>
         )}
 
-        <div style={{ marginTop: 28, background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 14, padding: "16px 20px" }}>
+        {publiciteOuverte && <div style={{ marginTop: 28, background: "var(--surface2)", border: "1px solid var(--border)", borderRadius: 14, padding: "16px 20px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
             <Megaphone size={14} color="#8b5cf6" aria-hidden="true" />
             <p style={{ fontSize: 12, fontWeight: 700, color: "var(--text)" }}>{t("pubs.comment")}</p>
@@ -232,7 +233,7 @@ export async function ListePublicites({ sp, dansEspace }: { sp: Record<string, s
               </div>
             ))}
           </div>
-        </div>
+        </div>}
     </>
   );
 

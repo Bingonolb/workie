@@ -10,6 +10,8 @@ import { getApercuEntreprises, localiserApercu } from "@/lib/apercuAccueil";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { melangerAvecAnnonces } from "@/lib/annoncesExemple";
 import { CANTON_WEIGHTS, DUREE_MIN, DUREE_MAX } from "@/lib/ads/pricing";
+import { publiciteOuverte } from "@/lib/ouverture";
+import { redirect } from "next/navigation";
 import { meta } from "@/i18n/meta";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { LOCALE_INTL } from "@/i18n/config";
@@ -50,6 +52,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * appliqué à la création.
  */
 export default async function AnnonceursPage() {
+  if (!publiciteOuverte) redirect("/");
   const [employeurs, demo, t, langue] = await Promise.all([compterEmployeurs(), getApercuEntreprises(), tServeur(), langueDeLaPage()]);
   const chiffres = [
     { valeur: employeurs.toLocaleString(LOCALE_INTL[langue]), libelle: t("annonceurs.employeurs") },

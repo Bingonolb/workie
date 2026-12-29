@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { createClient, getNiveauAal } from "@/lib/supabase/server";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { publiciteOuverte } from "@/lib/ouverture";
 import { tarifEffectif, prixForfait, dureeValide, dateDeFin } from "@/lib/ads/pricing";
 import { verifierAnnonce } from "@/lib/ads/moderation";
 import { estSuspendueParSignalements, decalerFin, montantARembourser } from "@/lib/ads/remboursement";
@@ -160,6 +161,7 @@ export async function createUserCampaign(
   formData: FormData,
 ): Promise<{ error?: string; campaignId?: string }> {
   try {
+    if (!publiciteOuverte) return { error: (await tRequete())("pubs.eFerme") };
     const { supabase, user } = await requireUser();
 
     const format = String(formData.get("format") || "") as AdFormat;
@@ -535,6 +537,7 @@ export async function createCampaign(
   formData: FormData,
 ): Promise<{ error?: string; campaignId?: string }> {
   try {
+    if (!publiciteOuverte) return { error: (await tRequete())("pubs.eFerme") };
     const { supabase, companyId } = await requireBusiness();
 
     const format = String(formData.get("format") || "") as AdFormat;

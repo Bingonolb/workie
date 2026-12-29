@@ -13,7 +13,7 @@ import { StylesLanding, NavLanding } from "@/components/StylesLanding";
 import { RechercheRevendication } from "@/app/[lang]/pour-les-entreprises/RechercheRevendication";
 import { getApercuEntreprises, localiserApercu } from "@/lib/apercuAccueil";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
-import { revendicationOuverte, accueilCompact, offresSynchro } from "@/lib/ouverture";
+import { revendicationOuverte, publiciteOuverte, accueilCompact, offresSynchro } from "@/lib/ouverture";
 import { AccueilCompact } from "@/components/AccueilCompact";
 import { fetchGridPage } from "@/lib/actions/companies";
 import type { Company } from "@/lib/types";
@@ -458,7 +458,7 @@ export default async function Home() {
           Montrer plutôt qu'expliquer : la pile mêle cinq fiches et cinq
           annonces d'exemple, et c'est en la faisant glisser qu'on voit qu'une
           annonce a ici la forme du contenu qui l'entoure. */}
-      <section className="landing-section" style={{ padding: "88px 24px", borderTop: "1px solid var(--border)" }}>
+      {publiciteOuverte && <section className="landing-section" style={{ padding: "88px 24px", borderTop: "1px solid var(--border)" }}>
         <div className="landing-pub" style={{ maxWidth: 1040, margin: "0 auto" }}>
           <div>
             <p className="landing-eyebrow" style={{ textAlign: "left" }}>{t("landing.annonceurs")}</p>
@@ -505,7 +505,7 @@ export default async function Home() {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ── FAQ ── */}
       <LandingFaq />

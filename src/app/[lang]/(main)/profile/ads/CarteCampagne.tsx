@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Copy, RotateCcw, AlertTriangle } from "lucide-react";
 import type { AdCampaign } from "@/lib/actions/ads";
+import { publiciteOuverte } from "@/lib/ouverture";
 import { PayUserCampaignButton } from "./PayUserCampaignButton";
 import { DeleteCampaignButton } from "./DeleteCampaignButton";
 import { SilhouetteFormat } from "@/components/ads/SilhouetteFormat";
@@ -132,7 +133,7 @@ export function CarteCampagne({
           {/* Payer une campagne dont les dates sont passées
               n'achèterait rien : le bouton cède la place à ce qui
               reste possible, relancer ou supprimer. */}
-          {c.status === "payment_pending" && !expiree && (
+          {c.status === "payment_pending" && !expiree && publiciteOuverte && (
             <PayUserCampaignButton campaignId={c.id} total={Number(c.total_budget_chf)} />
           )}
           {c.status !== "payment_pending" && (
@@ -140,7 +141,7 @@ export function CarteCampagne({
               {t("pubs.voirStats")}
             </Link>
           )}
-          <Link
+          {publiciteOuverte && <Link
             href={`/profile/ads/new?headline=${encodeURIComponent(c.headline)}&format=${c.format}&cta_label=${encodeURIComponent(c.cta_label)}&cta_url=${encodeURIComponent(c.cta_url)}&image=${encodeURIComponent(c.image_url)}`}
             // Relancer est l'action qu'on attend d'une campagne terminee ;
             // dupliquer n'est qu'une commodite. Le premier se donne le poids
@@ -150,7 +151,7 @@ export function CarteCampagne({
             {aRelancer
               ? <><RotateCcw size={11} aria-hidden="true" /> {t("pubs.relancer")}</>
               : <><Copy size={11} aria-hidden="true" /> {t("pubs.dupliquer")}</>}
-          </Link>
+          </Link>}
           {/* La suppression s'écarte du bouton de paiement plutôt que de le
               jouxter : ce sont les deux actions les plus opposées de la carte,
               et sur téléphone le pouce vise large. */}

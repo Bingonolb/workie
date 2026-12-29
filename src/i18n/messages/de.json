@@ -1311,6 +1311,7 @@
     "eMontant": "Ungültiger Betrag",
     "eAuth": "Nicht angemeldet",
     "eStripeUrl": "Stripe hat keine URL zurückgegeben",
+    "eFerme": "Der Kauf von Werbung ist zurzeit pausiert.",
     "eStripe": "Stripe nicht konfiguriert",
     "eImage": "Ein Bild ist erforderlich (Upload oder URL)."
   },

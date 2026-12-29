@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { catalogueEmploi } from "@/lib/pagesEmploi";
+import { publiciteOuverte } from "@/lib/ouverture";
 import { urlFiche } from "@/lib/urlFiche";
 import { urlOffre } from "@/lib/urlOffre";
 import { OUVERTES, type Langue } from "@/i18n/config";
@@ -44,7 +45,7 @@ export async function planDuSite(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: Page[] = [
     { chemin: "/",                lastModified: STATIC_LAST_MOD, changeFrequency: "daily",   priority: 1.0 },
     { chemin: "/explore",         lastModified: STATIC_LAST_MOD, changeFrequency: "hourly",  priority: 0.9 },
-    { chemin: "/annonceurs",      lastModified: STATIC_LAST_MOD, changeFrequency: "monthly", priority: 0.6 },
+    ...(publiciteOuverte ? [{ chemin: "/annonceurs", lastModified: STATIC_LAST_MOD, changeFrequency: "monthly", priority: 0.6 } as Page] : []),
     { chemin: "/cgu",             lastModified: STATIC_LAST_MOD, changeFrequency: "yearly",  priority: 0.2 },
     { chemin: "/confidentialite", lastModified: STATIC_LAST_MOD, changeFrequency: "yearly",  priority: 0.2 },
   ];

@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Flame, Megaphone, Building2, ChevronRight, Check } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useFavorisInvite } from "@/lib/favorisInvite";
-import { revendicationOuverte } from "@/lib/ouverture";
+import { revendicationOuverte, publiciteOuverte } from "@/lib/ouverture";
 
 const carte: React.CSSProperties = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16 };
 const ligne: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", textDecoration: "none", color: "var(--text)", fontSize: 14.5, fontWeight: 600 };
@@ -66,15 +66,15 @@ export function ProfilVisiteur() {
       </div>
 
       <div style={{ ...carte, overflow: "hidden" }}>
-        <div style={{ ...ligne, justifyContent: "space-between", borderBottom: "1px solid var(--border)" }}>
+        <div style={{ ...ligne, justifyContent: "space-between", borderBottom: revendicationOuverte || publiciteOuverte ? "1px solid var(--border)" : "none" }}>
           <span>{t("profil.theme")}</span>
           <ThemeToggle />
         </div>
-        <Link href="/annonceurs" style={{ ...ligne, borderBottom: revendicationOuverte ? "1px solid var(--border)" : "none" }}>
+        {publiciteOuverte && <Link href="/annonceurs" style={{ ...ligne, borderBottom: revendicationOuverte ? "1px solid var(--border)" : "none" }}>
           <Megaphone size={18} color="var(--brand)" aria-hidden="true" />
           <span style={{ flex: 1 }}>{t("profil.publicite")}</span>
           <ChevronRight size={18} color="var(--text-muted)" aria-hidden="true" />
-        </Link>
+        </Link>}
         {revendicationOuverte && (
           <Link href="/pour-les-entreprises" style={ligne}>
             <Building2 size={18} color="var(--brand)" aria-hidden="true" />
