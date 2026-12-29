@@ -66,7 +66,6 @@ export async function adminUpdateCompany(id: string, formData: FormData): Promis
     revaliderPage("/explore");
     revaliderPage("/admin/companies");
     revalidateTag("companies", {});
-    revalidateTag("top-companies", {});
     // Le texte est bien enregistré ; l'avertissement ne concerne que l'image.
     return avertissement ? { avertissement } : {};
   } catch (e) {
@@ -152,7 +151,6 @@ export async function adminAddCompany(formData: FormData): Promise<{ error?: str
     revaliderPage("/explore");
     revaliderPage("/admin/companies");
     revalidateTag("companies", {});
-    revalidateTag("top-companies", {});
     // La fiche est créée ; l'avertissement ne concerne que l'image.
     return avertissement ? { avertissement } : {};
   } catch (e) {
@@ -190,7 +188,6 @@ export async function adminDeleteCompany(id: string): Promise<{ error?: string }
     revaliderPage("/explore");
     revaliderPage("/admin/companies");
     revalidateTag("companies", {});
-    revalidateTag("top-companies", {});
     revalidateTag("landing-counts", {});
   } catch (e) {
     return { error: (e as Error).message };

@@ -5,7 +5,6 @@ import { Activite } from "./Activite";
 import { CANTON_NAMES } from "@/lib/types";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { nomCanton } from "@/i18n/cantons";
-import { nomSecteur } from "@/i18n/secteurs";
 
 const PERIODES = [7, 30, 90] as const;
 
@@ -37,7 +36,6 @@ export default async function TableauDeBord({ searchParams }: { searchParams: Pr
         periode={periode}
         totaux={{ visites: Number(s.visites), postuler: Number(s.postuler), site: Number(s.clics_offres), favoris: Number(s.favoris_nouveaux), partages: Number(s.partages) }}
         visitesAvant={Number(s.visites_avant)} favorisTotal={Number(s.favoris_total)}
-        rang={Number(s.rang_secteur)} totalSecteur={Number(s.total_secteur)} secteur={c ? nomSecteur(c.sector, langue) : ""}
       />
 
       <div className="grille-espace">

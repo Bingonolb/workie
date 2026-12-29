@@ -4,12 +4,12 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Search, X, Pencil, ExternalLink, ChevronRight } from "lucide-react";
-import type { Company } from "@/lib/types";
+import type { CompanyAdmin } from "@/lib/types";
 import { lieuAffiche } from "@/lib/types";
 import { largeurCouverture } from "@/lib/coverUrl";
 import { urlFiche } from "@/lib/urlFiche";
 
-export function AdminCompanyList({ companies }: { companies: Company[] }) {
+export function AdminCompanyList({ companies }: { companies: CompanyAdmin[] }) {
   const router = useRouter();
   const [input, setInput] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -44,7 +44,7 @@ export function AdminCompanyList({ companies }: { companies: Company[] }) {
     return () => document.removeEventListener("mousedown", handler);
   }, []);
 
-  const bySector = filtered.reduce<Record<string, Company[]>>((acc, c) => {
+  const bySector = filtered.reduce<Record<string, CompanyAdmin[]>>((acc, c) => {
     (acc[c.sector] ??= []).push(c);
     return acc;
   }, {});

@@ -2,7 +2,7 @@ import { meta } from "@/i18n/meta";
 import { tServeur, langueDeLaPage } from "@/i18n/page";
 import { nomCanton } from "@/i18n/cantons";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { etatCreation } from "@/lib/actions/creationEntreprise";
@@ -17,7 +17,8 @@ export const generateMetadata = () => meta({ titre: "creation.metaTitre", indexe
 
 export default async function PageCreerEntreprise({ searchParams }: { searchParams: Promise<{ demande?: string; formulaire?: string }> }) {
   const { demande, formulaire } = await searchParams;
-  if (!creationOuverte) notFound();
+  // Vente en pause : les liens déjà connus de Google mènent à l'accueil.
+  if (!creationOuverte) redirect("/");
   const [user, secteurs, etat, t, langue] = await Promise.all([getUser(), getSecteursEnLigne(), etatCreation(demande), tServeur(), langueDeLaPage()]);
   // Les noms complets de saisie (« Saint-Gall », « Bâle-Campagne »), pas les
   // abréviations d'affichage des fiches.

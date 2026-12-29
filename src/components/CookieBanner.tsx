@@ -34,8 +34,8 @@ export function CookieBanner() {
     if (!readConsent()) setVisible(true);
   }, []);
 
-  const accept = () => { writeConsent("accepted"); setVisible(false); };
-  const decline = () => { writeConsent("declined"); setVisible(false); };
+  // Rien à refuser : seuls des cookies indispensables existent. Un seul bouton.
+  const compris = () => { writeConsent("lu"); setVisible(false); };
 
   if (!visible) return null;
 
@@ -59,19 +59,12 @@ export function CookieBanner() {
         </Link>
       </p>
       <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
-        <button type="button" onClick={decline} style={{
-          fontSize: 12, fontWeight: 700, color: "var(--text-muted)",
-          background: "none", border: "1px solid var(--border)",
-          borderRadius: 8, padding: "7px 14px", cursor: "pointer",
-        }}>
-          {t("divers.refuser")}
-        </button>
-        <button type="button" onClick={accept} style={{
+        <button type="button" onClick={compris} style={{
           fontSize: 12, fontWeight: 700, color: "#fff",
           background: "#8b5cf6", border: "none",
           borderRadius: 8, padding: "7px 16px", cursor: "pointer",
         }}>
-          {t("divers.accepter")}
+          {t("divers.compris")}
         </button>
       </div>
     </div>

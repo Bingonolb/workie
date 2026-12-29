@@ -1,11 +1,9 @@
 "use server";
 
-import { lu } from "@/lib/lu";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { captureServerError } from "@/lib/monitoring";
-import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { refusDeContribution } from "@/lib/actions/compteVerifie";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,8 +29,7 @@ async function ecrireFlamme(companyId: string, pose: boolean): Promise<void> {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    // Un compte tout juste créé ne doit pas pouvoir déplacer une entreprise
-    // dans le classement — c'est le levier de la fabrication de réputation.
+    // Un compte tout juste créé ne pèse pas sur l'ordre interne des fiches.
     if (!user || refusDeContribution(user)) return;
     if (await isBusiness(supabase, user.id)) return;
 
@@ -52,9 +49,7 @@ async function ecrireFlamme(companyId: string, pose: boolean): Promise<void> {
     }
 
     // Pas de vidage de cache ici : vider « companies » à chaque flamme
-    // recalculait tout le site (fiches, Explorer, classement) à chaque clic.
-    // La flamme ne compte plus dans le score, et le classement se rafraîchit
-    // seul toutes les minutes.
+    // recalculait tout le site (fiches, Explorer) à chaque clic.
   } catch (e) { captureServerError(e, { action: "ecrireFlamme", companyId }); }
 }
 
@@ -67,38 +62,8 @@ export async function retirerFlamme(companyId: string): Promise<void> {
 }
 
 // addBoost et addPenalty ont ete supprimees avec les boutons « +100 » et
-// « -100 ». Le classement ne mesure plus un jugement mais un interet :
-// favoris et visites, calcules en base (les partages ne comptent plus : ils ne se prouvent pas).
-
-export async function getTopCompanies(limit = 200) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("companies")
-    .select("id, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified").eq("masquee" as never, false as never)
-    .order("score", { ascending: false })
-    .order("avg_rating", { ascending: false })
-    .order("review_count", { ascending: false })
-    .limit(limit);
-  return data ?? [];
-}
-
-export const getCachedTopCompanies = unstable_cache(
-  async (limit: number) => {
-    const admin = createAdminClient();
-    const enLigne = await getSecteursEnLigne();
-    const { data } = await lu(() => admin
-      .from("companies")
-      .select("id, slug, name, sector, city, canton, employee_range, avg_rating, review_count, avg_salary_chf, cover_url, score, is_verified").eq("masquee" as never, false as never)
-      .in("sector", enLigne)
-      .order("score", { ascending: false })
-      .order("avg_rating", { ascending: false })
-      .order("review_count", { ascending: false })
-      .limit(limit), "classement");
-    return data ?? [];
-  },
-  ["top-companies-v2"],
-  { revalidate: 60, tags: ["top-companies"] }
-);
+// « -100 », puis le classement public lui-meme. Le score reste en base, pour
+// l'ordre interne des listes seulement : il n'est jamais affiche ni envoye.
 
 export const getCachedReviewCount = unstable_cache(
   async () => {

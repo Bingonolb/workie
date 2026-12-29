@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Eye, MousePointerClick, Link2, Flame, Share2, Trophy } from "lucide-react";
+import { Eye, MousePointerClick, Link2, Flame, Share2 } from "lucide-react";
 import { publicationOffres } from "@/lib/ouverture";
 import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
@@ -19,10 +19,9 @@ type Cle = "visites" | "postuler" | "site" | "favoris" | "partages";
  * ou quatre-vingt-dix jours, une rangée de barres fines se lisait comme un
  * code-barres.
  */
-export function Activite({ jours, periode, totaux, visitesAvant, favorisTotal, rang, totalSecteur, secteur }: {
+export function Activite({ jours, periode, totaux, visitesAvant, favorisTotal }: {
   jours: Jour[]; periode: number;
   totaux: Record<Cle, number>; visitesAvant: number; favorisTotal: number;
-  rang: number; totalSecteur: number; secteur: string;
 }) {
   const t = useT();
   const loc = useLangue() === "de" ? "de-CH" : "fr-CH";
@@ -64,14 +63,6 @@ export function Activite({ jours, periode, totaux, visitesAvant, favorisTotal, r
             </button>
           );
         })}
-        <div className="kpi kpi-fixe">
-          <span className="kpi-tete">
-            <span className="kpi-pastille" style={{ background: "var(--surface2)" }}><Trophy size={15} color="var(--text-muted)" strokeWidth={2} aria-hidden="true" /></span>
-            {t("espace.rangCourt")}
-          </span>
-          <span className="kpi-valeur">{t("espace.rang", { n: nf(rang) })}</span>
-          <span className="kpi-detail">{t("espace.rangSur", { n: nf(totalSecteur), secteur })}</span>
-        </div>
       </div>
 
       <div style={{ padding: "18px 22px 20px" }}>

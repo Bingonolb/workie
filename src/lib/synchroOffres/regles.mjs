@@ -534,6 +534,19 @@ function repli(html) {
   return out || null;
 }
 
+// Coordonnées d'une personne : adresse e-mail, téléphone, « Frau Müller ».
+const COORDONNEES = /[\p{L}\d._+-]+\s?(?:@|\(at\)|\[at\])\s?[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}|(?:\+\s?41|\b0041)[\s./()-]*(?:\d[\s./()-]*){8,}|(?<!\d)0\d{2}[\s./-]?\d{3}[\s./-]?\d{2}[\s./-]?\d{2}(?!\d)|(?<!\p{L})(?:Herrn?|Frau|Madame|Monsieur|Mme|M\.|Mrs?\.?|Ms\.?|Signora?)\s+(?:(?:Dr|Prof)\.\s*)*\p{Lu}[\p{Ll}-]+/u;
+/**
+ * Un aperçu décrit un poste, jamais une personne : la phrase qui donne un nom
+ * ou des coordonnées est retirée (LPD : même publiées, ces données restent
+ * protégées). Le candidat les trouve sur le site de l'employeur.
+ */
+const sansCoordonnees = s => {
+  if (!s || !COORDONNEES.test(s)) return s;
+  const r = phrasesDe(s).filter(p => !COORDONNEES.test(p)).join(" ").trim();
+  return r.length >= 25 ? r : null;
+};
+
 const offre = (o, entreprise, villeEntreprise, communes = null) => {
   const titre = titrePropre(o.titre);
   // Taux fourni par l'outil quand il le donne, sinon lu dans le titre.
@@ -547,7 +560,7 @@ const offre = (o, entreprise, villeEntreprise, communes = null) => {
     // quand il dit la durée en toutes lettres (« unbefristet », « CDI »).
     contract_type: contrat(entites(o.titre), o.contrat) ?? (o.html ? contratTexte(o.html) : null),
     taux_min: tmin, taux_max: tmax,
-    description: o.html !== undefined ? (resume(o.html, entreprise, titre, communes) || repli(o.html)) : undefined,
+    description: o.html !== undefined ? (sansCoordonnees(resume(o.html, entreprise, titre, communes)) || sansCoordonnees(repli(o.html))) : undefined,
     apply_url: o.url,
     // Date illisible (« Invalid Date ») : ignorée plutôt que de faire échouer l'offre.
     created_at: o.date && !Number.isNaN(new Date(o.date).getTime()) ? new Date(o.date).toISOString() : undefined,
@@ -589,4 +602,4 @@ function langueOffre(titre, texte) {
   return meilleure;
 }
 
-export { langueOffre, phrasesCommunes, clePhrase, lieuEnSuisse, CANTONS, lieuPropre, ADMINISTRATIF, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, contratTexte, offre };
+export { sansCoordonnees, langueOffre, phrasesCommunes, clePhrase, lieuEnSuisse, CANTONS, lieuPropre, ADMINISTRATIF, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, contratTexte, offre };

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Check, Search, MailCheck, LayoutDashboard, BadgeCheck, PenLine, BarChart3, Megaphone, Building2, ArrowRight } from "lucide-react";
 import { StylesLanding } from "@/components/StylesLanding";
@@ -37,7 +37,8 @@ const FAQ = (t: Traduire) => ([1, 2, 3, 4, 5, ...(creationOuverte ? [6] as const
 });
 
 export default async function PourLesEntreprises() {
-  if (!revendicationOuverte) notFound();
+  // Vente en pause : les liens déjà connus de Google mènent à l'accueil.
+  if (!revendicationOuverte) redirect("/");
   const t = await tServeur();
   return (
     <main className="landing-tons" style={{ minHeight: "100dvh", background: "var(--bg)", color: "var(--text)", display: "flex", flexDirection: "column" }}>

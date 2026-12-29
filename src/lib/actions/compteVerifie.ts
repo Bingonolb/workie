@@ -26,7 +26,7 @@ export function refusDeContribution(user: User | null): string | null {
   if (!user.email_confirmed_at) return "Confirme ton adresse email avant de participer.";
   const age = Date.now() - new Date(user.created_at).getTime();
   if (age < DELAI_AVANT_CONTRIBUTION_MS) {
-    return "Ton compte doit avoir au moins 24h pour agir sur le classement.";
+    return "Ton compte doit avoir au moins 24h pour participer.";
   }
   return null;
 }

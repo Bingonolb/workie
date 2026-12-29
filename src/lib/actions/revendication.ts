@@ -12,6 +12,7 @@ import { echapperIlike, ipVisiteur, limiteDepassee, motDePasseDuCompte } from "@
 import { sendCodeRevendication, sendDemandeRecue, sendRevendicationAValider } from "@/lib/email";
 import { ABONNEMENT, tarif, montantFacture, prixEnTest, type Formule, type Niveau } from "@/lib/tarifs";
 import { proMaxEnVente } from "@/lib/venteProMax";
+import { revendicationOuverte } from "@/lib/ouverture";
 import { categorieEnAttente } from "@/lib/categorieAttente";
 import { langueRequete, tRequete } from "@/i18n/requete";
 
@@ -340,7 +341,7 @@ export async function lancerAbonnement(id: string, formule: Formule, niveauDeman
   try {
     const user = await getUser();
     if (!user || !UUID.test(id) || !Object.hasOwn(ABONNEMENT, formule)) return { error: t("revend.eDemande") };
-    if (!process.env.STRIPE_SECRET_KEY) return { error: t("revend.ePaiementIndispo") };
+    if (!revendicationOuverte || !process.env.STRIPE_SECRET_KEY) return { error: t("revend.ePaiementIndispo") };
     // Pro Max ne se vend que là où il est montré aux candidats.
     const niveau: Niveau = niveauDemande === "pro_max" && proMaxEnVente() ? "pro_max" : "pro";
     if (niveauDemande !== niveau) return { error: t("revend.eDemande") };

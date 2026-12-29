@@ -215,7 +215,6 @@ export async function deleteReportedContent(
   // Invalidate all caches that might show the deleted content
   revalidateTag("companies", {});
   revalidateTag("reviews", {});
-  revalidateTag("top-companies", {});
   revalidateTag("landing-counts", {});
 
   return {};

@@ -125,6 +125,9 @@ const CANTONS = [
 
 
 
+/** « A-Z » ou le tri par défaut : une ancienne adresse (sort=score) retombe sur celui-ci. */
+const triConnu = (v?: string | null) => (v === "name" ? "name" : "recent");
+
 export function ExploreClient({
   initialCompanies,
   initialTotal,
@@ -185,7 +188,7 @@ export function ExploreClient({
   const [sector, setSector] = useState(() => (parametres.get("sector") ?? initialSector ?? ""));
   const [canton, setCanton] = useState(() => (parametres.get("canton") ?? initialCanton ?? ""));
   const [langue, setLangue] = useState(() => (parametres.get("langue") ?? ""));
-  const [sort, setSort] = useState(() => (parametres.get("sort") ?? initialSort ?? "recent"));
+  const [sort, setSort] = useState(() => triConnu(parametres.get("sort") ?? initialSort));
   // Ce qu'on explore : les entreprises ou leurs offres (« ?vue=offres »).
   // Même ajustement pendant le rendu que pour `view` : l'adresse fait foi.
   const vueListeUrl: "entreprises" | "offres" = parametres.get("vue") === "offres" ? "offres" : "entreprises";
@@ -432,7 +435,7 @@ export function ExploreClient({
     const urlSector = sp.get("sector") ?? "";
     const urlCanton = sp.get("canton") ?? "";
     const urlLangue = sp.get("langue") ?? "";
-    const urlSort   = sp.get("sort")   ?? "recent";
+    const urlSort   = triConnu(sp.get("sort"));
 
     // Les filtres et la vue sont déjà pris en compte à l'initialisation des
     // états correspondants : les corriger ici forçait un rendu de plus, avec

@@ -14,7 +14,7 @@ import { candidaturesOuvertes } from "@/lib/ouverture";
 import { AdminCompanyForm } from "./AdminCompanyForm";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { SECTOR_COLORS } from "@/lib/types";
-import type { Company } from "@/lib/types";
+import type { CompanyAdmin } from "@/lib/types";
 import { urlFiche } from "@/lib/urlFiche";
 
 export default async function AdminEditCompanyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,11 +26,11 @@ export default async function AdminEditCompanyPage({ params }: { params: Promise
   if (profile?.role !== "admin") redirect("/explore");
 
   const [{ data }, { data: sectorRows }] = await Promise.all([
-    supabase.from("companies").select("*").eq("id", id).maybeSingle(),
+    createAdminClient().from("companies").select("*").eq("id", id).maybeSingle(),
     supabase.from("companies").select("sector").not("sector", "is", null),
   ]);
   if (!data) notFound();
-  const company = data as Company;
+  const company = data as CompanyAdmin;
 
   /*
    * Les deux fiches voisines, dans l'ordre du panel : secteur, puis nom.

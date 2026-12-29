@@ -2,7 +2,7 @@
 
 import { useTransition, useState, useRef, useEffect } from "react";
 import { adminUpdateCompany, adminDeleteCompany } from "@/lib/actions/admin";
-import type { Company } from "@/lib/types";
+import type { CompanyAdmin } from "@/lib/types";
 import { Trash2, AlertTriangle, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { ChampsEntreprise } from "../ChampsEntreprise";
 
@@ -15,7 +15,7 @@ import { ChampsEntreprise } from "../ChampsEntreprise";
  * suppression.
  */
 export function AdminCompanyForm({ company, sectors, precedente, suivante }: {
-  company: Company;
+  company: CompanyAdmin;
   sectors: string[];
   /** Les fiches voisines dans l'ordre alphabetique, pour enchainer sans repasser par le panel. */
   precedente: { id: string; name: string } | null;

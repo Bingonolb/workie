@@ -75,7 +75,6 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
   // Sans compte, le favori vit dans le navigateur (lib/favorisInvite).
   const favorisInvite = useFavorisInvite();
   const fav = isLoggedIn ? favCompte : favorisInvite.has(company.id);
-  const [score, setScore] = useEtatSynchronise(Number(company.score));
   const [coverFailed, setCoverFailed] = useState(false);
   const [logoLoaded, setLogoLoaded] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -88,11 +87,8 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
     e.stopPropagation();
     if (!isLoggedIn) { basculerFavoriInvite(company.id); return; }
     const prev = fav;
-    const prevScore = score;
     const next = !fav;
     setFav(next);
-    if (next) setScore(s => s + 1);
-    else setScore(s => Math.max(0, s - 1));
     startTransition(async () => {
       try {
         await toggleFavorite(company.id);
@@ -101,7 +97,7 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
         // prochaine page le redemandera une fois.
         oublier(CLE_FAVORIS, CLE_PROFIL, CLE_CONTEXTE);
       }
-      catch { setFav(prev); setScore(prevScore); }
+      catch { setFav(prev); }
     });
   };
 
@@ -179,13 +175,6 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
             {company.sector}
           </div>
           )}
-
-          {/* Le compteur de flammes est descendu avec les autres chiffres.
-              Il occupait le coin superieur droit, colle au bouton favori, qui
-              est lui aussi une flamme : deux flammes voisines dont l'une
-              compte et l'autre agit. On ne savait pas laquelle cliquer.
-
-              Le coin ne porte plus qu'une seule chose, et c'est la commande. */}
 
           {/* Flame / Favorite */}
           <button
@@ -285,15 +274,15 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
             secteur en minuscules et n'ont jamais decide d'un clic ; la fiche
             les porte deja. Le reste tenait sur une ligne.
 
-            Ne restent donc que deux choses : ce que fait l'entreprise, et les
-            chiffres qui la situent. */}
+            Ne restent donc que deux choses : ce que fait l'entreprise, et sa
+            ville. Aucun score : Workie ne compare pas les employeurs. */}
         <div style={{ padding: "16px 16px 18px" }}>
           {/* Description : deux lignes, coupees net, sans bouton.
               La carte entiere est deja un lien vers la fiche. Y ajouter un
               « plus » creait deux cibles concurrentes dans le meme bloc.
 
               La hauteur est reservee meme quand le texte tient sur une ligne,
-              sans quoi la ligne de chiffres se pose a des hauteurs
+              sans quoi la ville se pose a des hauteurs
               differentes d'une carte a l'autre et la rangee parait assemblee
               plutot que composee. */}
           {company.description && (
@@ -307,34 +296,16 @@ export function CompanyCard({ company, isFav = false, isLoggedIn = false, priori
             </p>
           )}
 
-          {/* Une ligne de texte, ou la ville et le score se suivent : chaque
-              donnee avait sa puce, son icone et son cadre, et la ville seule
-              mobilisait une epingle et une rangee entiere pour un mot. */}
+          {/* La ville, en une ligne de texte, sans puce ni icone. */}
           <div className="card-meta" style={{
             display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap",
             fontSize: 13.5, color: "var(--text-muted)", minHeight: 20,
           }}>
             <span>{nomVille(company.city, langue)}</span>
-            {score > 0 && (
-              <>
-                <Separateur />
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                  <Flame size={12} fill="#f97316" color="#f97316" aria-hidden="true" />
-                  <span style={{ color: "#f97316", fontWeight: 700 }}>{score}</span>
-                </span>
-              </>
-            )}
           </div>
         </div>
       </div>
     </Link>
   );
-}
-
-function Separateur() {
-  // En var(--border2) le point disparaissait : c'est la couleur d'un trait de
-  // cadre, pensee pour s'effacer. Un separateur doit se voir juste assez pour
-  // qu'on sente ou une donnee s'arrete, sans peser autant que les donnees.
-  return <span aria-hidden="true" style={{ color: "var(--text-muted)", opacity: 0.45 }}>&middot;</span>;
 }
 

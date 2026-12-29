@@ -44,7 +44,6 @@ export async function planDuSite(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: Page[] = [
     { chemin: "/",                lastModified: STATIC_LAST_MOD, changeFrequency: "daily",   priority: 1.0 },
     { chemin: "/explore",         lastModified: STATIC_LAST_MOD, changeFrequency: "hourly",  priority: 0.9 },
-    { chemin: "/ranking",         lastModified: STATIC_LAST_MOD, changeFrequency: "hourly",  priority: 0.8 },
     { chemin: "/annonceurs",      lastModified: STATIC_LAST_MOD, changeFrequency: "monthly", priority: 0.6 },
     { chemin: "/cgu",             lastModified: STATIC_LAST_MOD, changeFrequency: "yearly",  priority: 0.2 },
     { chemin: "/confidentialite", lastModified: STATIC_LAST_MOD, changeFrequency: "yearly",  priority: 0.2 },

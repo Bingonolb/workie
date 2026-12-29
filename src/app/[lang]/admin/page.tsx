@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminTitre } from "./AdminTitre";
 import { AdminCompanyList } from "./AdminCompanyList";
 import { Plus, Users, Inbox, Building2 } from "lucide-react";
-import type { Company } from "@/lib/types";
+import type { CompanyAdmin } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export default async function AdminPage() {
   ]);
 
   // Fetch all companies in batches to bypass PostgREST max-rows limit
-  const allCompanies: Company[] = [];
+  const allCompanies: CompanyAdmin[] = [];
   const BATCH = 1000;
   let from = 0;
   while (true) {
@@ -39,7 +39,7 @@ export default async function AdminPage() {
       .order("name", { ascending: true })
       .range(from, from + BATCH - 1);
     if (!data || data.length === 0) break;
-    allCompanies.push(...(data as Company[]));
+    allCompanies.push(...(data as CompanyAdmin[]));
     if (data.length < BATCH) break;
     from += BATCH;
   }

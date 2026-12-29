@@ -3,7 +3,18 @@
  * NEXT_PUBLIC_REVENDICATION_OUVERTE = 1 (espaces et retours à la ligne ignorés :
  * une valeur saisie en ligne de commande en garde souvent un).
  */
-export const revendicationOuverte = (process.env.NEXT_PUBLIC_REVENDICATION_OUVERTE ?? "").trim() === "1";
+/*
+ * Vente de l'abonnement Pro : EN PAUSE depuis le 2026-12-29. Rien n'est
+ * supprimé : remettre `true` rouvre les pages et les parcours tels quels.
+ *
+ * Directives du SECO sur la LSE (juin 2024, 2.1.2.2) : un site d'offres n'a pas
+ * besoin d'autorisation de placement s'il se finance « exclusivement au moyen
+ * de bannières publicitaires ». Un abonnement payé par les employeurs sort de
+ * cette phrase. À rouvrir avec une réponse écrite du canton ou du SECO.
+ */
+const VENTE_PRO: boolean = false;
+
+export const revendicationOuverte = VENTE_PRO && (process.env.NEXT_PUBLIC_REVENDICATION_OUVERTE ?? "").trim() === "1";
 
 /**
  * « Créer son entreprise » : NEXT_PUBLIC_CREATION_OUVERTE = 1. Activée sur

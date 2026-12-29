@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { COMPANY_CARD_COLS } from "@/lib/actions/columns";
 import type { Company } from "@/lib/types";
 
 /**
@@ -23,9 +24,9 @@ export async function rafraichirFiches<T extends { id?: string }>(liste: T[]): P
     const frais = new Map<string, Company>();
     // Par paquets : une adresse de requête trop longue serait refusée.
     for (let i = 0; i < ids.length; i += 150) {
-      const { data, error } = await supabase.from("companies").select("*").in("id", ids.slice(i, i + 150));
+      const { data, error } = await supabase.from("companies").select(COMPANY_CARD_COLS).in("id", ids.slice(i, i + 150));
       if (error) return null;
-      for (const c of (data ?? []) as Company[]) frais.set(c.id, c);
+      for (const c of (data ?? []) as unknown as Company[]) frais.set(c.id, c);
     }
     return liste.flatMap(x => {
       if (typeof x.id !== "string") return [x]; // publicités et autres éléments

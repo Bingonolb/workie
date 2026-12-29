@@ -59,7 +59,7 @@ export { slugifier };
 export type FicheEmploi = {
   id: string; slug: string; name: string; sector: string; subsector: string | null;
   city: string; canton: string | null; cover_url: string | null; cover_color: string | null;
-  is_verified: boolean | null; score: number;
+  is_verified: boolean | null;
 };
 
 /**
@@ -76,13 +76,13 @@ const lireFiches = uneSeuleFois(unstable_cache(
     const enLigne = await getSecteursEnLigne();
     const { data } = await lu(() => createAdminClient()
       .from("companies")
-      .select("id, slug, name, sector, subsector, city, canton, cover_url, cover_color, is_verified, score").eq("masquee" as never, false as never)
+      .select("id, slug, name, sector, subsector, city, canton, cover_url, cover_color, is_verified").eq("masquee" as never, false as never)
       .in("sector", enLigne)
       .order("score", { ascending: false })
       .limit(5000), "fiches des pages emploi");
-    return ((data ?? []) as unknown as FicheEmploi[]).map(f => ({ ...f, score: Number(f.score) || 0 }));
+    return (data ?? []) as unknown as FicheEmploi[];
   },
-  ["pages-emploi-fiches"],
+  ["pages-emploi-fiches-2"],
   { revalidate: 300, tags: ["companies", "secteurs-en-ligne"] }
 ));
 

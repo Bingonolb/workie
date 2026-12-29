@@ -395,9 +395,6 @@ export default async function Home() {
             <Link href="/explore" style={{ display: "inline-flex", alignItems: "center", gap: 9, padding: "14px 30px", borderRadius: 10, background: "var(--brand)", color: "#fff", fontWeight: 650, fontSize: 15.5, textDecoration: "none" }}>
               {t("landing.consulter")} <ArrowRight size={17} aria-hidden="true" />
             </Link>
-            <Link href="/ranking" style={{ display: "inline-flex", alignItems: "center", padding: "14px 26px", borderRadius: 10, border: "1px solid var(--border2)", color: "var(--text)", fontWeight: 600, fontSize: 15.5, textDecoration: "none" }}>
-              {t("landing.classement")}
-            </Link>
           </div>
         </div>
       </section>

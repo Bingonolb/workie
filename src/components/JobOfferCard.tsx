@@ -237,7 +237,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
               </Link>
               {/* Offre reprise du site : Workie n'en montre qu'un résumé. */}
               {job.source && job.apply_url && /^https?:\/\//.test(job.apply_url) && (
-                <a href={job.apply_url} target="_blank" rel="noopener noreferrer" onClick={auClicPostuler} style={{ marginTop: 4, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, fontSize: 14, fontWeight: 600, color: "var(--text-muted)", textDecoration: "none" }}>
+                <a href={job.apply_url} target="_blank" rel="noopener" onClick={auClicPostuler} style={{ marginTop: 4, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, fontSize: 14, fontWeight: 600, color: "var(--text-muted)", textDecoration: "none" }}>
                   {t("pageOffre.lireCompleteCourt")} <ExternalLink size={14} aria-hidden="true" />
                 </a>
               )}
@@ -246,7 +246,7 @@ export function JobOfferCard({ job, companyName, companyId, ligne = false, decle
               <a
                 href={job.apply_url}
                 target="_blank"
-                rel="noopener noreferrer"
+                rel="noopener"
                 onClick={auClicPostuler}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "center", gap: 8,

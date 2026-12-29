@@ -157,7 +157,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
  * l'un en haut avec le lien, l'autre tout en bas avec les offres : sur
  * téléphone, les offres arrivaient après toute la page.
  */
-function BlocOffresEmploi({ t, url, companyId, companyName, jobs, total, slug, revendicable, className, style }: { t: Traduire; url: string | null; companyId: string; companyName: string; jobs: Parameters<typeof JobOfferCard>[0]["job"][]; total: number; slug?: string | null; revendicable?: boolean; className?: string; style?: React.CSSProperties }) {
+function BlocOffresEmploi({ t, url, companyId, companyName, jobs, total, slug, revendicable, independante, className, style }: { t: Traduire; url: string | null; companyId: string; companyName: string; jobs: Parameters<typeof JobOfferCard>[0]["job"][]; total: number; slug?: string | null; revendicable?: boolean; independante?: boolean; className?: string; style?: React.CSSProperties }) {
   const href = url ? (/^https?:\/\//.test(url) ? url : `https://${url}`) : null;
   return (
     <section className={`bloc-offres ${className ?? ""}`} style={style}>
@@ -173,6 +173,13 @@ function BlocOffresEmploi({ t, url, companyId, companyName, jobs, total, slug, r
         <Link href={`/revendiquer/${slug}`} style={{ display: "block", padding: "0 20px 16px", fontSize: 12.5, color: "var(--text-muted)", textDecoration: "underline" }}>
           {t("fiche.representez")}
         </Link>
+      )}
+      {/* Personne ne doit croire que l'entreprise a écrit cette page. */}
+      {independante && (
+        <p style={{ margin: 0, padding: "14px 20px 16px", borderTop: "1px solid var(--border)", fontSize: 12.5, lineHeight: 1.55, color: "var(--text-muted)" }}>
+          {t("fiche.independante", { nom: companyName })}{" "}
+          <a href={`mailto:contact@workie.ch?subject=${encodeURIComponent(`${t("fiche.corriger")} : ${companyName}`)}`} style={{ color: "inherit", textDecoration: "underline" }}>{t("fiche.corriger")}</a>
+        </p>
       )}
     </section>
   );
@@ -404,7 +411,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
                 ordinateur : c'est ce qu'on vient chercher, sans défiler. Sur
                 téléphone les colonnes s'empilent, d'où cette copie du bloc. */}
             {(company.website_url || offres.length > 0) && (
-              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} className="liens-mobile" style={{ marginBottom: 20, display: "none" }} />
+              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} independante={!company.is_subscribed} className="liens-mobile" style={{ marginBottom: 20, display: "none" }} />
             )}
 
             {company.description && (
@@ -478,7 +485,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           {/* Right sidebar */}
           <div className="company-sidebar" style={{ position: "sticky", top: 80, display: "flex", flexDirection: "column", gap: 16 }}>
             {(company.website_url || offres.length > 0) && (
-              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} className="liens-desktop" />
+              <BlocOffresEmploi t={t} url={company.website_url} companyId={company.id} companyName={company.name} jobs={offres} total={totalOffres} slug={company.slug} independante={!company.is_subscribed} className="liens-desktop" />
             )}
 
             {company.description && (

@@ -38,12 +38,17 @@ export const REVIEW_FICHE_COLS = REVIEW_PUBLIC_COLS
 
 export const GRID_PAGE_SIZE = 24;
 
+// Ce dont une carte d'entreprise a besoin, et rien d'autre. Ni score, ni note,
+// ni salaire : Workie ne compare pas les employeurs, ces valeurs ne quittent
+// donc jamais le serveur (elles peuvent servir à un .order() en base).
+export const COMPANY_CARD_COLS = "id,slug,name,sector,subsector,city,canton,employee_range,cover_url,cover_color,logo_url,is_verified,description";
+
 // Stripe billing, subscription internals, and claimed_by are admin-only fields
 // and must never reach the public company page.
 export const COMPANY_PUBLIC_COLS = [
   "id", "slug", "name", "sector", "subsector", "city", "canton", "langues", "employee_range",
   "description", "logo_url", "cover_url", "cover_color", "website_url", "linkedin_url",
   "twitter_url", "instagram_url", "founded_year",
-  "avg_rating", "review_count", "is_verified", "is_subscribed",
-  "score", "profile_score", "created_at", "zefix_uid",
+  "is_verified", "is_subscribed",
+  "created_at", "zefix_uid",
 ].join(",");

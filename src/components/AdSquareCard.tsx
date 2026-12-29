@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { trackAdImpression, trackAdClick } from "@/lib/actions/ads";
 import { ReportButton } from "@/components/ReportButton";
+import { useT } from "@/i18n/FournisseurLangue";
 import type { PublicAdCampaign } from "@/lib/actions/ads";
 
 // Max times a given ad can appear per session before hiding itself entirely
@@ -53,6 +54,7 @@ export function pubsDisponibles<P extends { id: string }>(pubs: P[]): P[] {
 }
 
 export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasquee?: (id: string) => void }) {
+  const t = useT();
   const cardRef = useRef<HTMLAnchorElement>(null);
   // Le plafond de frequence est lu au premier rendu, et non dans un effet.
   //
@@ -100,7 +102,7 @@ export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasque
       style={{
         flex: 1, minWidth: 0,
         // Même enveloppe que les cartes d'entreprise : même rayon, même
-        // bordure, même hauteur. Seule la pastille « Sponsorisé » la distingue.
+        // bordure, même hauteur. Seule la pastille « Publicité » la distingue.
         background: "var(--surface)",
         border: "1px solid var(--border)",
         borderRadius: 16,
@@ -132,7 +134,7 @@ export function AdSquareCard({ ad, onMasquee }: { ad: PublicAdCampaign; onMasque
           borderRadius: 50, padding: "2px 8px",
           fontSize: 10, fontWeight: 600, color: "rgba(255,255,255,0.88)", letterSpacing: "0.06em", textTransform: "uppercase",
         }}>
-          Sponsorisé
+          {t("pubForm.sponsorise")}
         </span>
         <p className="card-company-name" style={{
           position: "absolute", left: 16, right: 16, bottom: 14,

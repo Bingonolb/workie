@@ -24,9 +24,6 @@ export interface Company {
   twitter_url: string | null;
   instagram_url: string | null;
   founded_year: number | null;
-  avg_salary_chf: number | null;
-  avg_rating: number;
-  review_count: number;
   /**
    * Les etiquettes ne sont plus ni saisies, ni lues, ni affichees.
    *
@@ -38,9 +35,16 @@ export interface Company {
   tags?: string[];
   is_verified: boolean;
   is_subscribed: boolean;
+  created_at: string;
+}
+
+/** Une fiche vue par l'administration : elle seule lit ces valeurs internes. */
+export interface CompanyAdmin extends Company {
+  avg_salary_chf: number | null;
+  avg_rating: number;
+  review_count: number;
   score: number;
   profile_score: number | null;
-  created_at: string;
 }
 
 export interface Review {

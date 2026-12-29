@@ -24,7 +24,7 @@ export function LienOffres({ href, companyId }: { href: string; companyId: strin
   };
 
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="bloc-offres-site" onClick={signaler} onAuxClick={signaler}>
+    <a href={href} target="_blank" rel="noopener" className="bloc-offres-site" onClick={signaler} onAuxClick={signaler}>
       <Globe size={17} aria-hidden="true" />
       {t("fiche.siteInternet")}
       <ArrowUpRight size={17} aria-hidden="true" className="bout" />

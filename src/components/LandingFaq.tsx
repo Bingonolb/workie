@@ -39,14 +39,13 @@ function entrees(t: Traduire): Entree[] {
     e("faq.workieQ", "faq.workieR"),
     e("faq.doublonQ", "faq.doublonR"),
     e("faq.sourcesQ", "faq.sourcesR"),
-    e("faq.classementQ", "faq.classementR"),
     e("faq.corrigerQ", "faq.corrigerR"),
     e("faq.donneesQ", "faq.donneesR"),
     e("faq.payantQ", revendicationOuverte ? "faq.payantRAbonnement" : "faq.payantR"),
     e("faq.mesDonneesQ", "faq.mesDonneesR"),
   ];
   // Les questions des employeurs, ajoutées quand l'offre entreprise est ouverte.
-  return revendicationOuverte ? [...base, e("faq.gererQ", "faq.gererR"), e("faq.payerQ", "faq.payerR")] : base;
+  return revendicationOuverte ? [...base, e("faq.gererQ", "faq.gererR")] : base;
 }
 
 export async function LandingFaq({ items: itemsRecus, titre, sousTitre }: { items?: Entree[]; titre?: string; sousTitre?: string } = {}) {

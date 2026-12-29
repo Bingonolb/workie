@@ -262,10 +262,8 @@ export async function submitReview(_prev: ReviewState, formData: FormData): Prom
 
   revaliderPage(`/company/${company_id}`);
   revaliderPage("/profile");
-  revaliderPage("/ranking");
   revalidateTag("companies", {});
   revalidateTag("reviews", {});
-  revalidateTag("top-companies", {});
   revalidateTag("landing-counts", {});
 
   // Notify business owner of new review (only for published ones)

@@ -10,7 +10,6 @@ import { Shield, Building2, User } from "lucide-react";
 import { LienExplorer } from "./LienExplorer";
 import { NavLinks } from "./NavLinks";
 import { BottomNav } from "./BottomNav";
-import { ClassementBouton } from "./ClassementBouton";
 import { obtenir, lireCache, ecrireCache, oublier, CLE_PROFIL, CLE_FAVORIS, CLE_CONTEXTE } from "@/lib/cacheSession";
 import { idsFavorisInvite, viderFavorisInvite } from "@/lib/favorisInvite";
 import { importerFavorisInvite } from "@/lib/actions/favorites";
@@ -46,13 +45,13 @@ async function fusionnerFavorisInvite() {
 }
 
 /**
- * Les menus de l'application (Explorer, Swipe, Favoris, Recherche, Profil,
- * Classement) n'ont leur place que dans l'application. Les pages pour les
+ * Les menus de l'application (Explorer, Swipe, Favoris, Recherche, Profil)
+ * n'ont leur place que dans l'application. Les pages pour les
  * entreprises, la publicité, les textes légaux ou l'administration gardent
  * une barre réduite au logo : un visiteur venu lire une offre commerciale ne
  * doit pas se retrouver dans la navigation du chercheur d'emploi.
  */
-const PAGES_APPLI = ["/explore", "/favorites", "/ranking", "/profile", "/company", "/entreprise", "/emploi", "/notifications",
+const PAGES_APPLI = ["/explore", "/favorites", "/profile", "/company", "/entreprise", "/emploi", "/notifications",
   // L'espace entreprise est réservé aux comptes connectés : ses menus
   // permettent de repasser à l'exploration sans chercher.
   "/espace-entreprise"];
@@ -178,7 +177,6 @@ export function NavbarClient({ ancres = [], entreprise = false }: { ancres?: { h
               <span className="nav-label">{t("menu.profil")}</span>
             </Link>
           )}
-          {menus && <ClassementBouton />}
           {/* Cloche retirée : aucune notification n'a jamais été émise — table vide —
               et un bouton qui ne mène à rien coûte de l'attention. La page et la
               table restent en place, il suffira de rétablir cette ligne. */}

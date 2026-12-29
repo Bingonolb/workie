@@ -20,14 +20,16 @@ export default async function ExplorePage() {
     getSecteursEnLigne().catch(() => [] as string[]),
   ]);
 
-  // JSON-LD for Google indexing of top companies
+  // JSON-LD : les premières entreprises de la page, pour Google
   const BASE_URL = "https://www.workie.ch";
   const topForJsonLd = initialCompanies
     .slice(0, 30);
   const exploreJsonLd = topForJsonLd.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": "Meilleures entreprises suisses",
+    "name": t("meta.exploreTitre"),
+    // Une liste, pas un palmarès : aucun ordre de mérite entre employeurs.
+    "itemListOrder": "https://schema.org/ItemListUnordered",
     "url": `${BASE_URL}/explore`,
     "numberOfItems": topForJsonLd.length,
     "itemListElement": topForJsonLd.map((c, i) => ({

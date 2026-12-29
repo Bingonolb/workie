@@ -1,6 +1,6 @@
 /**
- * L'adresse sans préfixe de langue : « /fr/ranking », « /de/ranking » et
- * « /ranking » donnent tous « /ranking ».
+ * L'adresse sans préfixe de langue : « /fr/explore », « /de/explore » et
+ * « /explore » donnent tous « /explore ».
  *
  * Le serveur voit l'adresse interne, préfixe compris (les pages françaises
  * passent par /fr sans que le visiteur le voie) ; le navigateur voit

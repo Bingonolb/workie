@@ -6,6 +6,7 @@
 // lecture suivante de l'employeur si sa page rouvre ou change d'adresse.
 
 import { requete } from "./moteur.mjs";
+import { RefusRobots, brancherCarnet } from "./robots.mjs";
 import { entites } from "./regles.mjs";
 
 const HEURE = 3600 * 1000;
@@ -66,6 +67,7 @@ const rythme = site => site === "prospective" ? 2000 : site === "umantis" ? 1000
  * @param {{ client: any, budgetMs?: number, essai?: boolean, journal?: (l: string) => void }} options
  */
 export async function verifierLiens({ client, budgetMs = 230_000, essai = false, journal = () => {} }) {
+  brancherCarnet(client);
   const fin = Date.now() + budgetMs;
   const offres = [];
   for (let de = 0; ; de += 1000) {
@@ -84,12 +86,17 @@ export async function verifierLiens({ client, budgetMs = 230_000, essai = false,
     let refus = 0;
     for (const o of liste) {
       if (Date.now() > fin || refus >= 4) break;
-      let etat = "inconnue", http = null;
+      let etat = "inconnue", http = null, interdite = false;
       try {
         const r = await requete(o.url, { headers: { "Accept-Language": "fr-CH,fr;q=0.9,de;q=0.8,en;q=0.7" } });
         http = r.status;
         etat = jugerPage({ status: r.status, html: await r.text(), titre: o.titre, demandee: o.url, finale: r.url });
-      } catch { /* panne : « inconnue » */ }
+      } catch (e) {
+        // Le site ferme cette page aux robots : l'offre est retirée aussitôt.
+        if (e instanceof RefusRobots) { etat = "disparue"; interdite = true; }
+        // Autre erreur : panne, « inconnue ».
+      }
+      if (interdite) { lues.push({ ...o, etat, http, interdite }); continue; }
       if (http === null || [403, 429, 503].includes(http)) {
         refus++;
         // Trop de demandes : l'offre n'a pas été vue, elle reste en tête de file.
@@ -98,7 +105,7 @@ export async function verifierLiens({ client, budgetMs = 230_000, essai = false,
       lues.push({ ...o, etat, http });
       await pause(rythme(site));
     }
-    const mortes = lues.filter(o => o.etat === "disparue").length;
+    const mortes = lues.filter(o => o.etat === "disparue" && !o.interdite).length;
     const massif = mortes >= 10 && mortes > lues.length / 2;
     if (massif) journal(`⚠ ${site} : ${mortes} pages disparues sur ${lues.length}, à confirmer dans 12 heures`);
     const maintenant = new Date().toISOString();
@@ -110,7 +117,7 @@ export async function verifierLiens({ client, budgetMs = 230_000, essai = false,
       const suite = o.url === o.url_vue;
       const avant = suite ? o.echecs : 0;
       const depuis = suite && avant ? o.disparue_depuis : maintenant;
-      const retiree = o.etat === "disparue" && (avant >= 2 || aRetirer({ echecs: avant, disparueDepuis: depuis, massif }));
+      const retiree = o.etat === "disparue" && (o.interdite || avant >= 2 || aRetirer({ echecs: avant, disparueDepuis: depuis, massif }));
       if (retiree && o.active) { retirer.push(o.id); bilan.retirees.push(`${o.titre} · ${o.url}`); }
       lignes.push({
         offre_id: o.id, url: o.url, etat: o.etat, http: o.http, verifie_le: maintenant,

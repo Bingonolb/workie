@@ -101,7 +101,6 @@ export type Stats = {
   par_jour: { jour: string; visites: number; postuler: number; site: number; favoris: number; partages: number }[];
   cantons: { canton: string; n: number }[]; non_localisees: number;
   offres: { id: string; titre: string; clics: number }[];
-  rang_secteur: number; total_secteur: number;
 };
 
 export async function statsFiche(jours: 7 | 30 | 90 = 30): Promise<Stats | null> {
@@ -316,7 +315,7 @@ const tablePhotos = () => (createAdminClient() as any).from("company_photos");
 /**
  * Retirer la fiche du public, ou l'y remettre. Pensé pour les cabinets qui
  * n'ont pas d'offre en cours : la fiche disparaît de partout (Explorer, Swipe,
- * recherche, classement, sa propre adresse), l'espace et la régie restent.
+ * recherche, sa propre adresse), l'espace et la régie restent.
  */
 export async function changerVisibilite(visible: boolean): Promise<{ error?: string }> {
   const t = await tRequete();

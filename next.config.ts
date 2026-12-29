@@ -57,7 +57,7 @@ const nextConfig: NextConfig = {
       // liste, leurs actions (favori, flamme) étaient refusées.
       allowedOrigins: ["www.workie.ch", "workie.ch"],
     },
-    // Cache dynamic pages 5s client-side — eliminates nav lag, stale window short enough for score freshness
+    // Cache dynamic pages 5s client-side — eliminates nav lag
     staleTimes: { dynamic: 30, static: 300 },
   },
   // /jobs a été supprimée. Elle était publique et indexée : sans règle, le
@@ -67,7 +67,14 @@ const nextConfig: NextConfig = {
   // vers les pages emploi des employeurs, et dit aux moteurs que l'adresse a
   // définitivement changé.
   async redirects() {
-    return [{ source: "/jobs", destination: "/explore", permanent: true }];
+    return [
+      { source: "/jobs", destination: "/explore", permanent: true },
+      // Le classement des entreprises a été retiré du site : ses adresses, encore
+      // connues de Google et des favoris, mènent à Explorer.
+      { source: "/ranking", destination: "/explore", permanent: true },
+      { source: "/fr/ranking", destination: "/explore", permanent: true },
+      { source: "/de/ranking", destination: "/de/explore", permanent: true },
+    ];
   },
   // Le plan du site est fabriqué à la demande, voir src/app/api/plan/[cle]/route.ts.
   async rewrites() {

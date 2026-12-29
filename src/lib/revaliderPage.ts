@@ -15,7 +15,7 @@ import { OUVERTES } from "@/i18n/config";
 // Pages rangées dans le groupe de routes (main) : un modèle doit le nommer,
 // car Next bâtit l'étiquette de cache depuis le chemin du fichier, groupe
 // compris. Sans lui, « /emploi/offre/[cle] » n'invalidait rien.
-const GROUPE_MAIN = new Set(["company", "emploi", "entreprise", "explore", "favorites", "mes-candidatures", "notifications", "postuler", "profile", "ranking"]);
+const GROUPE_MAIN = new Set(["company", "emploi", "entreprise", "explore", "favorites", "mes-candidatures", "notifications", "postuler", "profile"]);
 
 export function revaliderPage(chemin: string, type?: "page" | "layout"): void {
   const suite = chemin === "/" ? "" : chemin;

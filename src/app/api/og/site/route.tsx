@@ -1,7 +1,7 @@
 import { carteApercu } from "@/lib/carteApercu";
 
 /**
- * Aperçu du site (accueil, Explorer, classement…). L'ancienne image, fixe,
+ * Aperçu du site (accueil, Explorer…). L'ancienne image, fixe,
  * annonçait « 1000 entreprises suisses » : un chiffre qui n'était plus vrai.
  * Ici, aucun chiffre ne vieillit : la promesse, sur la photo de l'accueil.
  */

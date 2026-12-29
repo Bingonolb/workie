@@ -36,7 +36,7 @@ function ConfidentialiteFr() {
   return (
     <>
       <h1 style={styleTitre}>Politique de confidentialité</h1>
-      <p style={styleDate}>Dernière mise à jour : 25 novembre 2026, conforme à la LPD (loi fédérale sur la protection des données) et au RGPD</p>
+      <p style={styleDate}>Dernière mise à jour : 29 décembre 2026, établie selon la LPD (loi fédérale sur la protection des données)</p>
 
       <Section title="1. Responsable du traitement">
         <p>Workie, Suisse. {mail}</p>
@@ -45,10 +45,11 @@ function ConfidentialiteFr() {
       <Section title="2. Données collectées">
         <p><strong>Données de compte</strong> : adresse email, prénom et nom, canton, année de naissance, date de création du compte. Avec la connexion Google, Google nous transmet votre nom et votre adresse email.</p>
         <p><strong>Données de profil</strong> : nom complet et canton, modifiables depuis votre profil.</p>
-        <p><strong>Données d&apos;usage</strong> : entreprises mises en favori, offres d&apos;emploi enregistrées, fiches consultées, clics vers les offres d&apos;emploi. Elles servent votre propre compte et ne sont jamais affichées à d&apos;autres visiteurs.</p>
-        <p><strong>Données techniques</strong> : adresse IP, utilisée pour la prévention des abus et une localisation approximative (canton, ville) ; type de navigateur. Les statistiques de visite reposent sur une empreinte anonyme qui change chaque jour, sans conserver l&apos;adresse IP.</p>
-        <p><strong>Gestion d&apos;une fiche d&apos;entreprise</strong> : prénom, nom, fonction, e-mail et téléphone professionnels de la personne qui demande à gérer ou à créer une fiche. Ils servent uniquement à vérifier son lien avec l&apos;entreprise et à la contacter à ce sujet. Seule l&apos;équipe de Workie y a accès, ils ne sont jamais publiés ni transmis à des tiers, et ils sont effacés avec le compte.</p>
+        <p><strong>Données d&apos;usage</strong> : entreprises mises en favori, offres d&apos;emploi enregistrées, fiches consultées, clics vers les offres d&apos;emploi. Elles servent votre compte et, sous forme de totaux, les statistiques montrées aux entreprises. Votre identité ne leur est jamais communiquée, et rien n&apos;est affiché aux autres visiteurs.</p>
+        <p><strong>Données techniques</strong> : adresse IP, utilisée pour la prévention des abus et une localisation approximative (canton, ville) ; type de navigateur. Notre base de données ne garde pas votre adresse IP : les statistiques de visite et de publicité reposent sur une empreinte chiffrée qui change chaque jour. Si vous êtes connecté, une visite est rattachée à votre compte, et effacée avec lui.</p>
+        <p><strong>Gestion d&apos;une fiche d&apos;entreprise</strong> : prénom, nom, fonction, e-mail et téléphone professionnels de la personne qui demande à gérer ou à créer une fiche. Ils servent uniquement à vérifier son lien avec l&apos;entreprise et à la contacter à ce sujet. Seule l&apos;équipe de Workie y a accès, ils ne sont jamais publiés, et ils sont effacés avec le compte. Seuls nos prestataires de paiement et d&apos;envoi d&apos;e-mails reçoivent l&apos;adresse nécessaire à leur service.</p>
         <p><strong>Données de paiement</strong> : traitées exclusivement par Stripe. Workie ne stocke aucun numéro de carte bancaire.</p>
+        <p><strong>Personnes citées dans une offre d&apos;emploi</strong> : Workie affiche de courts extraits d&apos;offres publiées par les employeurs. Un filtre automatique en retire les noms de contact, les e-mails et les numéros de téléphone. S&apos;il en restait un, la personne concernée peut demander son retrait à {mail}.</p>
       </Section>
 
       <Section title="3. Sans compte">
@@ -79,12 +80,13 @@ function ConfidentialiteFr() {
           <li><strong>Vercel</strong> : hébergement du site, fonctions exécutées en Irlande (UE)</li>
           <li><strong>Stripe</strong> : paiements, certifié PCI DSS</li>
           <li><strong>Resend</strong> : envoi des e-mails du site</li>
-          <li><strong>Sentry</strong> : rapports d&apos;erreurs techniques, sans enregistrement de vos sessions</li>
+          <li><strong>Sentry</strong> : rapports d&apos;erreurs techniques et mesures de rapidité, sans enregistrement de vos sessions</li>
+          <li><strong>Upstash</strong> : protection contre les demandes répétées, qui compte brièvement les demandes par adresse IP</li>
           <li><strong>Google</strong> : seulement si vous choisissez de vous connecter avec Google</li>
           <li><strong>OpenAI</strong> : contrôle automatique du texte et du visuel des publicités, à leur création</li>
           <li><strong>Infomaniak</strong> : messagerie de contact@workie.ch, en Suisse</li>
         </ul>
-        <p>Certains de ces prestataires sont établis hors de Suisse et de l&apos;UE. Ils sont contractuellement tenus de protéger vos données conformément à la LPD et au RGPD.</p>
+        <p>Vercel, Stripe, Resend, Sentry, OpenAI, Google, Upstash et Supabase sont des sociétés des États-Unis ou y font appel : des données peuvent y être traitées, dans les limites du service rendu et de leurs engagements contractuels de protection des données.</p>
         {candidaturesOuvertes && <p><strong>Candidatures envoyées sur Workie.</strong> Quand vous postulez à une offre par Workie, nous transmettons à l&apos;entreprise concernée ce que vous saisissez (nom, e-mail, téléphone, message), votre CV et, si vous en joignez une, votre lettre de motivation. Seules les personnes qui gèrent la fiche de cette entreprise y ont accès ; Workie ne les lit pas, ne les analyse pas et ne les transmet à personne d&apos;autre ; pour l&apos;assistance, l&apos;équipe de Workie ne voit que votre nom, l&apos;offre et l&apos;étape du dossier, jamais vos documents, vos coordonnées ni votre message. Chaque ouverture d&apos;un document est inscrite, et vous voyez dans « Mes candidatures » si l&apos;entreprise a ouvert votre dossier. Pour ces candidatures, l&apos;entreprise est responsable du traitement, et Workie le sous-traitant qui les héberge pour elle.</p>}
       </Section>
 
@@ -93,6 +95,7 @@ function ConfidentialiteFr() {
         <ul>
           <li>Cookie de session d&apos;authentification (Supabase Auth), si vous êtes connecté</li>
           <li>Cookie de langue (<code>workie_langue</code>), qui garde la langue choisie pendant un an</li>
+          <li>Cookie <code>wk_consent</code>, qui retient pendant un an que vous avez lu le message sur les cookies</li>
         </ul>
         <p>Le thème, les recherches récentes et, sans compte, vos favoris et offres enregistrées sont gardés dans le stockage local du navigateur.</p>
         <p>Aucun cookie publicitaire ou de tracking tiers n&apos;est utilisé.</p>
@@ -101,14 +104,14 @@ function ConfidentialiteFr() {
       <Section title="8. Conservation des données">
         <ul>
           <li><strong>Compte actif</strong> : données conservées tant que le compte existe</li>
-          <li><strong>Compte supprimé</strong> : favoris, offres enregistrées, historique de consultation et adresse IP conservée contre les abus supprimés, au plus tard sous 30 jours, sauf obligation légale</li>
+          <li><strong>Compte supprimé</strong> : favoris, offres enregistrées et historique de consultation effacés aussitôt. Des copies de sauvegarde peuvent subsister jusqu&apos;à 30 jours. Les pièces de paiement sont gardées pendant la durée légale</li>
           <li><strong>Données du navigateur</strong> : conservées sur votre appareil jusqu&apos;à ce que vous les effaciez</li>
         </ul>
         {candidaturesOuvertes && <p>Une candidature, avec son CV et sa lettre de motivation, est effacée automatiquement six mois après son envoi. Vous pouvez la retirer plus tôt depuis « Mes candidatures » : elle est alors effacée tout de suite, documents compris. Les documents sont conservés dans un espace privé, hébergé dans l&apos;Union européenne, sans aucun lien public.</p>}
       </Section>
 
       <Section title="9. Vos droits">
-        <p>Conformément à la LPD et au RGPD, vous disposez des droits suivants :</p>
+        <p>Selon la LPD, vous disposez des droits suivants :</p>
         <ul>
           <li><strong>Accès</strong> : obtenir une copie de vos données</li>
           <li><strong>Rectification</strong> : corriger des données inexactes</li>
@@ -139,7 +142,7 @@ function ConfidentialiteDe() {
   return (
     <>
       <h1 style={styleTitre}>Datenschutzerklärung</h1>
-      <p style={styleDate}>Letzte Aktualisierung: 25. November 2026, gemäss DSG (Bundesgesetz über den Datenschutz) und DSGVO</p>
+      <p style={styleDate}>Letzte Aktualisierung: 29. Dezember 2026, erstellt nach dem DSG (Bundesgesetz über den Datenschutz)</p>
       <VersionFaitFoi />
 
       <Section title="1. Verantwortliche Stelle">
@@ -149,10 +152,11 @@ function ConfidentialiteDe() {
       <Section title="2. Erhobene Daten">
         <p><strong>Kontodaten</strong>: E-Mail-Adresse, Vor- und Nachname, Kanton, Geburtsjahr, Erstellungsdatum des Kontos. Bei der Anmeldung mit Google übermittelt uns Google Ihren Namen und Ihre E-Mail-Adresse.</p>
         <p><strong>Profildaten</strong>: vollständiger Name und Kanton, in Ihrem Profil änderbar.</p>
-        <p><strong>Nutzungsdaten</strong>: als Favoriten gespeicherte Unternehmen, gespeicherte Stellenangebote, besuchte Profile, Klicks zu den Stellenangeboten. Sie dienen Ihrem eigenen Konto und werden nie anderen Besucherinnen und Besuchern angezeigt.</p>
-        <p><strong>Technische Daten</strong>: IP-Adresse, verwendet zur Missbrauchsverhinderung und für eine ungefähre Lokalisierung (Kanton, Ort); Browsertyp. Die Besuchsstatistiken beruhen auf einem anonymen Fingerabdruck, der sich täglich ändert, ohne die IP-Adresse zu speichern.</p>
-        <p><strong>Verwaltung eines Unternehmensprofils</strong>: Vorname, Nachname, Funktion, geschäftliche E-Mail-Adresse und Telefonnummer der Person, die die Verwaltung oder Erstellung eines Profils beantragt. Sie dienen nur dazu, ihre Verbindung zum Unternehmen zu prüfen und sie dazu zu kontaktieren. Nur das Team von Workie hat Zugriff darauf, sie werden nie veröffentlicht oder an Dritte weitergegeben und mit dem Konto gelöscht.</p>
+        <p><strong>Nutzungsdaten</strong>: als Favoriten gespeicherte Unternehmen, gespeicherte Stellenangebote, besuchte Profile, Klicks zu den Stellenangeboten. Sie dienen Ihrem Konto und, als Gesamtzahlen, den Statistiken für Unternehmen. Ihre Identität wird diesen nie mitgeteilt, und nichts wird anderen Besucherinnen und Besuchern angezeigt.</p>
+        <p><strong>Technische Daten</strong>: IP-Adresse, verwendet zur Missbrauchsverhinderung und für eine ungefähre Lokalisierung (Kanton, Ort); Browsertyp. Unsere Datenbank speichert Ihre IP-Adresse nicht: Die Besuchs- und Werbestatistiken beruhen auf einem verschlüsselten Fingerabdruck, der sich täglich ändert. Wenn Sie angemeldet sind, wird ein Besuch Ihrem Konto zugeordnet und mit ihm gelöscht.</p>
+        <p><strong>Verwaltung eines Unternehmensprofils</strong>: Vorname, Nachname, Funktion, geschäftliche E-Mail-Adresse und Telefonnummer der Person, die die Verwaltung oder Erstellung eines Profils beantragt. Sie dienen nur dazu, ihre Verbindung zum Unternehmen zu prüfen und sie dazu zu kontaktieren. Nur das Team von Workie hat Zugriff darauf, sie werden nie veröffentlicht und mit dem Konto gelöscht. Nur unsere Dienstleister für Zahlung und E-Mail-Versand erhalten die dafür nötige Adresse.</p>
         <p><strong>Zahlungsdaten</strong>: ausschliesslich von Stripe verarbeitet. Workie speichert keine Kreditkartennummern.</p>
+        <p><strong>In einem Inserat genannte Personen</strong>: Workie zeigt kurze Auszüge aus Inseraten, die Arbeitgeber veröffentlicht haben. Ein automatischer Filter entfernt Kontaktnamen, E-Mail-Adressen und Telefonnummern daraus. Sollte dennoch eine Angabe stehen bleiben, kann die betroffene Person die Entfernung verlangen: {mail}.</p>
       </Section>
 
       <Section title="3. Ohne Konto">
@@ -183,12 +187,13 @@ function ConfidentialiteDe() {
           <li><strong>Vercel</strong>: Hosting der Website, Funktionen in Irland (EU) ausgeführt</li>
           <li><strong>Stripe</strong>: Zahlungen, PCI-DSS-zertifiziert</li>
           <li><strong>Resend</strong>: Versand der E-Mails der Website</li>
-          <li><strong>Sentry</strong>: Berichte über technische Fehler, ohne Aufzeichnung Ihrer Sitzungen</li>
+          <li><strong>Sentry</strong>: Berichte über technische Fehler und Messungen der Geschwindigkeit, ohne Aufzeichnung Ihrer Sitzungen</li>
+          <li><strong>Upstash</strong>: Schutz vor wiederholten Anfragen, zählt kurzzeitig die Anfragen pro IP-Adresse</li>
           <li><strong>Google</strong>: nur wenn Sie sich mit Google anmelden</li>
           <li><strong>OpenAI</strong>: automatische Prüfung von Text und Bild der Werbungen bei ihrer Erstellung</li>
           <li><strong>Infomaniak</strong>: E-Mail-Postfach contact@workie.ch, in der Schweiz</li>
         </ul>
-        <p>Einige dieser Dienstleister haben ihren Sitz ausserhalb der Schweiz und der EU. Sie sind vertraglich verpflichtet, Ihre Daten gemäss DSG und DSGVO zu schützen.</p>
+        <p>Vercel, Stripe, Resend, Sentry, OpenAI, Google, Upstash und Supabase sind Unternehmen aus den USA oder arbeiten mit solchen: Daten können dort bearbeitet werden, im Rahmen der erbrachten Leistung und ihrer vertraglichen Datenschutzpflichten.</p>
         {candidaturesOuvertes && <p><strong>Über Workie versandte Bewerbungen.</strong> Wenn Sie sich über Workie auf eine Stelle bewerben, übermitteln wir dem betreffenden Unternehmen Ihre Angaben (Name, E-Mail, Telefon, Nachricht), Ihren Lebenslauf und, falls beigelegt, Ihr Motivationsschreiben. Nur die Personen, die das Profil dieses Unternehmens verwalten, haben Zugang; Workie liest sie nicht, wertet sie nicht aus und gibt sie an niemanden weiter; für den Support sieht das Workie-Team nur Ihren Namen, die Stelle und den Stand des Dossiers, nie Ihre Unterlagen, Kontaktangaben oder Nachricht. Jedes Öffnen eines Dokuments wird protokolliert, und Sie sehen unter «Meine Bewerbungen», ob das Unternehmen Ihr Dossier geöffnet hat. Für diese Bewerbungen ist das Unternehmen Verantwortlicher und Workie der Auftragsbearbeiter, der sie für das Unternehmen speichert.</p>}
       </Section>
 
@@ -197,6 +202,7 @@ function ConfidentialiteDe() {
         <ul>
           <li>Sitzungscookie der Authentifizierung (Supabase Auth), wenn Sie angemeldet sind</li>
           <li>Sprachcookie (<code>workie_langue</code>), das die gewählte Sprache ein Jahr lang speichert</li>
+          <li>Cookie <code>wk_consent</code>, das sich ein Jahr lang merkt, dass Sie den Cookie-Hinweis gelesen haben</li>
         </ul>
         <p>Das Design, die letzten Suchen und, ohne Konto, Ihre Favoriten und gespeicherten Stellen werden im lokalen Speicher des Browsers abgelegt.</p>
         <p>Es werden keine Werbe- oder Tracking-Cookies von Dritten verwendet.</p>
@@ -205,14 +211,14 @@ function ConfidentialiteDe() {
       <Section title="8. Aufbewahrung der Daten">
         <ul>
           <li><strong>Aktives Konto</strong>: Daten werden aufbewahrt, solange das Konto besteht</li>
-          <li><strong>Gelöschtes Konto</strong>: Favoriten, gespeicherte Stellen, Besuchsverlauf und die zum Schutz vor Missbrauch gespeicherte IP-Adresse werden spätestens innert 30 Tagen gelöscht, vorbehaltlich gesetzlicher Pflichten</li>
+          <li><strong>Gelöschtes Konto</strong>: Favoriten, gespeicherte Stellen und Besuchsverlauf werden sofort gelöscht. Sicherungskopien können bis zu 30 Tage bestehen bleiben. Zahlungsbelege werden während der gesetzlichen Frist aufbewahrt</li>
           <li><strong>Daten im Browser</strong>: bleiben auf Ihrem Gerät, bis Sie sie löschen</li>
         </ul>
         {candidaturesOuvertes && <p>Eine Bewerbung wird mit Lebenslauf und Motivationsschreiben sechs Monate nach dem Versand automatisch gelöscht. Sie können sie unter «Meine Bewerbungen» früher zurückziehen: Sie wird dann sofort gelöscht, Dokumente inbegriffen. Die Dokumente werden in einem privaten Speicher in der Europäischen Union aufbewahrt, ohne öffentlichen Link.</p>}
       </Section>
 
       <Section title="9. Ihre Rechte">
-        <p>Gemäss DSG und DSGVO haben Sie folgende Rechte:</p>
+        <p>Gemäss DSG haben Sie folgende Rechte:</p>
         <ul>
           <li><strong>Auskunft</strong>: eine Kopie Ihrer Daten erhalten</li>
           <li><strong>Berichtigung</strong>: unrichtige Daten korrigieren</li>

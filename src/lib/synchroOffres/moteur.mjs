@@ -22,6 +22,7 @@ import { agentPour } from "./certificats.mjs";
 import { messageErreur, aReprendre, tropDePannes, JOURS_SANS_LECTURE } from "./pannes.mjs";
 import { metierOffre } from "./metiers.mjs";
 import { cantonOffre, cantonPoste } from "./cantons.mjs";
+import { RefusRobots, verifierRobots, brancherCarnet } from "./robots.mjs";
 import { langueOffre, phrasesCommunes, lieuEnSuisse, NOMMEES, entites, texte, CANDIDATURE_SPONTANEE, titrePropre, SUISSE, TACHES, ACCROCHE, presenteEntreprise, resume, taux, contrat, offre } from "./regles.mjs";
 
 // Base et options de la passe en cours (une passe à la fois par processus).
@@ -46,7 +47,13 @@ const propreHtml = s => entites((s ?? "").replace(/<[^>]+>/g, " ")).replace(/\s+
  * alors qu'il accepte la même demande sans eux. On s'identifie toujours
  * clairement (WorkieSync), on ne se fait passer pour rien d'autre.
  */
-function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, redirections = 5) {
+async function requete(url, options = {}, redirections = 5) {
+  await verifierRobots(url, u => requeteBrute(u, {}, 5, requeteBrute));
+  return requeteBrute(url, options, redirections);
+}
+// `suivre` : une redirection repasse par le contrôle des consignes du site
+// d'arrivée. Seule la lecture de robots.txt elle-même en est dispensée.
+function requeteBrute(url, { method = "GET", headers = {}, body, surMorceau } = {}, redirections = 5, suivre = requete) {
   return new Promise((resoudre, rejeter) => {
     const u = new URL(url);
     const corps = body === undefined ? undefined : Buffer.from(body);
@@ -56,7 +63,7 @@ function requete(url, { method = "GET", headers = {}, body, surMorceau } = {}, r
     }, rep => {
       if (rep.statusCode >= 300 && rep.statusCode < 400 && rep.headers.location && redirections > 0) {
         rep.resume();
-        return resoudre(requete(new URL(rep.headers.location, u).toString(), { method: rep.statusCode === 303 ? "GET" : method, headers, body: rep.statusCode === 303 ? undefined : body, surMorceau }, redirections - 1));
+        return resoudre(suivre(new URL(rep.headers.location, u).toString(), { method: rep.statusCode === 303 ? "GET" : method, headers, body: rep.statusCode === 303 ? undefined : body, surMorceau }, redirections - 1, suivre));
       }
       const enc = rep.headers["content-encoding"];
       const flux = enc === "gzip" ? rep.pipe(zlib.createGunzip()) : enc === "deflate" ? rep.pipe(zlib.createInflate()) : enc === "br" ? rep.pipe(zlib.createBrotliDecompress()) : rep;
@@ -98,7 +105,7 @@ async function lireUrl(url, init = {}, essais = 4) {
     try {
       r = await requete(url, { ...init, headers: { "Accept-Language": "fr-CH,fr;q=0.9,de;q=0.8,en;q=0.7", ...(init.headers ?? {}) } });
     } catch (e) {
-      if (i >= essais) throw e;
+      if (i >= essais || e instanceof RefusRobots || /robots\.txt/.test(e.message)) throw e;
       await pause(4000 * i);
       continue;
     }
@@ -1483,9 +1490,18 @@ async function synchroniser(src, essai) {
   // Certains flux listent la même offre deux fois (une par lieu ou par
   // langue) : une référence, une offre.
   const vues = new Set();
-  const brutes = (await lecteur(params, entreprise))
+  const listees = (await lecteur(params, entreprise))
     .filter(o => o.ref && o.titre && !CANDIDATURE_SPONTANEE.test(o.titre))
     .filter(o => !vues.has(String(o.ref)) && vues.add(String(o.ref)));
+  // Une offre dont le site ferme la page aux robots n'est pas reprise, même si
+  // la liste, elle, est ouverte.
+  const brutes = [];
+  let refus;
+  for (const o of listees) {
+    try { if (/^https?:/.test(o.url ?? "")) await verifierRobots(o.url, u => requeteBrute(u, {}, 5, requeteBrute)); brutes.push(o); }
+    catch (e) { if (!(e instanceof RefusRobots)) throw e; refus = e; }
+  }
+  if (refus && !brutes.length) throw refus;
   // Lecture par pages : la base rend au plus 1000 lignes à la fois, et Coop a
   // plus de deux mille offres. Sans cela, les offres au-delà de la millième
   // paraissaient nouvelles à chaque passage.
@@ -1677,6 +1693,14 @@ async function synchroniser(src, essai) {
 }
 
 
+/** Retire les offres reprises d'un employeur. Celles qu'il publie lui-même (sans source) restent. */
+async function retirerOffres(company_id) {
+  const { data, error } = await db.from("job_offers").update({ is_active: false, synced_at: new Date().toISOString() })
+    .eq("company_id", company_id).eq("is_active", true).not("source", "is", null).select("id");
+  if (error) throw new Error(`retrait des offres : ${error.message}`);
+  return data.length;
+}
+
 /**
  * Rien ne reste en ligne sans preuve récente : ni liste lue, ni page ouverte.
  * Retire les offres des employeurs dont la lecture échoue depuis trop
@@ -1715,6 +1739,7 @@ async function fermerPerimees(journal) {
  * @param {{ client: any, essai?: boolean, complet?: boolean, filtre?: string, budgetMs?: number, uneFoisParNuit?: boolean, journal?: (ligne: string) => void }} options
  */
 export async function synchroniserTout({ client, essai = false, complet: relireTout = false, filtre, budgetMs = Infinity, uneFoisParNuit = false, journal = () => {} }) {
+  brancherCarnet(client);
   db = client;
   complet = relireTout;
   const debut = Date.now();
@@ -1763,7 +1788,12 @@ export async function synchroniserTout({ client, essai = false, complet: relireT
         if (!essai) await db.from("sources_offres").update({ derniere_synchro: new Date().toISOString(), derniere_reussite: new Date().toISOString(), dernier_bilan: { lues: b.lues, ajoutees: b.ajoutees.length, modifiees: b.modifiees.length, fermees: b.fermees.length }, derniere_erreur: null }).eq("company_id", s.company_id);
       } catch (e) {
         const message = messageErreur(e);
-        resultats.push({ entreprise: s.companies.name, outil: s.outil, erreur: message });
+        // Le site ne veut pas être lu : ses offres quittent Workie tout de
+        // suite. Chaque nuit, seule la question est reposée.
+        const n = e instanceof RefusRobots && !essai ? await retirerOffres(s.company_id) : 0;
+        resultats.push(e instanceof RefusRobots
+          ? { entreprise: s.companies.name, outil: s.outil, refus: message, lues: 0, ajoutees: [], modifiees: [], fermees: Array(n).fill("refus du site") }
+          : { entreprise: s.companies.name, outil: s.outil, erreur: message });
         journal(`⚠ ${s.companies.name} : ${message}`);
         // Coupée par la fin du temps : elle n'a pas été lue, elle reste en tête
         // de file pour la passe suivante. Les autres erreurs attendent la nuit

@@ -157,7 +157,7 @@ export function ExploreFilters({
     },
     ...(view !== "swipe" && !offres ? [{
       cle: "sort", titre: t("filtres.trier"), tous: t("filtres.recentes"), actifs: [sort],
-      choix: [{ v: "recent", nom: t("filtres.recentes") }, { v: "score", nom: t("filtres.score") }, { v: "name", nom: t("filtres.az") }],
+      choix: [{ v: "recent", nom: t("filtres.recentes") }, { v: "name", nom: t("filtres.az") }],
       choisir: (v: string) => push("sort", v === "recent" ? undefined : v),
     }] : []),
   ];

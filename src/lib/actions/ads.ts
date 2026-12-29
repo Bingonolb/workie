@@ -14,6 +14,7 @@ import Stripe from "stripe";
 import type { AdFormat } from "@/lib/ads/pricing";
 import { captureServerError } from "@/lib/monitoring";
 import { tRequete } from "@/i18n/requete";
+import { empreinteDuJour } from "@/lib/empreinte";
 
 async function getViewerGeo(): Promise<{ canton: string | null; city: string | null }> {
   try {
@@ -700,7 +701,10 @@ const AD_RL_WINDOW_MIN = 10;
 export async function trackAdImpression(campaignId: string): Promise<void> {
   try {
     const h = await headers();
-    const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    const adresse = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    // Jamais l'adresse IP elle-même : une empreinte qui change chaque jour
+    // suffit à ne pas compter deux fois, et ne permet pas de suivre quelqu'un.
+    const ip = adresse ? empreinteDuJour(adresse, "") : null;
 
     const [supabase, geo] = await Promise.all([createClient(), getViewerGeo()]);
     const { data: { user } } = await supabase.auth.getUser();
@@ -749,7 +753,10 @@ export async function trackAdImpression(campaignId: string): Promise<void> {
 export async function trackAdClick(campaignId: string): Promise<void> {
   try {
     const h = await headers();
-    const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    const adresse = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+    // Jamais l'adresse IP elle-même : une empreinte qui change chaque jour
+    // suffit à ne pas compter deux fois, et ne permet pas de suivre quelqu'un.
+    const ip = adresse ? empreinteDuJour(adresse, "") : null;
 
     const [supabase, geo] = await Promise.all([createClient(), getViewerGeo()]);
     const { data: { user } } = await supabase.auth.getUser();

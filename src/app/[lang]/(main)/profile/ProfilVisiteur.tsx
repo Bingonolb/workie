@@ -4,7 +4,7 @@ import { useT, useLangue } from "@/i18n/FournisseurLangue";
 
 import { ChoixLangue } from "@/i18n/ChoixLangue";
 import Link from "next/link";
-import { Flame, TrendingUp, Megaphone, Building2, ChevronRight, Check } from "lucide-react";
+import { Flame, Megaphone, Building2, ChevronRight, Check } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useFavorisInvite } from "@/lib/favorisInvite";
 import { revendicationOuverte } from "@/lib/ouverture";
@@ -49,7 +49,6 @@ export function ProfilVisiteur() {
           {[
             t("profil.avantage1"),
             t("profil.avantage2"),
-            t("profil.avantage3"),
           ].map(texte => (
             <li key={texte} style={{ display: "flex", gap: 9, fontSize: 14, color: "var(--text-muted)", lineHeight: 1.45 }}>
               <Check size={16} color="#10b981" strokeWidth={2.6} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} /> {texte}
@@ -71,11 +70,6 @@ export function ProfilVisiteur() {
           <span>{t("profil.theme")}</span>
           <ThemeToggle />
         </div>
-        <Link href="/ranking" style={{ ...ligne, borderBottom: "1px solid var(--border)" }}>
-          <TrendingUp size={18} color="var(--brand)" aria-hidden="true" />
-          <span style={{ flex: 1 }}>{t("profil.classement")}</span>
-          <ChevronRight size={18} color="var(--text-muted)" aria-hidden="true" />
-        </Link>
         <Link href="/annonceurs" style={{ ...ligne, borderBottom: revendicationOuverte ? "1px solid var(--border)" : "none" }}>
           <Megaphone size={18} color="var(--brand)" aria-hidden="true" />
           <span style={{ flex: 1 }}>{t("profil.publicite")}</span>

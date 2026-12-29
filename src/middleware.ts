@@ -61,7 +61,7 @@ try {
 const PUBLIC_PATHS = [
   "/login", "/signup", "/auth",
   "/forgot-password", "/reset-password",
-  "/explore", "/company", "/entreprise", "/emploi", "/pour-les-entreprises", "/revendiquer", "/creer-entreprise", "/ranking", "/annonceurs",
+  "/explore", "/company", "/entreprise", "/emploi", "/pour-les-entreprises", "/revendiquer", "/creer-entreprise", "/annonceurs",
   "/api",
   "/cgu", "/confidentialite", "/mentions-legales",
   "/robots.txt", "/sitemap.xml", "/_next", "/favicon",
@@ -101,7 +101,7 @@ function isPublicPath(pathname: string): boolean {
  * `supabase.auth.getUser()` valide le jeton auprès de Supabase : un
  * aller-retour réseau avant le moindre octet, sur *chaque* requête protégée.
  * Mesuré en local : 175 à 200 ms pour /profile et /favorites, contre 14 à
- * 25 ms pour /explore et /ranking qui prennent la voie rapide publique. Une
+ * 25 ms pour /explore qui prend la voie rapide publique. Une
  * fois ces deux pages passées en statique, c'était tout ce qui restait.
  *
  * Or le middleware n'a qu'une décision à prendre : rediriger ou laisser

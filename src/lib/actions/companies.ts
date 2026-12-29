@@ -24,6 +24,16 @@ function escapeLike(s: string) {
 
 const SWIPE_PAGE_SIZE = 50;
 
+/** Une ligne de `lister_entreprises_melangees_v3`, avec ses colonnes internes. */
+type LigneMelangee = Company & {
+  total: number; score?: unknown; profile_score?: unknown; avg_rating?: unknown; review_count?: unknown; avg_salary_chf?: unknown;
+};
+
+/** La fonction en base renvoie aussi des valeurs internes : elles s'arrêtent ici, avant le navigateur. */
+function sansScore({ total: _t, score: _s, profile_score: _p, avg_rating: _a, review_count: _r, avg_salary_chf: _c, ...fiche }: LigneMelangee): Company {
+  return fiche;
+}
+
 /**
  * Ordre de priorité des langues selon la langue du site : la langue de
  * l'utilisateur d'abord, puis les autres. Les autres langues ne sont jamais
@@ -60,13 +70,16 @@ export async function fetchSwipePage(
       anglais: liste(filters?.langue).includes("EN"), decalage: offset, taille: SWIPE_PAGE_SIZE,
       priorite: prioriteLangues(langue),
     } as never);
-    const lignes = ((data ?? []) as unknown as (Company & { total: number })[]).map(({ total: _t, ...c }) => c as Company);
+    const lignes = ((data ?? []) as unknown as LigneMelangee[]).map(sansScore);
     return localiserEntreprises(lignes.filter(c => c.city?.trim()), langue);
   }
-  const supabase = await createClient();
-  let q = supabase
+  // Client admin : le tri lit des colonnes que les visiteurs ne peuvent plus
+  // lire. Les deux règles d'accès (non masquée, catégorie publiée) sont donc
+  // écrites ici.
+  let q = createAdminClient()
     .from("companies")
-    .select(GRID_COLS).eq("masquee" as never, false as never)
+    .select(COMPANY_CARD_COLS).eq("masquee" as never, false as never)
+    .in("sector", await getSecteursEnLigne())
     .order("profile_score", { ascending: false, nullsFirst: false })
     .order("score", { ascending: false, nullsFirst: false })
     .order("avg_rating", { ascending: false, nullsFirst: false })
@@ -109,7 +122,7 @@ export async function fetchSwipePage(
 }
 
 
-import { GRID_PAGE_SIZE, COMPANY_PUBLIC_COLS } from "@/lib/actions/columns";
+import { GRID_PAGE_SIZE, COMPANY_CARD_COLS, COMPANY_PUBLIC_COLS } from "@/lib/actions/columns";
 
 /**
  * Un paramètre d'URL en liste : « GE,VD » devient ["GE", "VD"].
@@ -151,8 +164,6 @@ function cantonsDemandes(canton: string | undefined, langue: string | undefined)
   return coches.length ? coches.filter(c => parLangue.includes(c)) : parLangue;
 }
 
-const GRID_COLS = "id,slug,name,sector,subsector,city,canton,employee_range,avg_rating,review_count,cover_url,cover_color,logo_url,score,is_verified,description,profile_score";
-
 // Cached grid fetcher — no cookies(), uses adminClient, safe to cache across requests.
 // All users with the same filters share one DB query per 60s instead of N.
 const _fetchGridPageCached = unstable_cache(
@@ -171,7 +182,9 @@ const _fetchGridPageCached = unstable_cache(
     // revenaient dans l'ordre classique, alors que la première était mélangée.
     // Les deux ordres se chevauchaient — mesuré, 4 entreprises en double sur
     // 168 chargées, toutes issues du premier lot.
-    const triExplicite = filters.sort && filters.sort !== "recent" ? filters.sort : undefined;
+    // Seul « A-Z » existe encore : les anciennes adresses (sort=score, rating,
+    // reviews) retombent sur le tri par défaut.
+    const triExplicite = filters.sort === "name" ? "name" : undefined;
 
     const secteurs = liste(filters.sector);
     const cantons = cantonsDemandes(filters.canton, filters.langue);
@@ -188,16 +201,16 @@ const _fetchGridPageCached = unstable_cache(
         taille: GRID_PAGE_SIZE,
         priorite: prioriteLangues(langueSite),
       } as never), "grille");
-      const lignes = (data ?? []) as unknown as (Company & { total: number })[];
+      const lignes = (data ?? []) as unknown as LigneMelangee[];
       return {
-        companies: lignes.map(({ total: _t, ...c }) => c) as Company[],
+        companies: lignes.map(sansScore),
         total: Number(lignes[0]?.total ?? 0),
       };
     }
 
     let q = admin
       .from("companies")
-      .select(GRID_COLS, { count: "exact" }).eq("masquee" as never, false as never)
+      .select(COMPANY_CARD_COLS, { count: "exact" }).eq("masquee" as never, false as never)
       .in("sector", await getSecteursEnLigne())
 
     if (secteurs.length) q = q.in("sector", secteurs);
@@ -205,24 +218,6 @@ const _fetchGridPageCached = unstable_cache(
     if (anglais) q = q.or(ANGLAIS);
 
     switch (triExplicite) {
-      case "rating":
-        q = q
-          .order("avg_rating",   { ascending: false, nullsFirst: false })
-          .order("review_count", { ascending: false, nullsFirst: false })
-          .order("name",         { ascending: true });
-        break;
-      case "reviews":
-        q = q
-          .order("review_count", { ascending: false, nullsFirst: false })
-          .order("avg_rating",   { ascending: false, nullsFirst: false })
-          .order("name",         { ascending: true });
-        break;
-      case "score":
-        q = q
-          .order("score",      { ascending: false, nullsFirst: false })
-          .order("avg_rating", { ascending: false, nullsFirst: false })
-          .order("name",       { ascending: true });
-        break;
       case "name":
         q = q.order("name", { ascending: true });
         break;
@@ -243,7 +238,7 @@ const _fetchGridPageCached = unstable_cache(
     if (error) throw new Error(`grille illisible : ${error.message}`);
     return { companies: (data ?? []) as Company[], total: count ?? 0 };
   },
-  ["grid-page-v3"],
+  ["grid-page-v4"],
   { revalidate: 60, tags: ["companies"] }
 );
 
@@ -281,7 +276,7 @@ export const getCachedCompany = unstable_cache(
     if (ligne && !enLigne.includes(ligne.sector) && !ficheTestVisible(ligne.slug)) return null;
     return data as Company | null;
   },
-  ["company-v2"],
+  ["company-v3"],
   { revalidate: 60, tags: ["companies"] }
 );
 
@@ -344,23 +339,6 @@ export const getCachedJobOffers = unstable_cache(
       .sort((a, b) => rang(a) - rang(b));
   },
   ["job-offers"],
-  { revalidate: 300, tags: ["companies"] }
-);
-
-export const getCachedSimilarCompanies = unstable_cache(
-  async (sector: string, excludeId: string) => {
-    const admin = createAdminClient();
-    const { data } = await admin
-      .from("companies")
-      .select("id, slug, name, city, avg_rating, review_count, cover_url, cover_color, is_verified, sector, subsector").eq("masquee" as never, false as never)
-      .in("sector", await getSecteursEnLigne())
-      .eq("sector", sector)
-      .neq("id", excludeId)
-      .order("score", { ascending: false })
-      .limit(4);
-    return data ?? [];
-  },
-  ["similar-companies-v2"],
   { revalidate: 300, tags: ["companies"] }
 );
 
@@ -429,7 +407,7 @@ export const getCachedSuggestions = unstable_cache(
       { titre: subsector ? `Aussi dans « ${subsector} »` : "", genre: "metier" as const, valeur: subsector ?? "", entreprises: garder(memeMetier.data, 4) },
       { titre: `Dans ${sector}`, genre: "secteur" as const, valeur: sector, entreprises: garder(memeSecteur.data, 4) },
       { titre: canton ? `Dans le canton de ${CANTON_NAMES[canton] ?? canton}` : "", genre: "canton" as const, valeur: canton ?? "", entreprises: garder(memeCanton.data, 4) },
-      { titre: "Les plus populaires", genre: "populaires" as const, valeur: "", entreprises: garder(lesPlusVues.data, 4) },
+      { titre: "D'autres entreprises", genre: "populaires" as const, valeur: "", entreprises: garder(lesPlusVues.data, 4) },
     ];
     return groupes.filter(g => g.titre && g.entreprises.length > 0);
   },

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { EMPLOYEE_RANGES, CANTONS_SAISIE, CANTON_TOUTE_LA_SUISSE, CANTON_LIECHTENSTEIN, LANGUES_SAISIE } from "@/lib/types";
-import type { Company } from "@/lib/types";
+import type { CompanyAdmin } from "@/lib/types";
 import { ImageIcon, ExternalLink } from "lucide-react";
 import { lireCadrage, CADRAGE_NEUTRE, type Cadrage } from "@/lib/coverUrl";
 import { abregeLangue } from "@/lib/langues";
@@ -44,7 +44,7 @@ export function ChampsEntreprise({
   setInfoImage,
 }: {
   /** Absent à la création. */
-  company?: Company;
+  company?: CompanyAdmin;
   sectors: string[];
   infoImage: string | null;
   setInfoImage: (v: string | null) => void;

@@ -256,11 +256,6 @@ export function NewUserCampaignForm({ prefillHeadline, prefillFormat, prefillCta
                     ? t("pubForm.carreAide")
                     : t("pubForm.swipeAide")}
                 </p>
-                {f === "swipe" && (
-                  <div style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: 50, background: "rgba(249,115,22,0.12)", border: "1px solid rgba(249,115,22,0.25)" }}>
-                    <span style={{ fontSize: 10, fontWeight: 800, color: "#f97316" }}>PREMIUM · ×1.5 CPM</span>
-                  </div>
-                )}
               </button>
             ))}
           </div>
@@ -630,6 +625,13 @@ export function NewUserCampaignForm({ prefillHeadline, prefillFormat, prefillCta
           </div>
         )}
 
+        {/* Avant de payer : ce qui est vendu, combien de temps, à quel prix, et les conditions. */}
+        {!sansCiblage && (
+          <p style={{ fontSize: 13.5, color: "var(--text)", lineHeight: 1.6, marginBottom: 14 }}>
+            {t("pubForm.avantPayer", { n: durationDays, prix })}{" "}
+            <Link href="/cgu" target="_blank" style={{ color: "var(--brand)", textDecoration: "underline" }}>{t("pubForm.lienCgu")}</Link>
+          </p>
+        )}
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
           {/* Sans territoire, l'envoi est fermé.
               Une liste vide vaut « toute la Suisse » côté serveur : laisser

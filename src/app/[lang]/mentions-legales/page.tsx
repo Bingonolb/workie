@@ -28,7 +28,7 @@ function MentionsFr() {
   return (
     <>
       <h1 style={styleTitre}>Mentions légales</h1>
-      <p style={styleDate}>Dernière mise à jour : 24 décembre 2026</p>
+      <p style={styleDate}>Dernière mise à jour : 29 décembre 2026</p>
 
       <Section title="Exploitant de la plateforme">
         <p>La plateforme Workie est exploitée par :</p>
@@ -44,8 +44,8 @@ function MentionsFr() {
       </Section>
 
       <Section title="Propriété intellectuelle">
-        <p>L&apos;ensemble des contenus présents sur Workie (textes, logos, interface, code source) sont la propriété exclusive de Workie ou font l&apos;objet d&apos;une licence accordée à Workie. Toute reproduction, distribution ou utilisation sans autorisation écrite préalable est interdite.</p>
-        <p>Les noms, marques, visuels et offres d&apos;emploi des entreprises référencées appartiennent à leurs titulaires : ils ne sont cités qu&apos;à des fins d&apos;information. Les visuels fournis par un annonceur restent sa propriété, sous licence non exclusive limitée à sa campagne.</p>
+        <p>L&apos;interface, le code source, la marque Workie et les textes rédigés par Workie sont protégés. Leur reproduction sans autorisation écrite préalable est interdite.</p>
+        <p>Les noms, marques et offres d&apos;emploi des entreprises présentées appartiennent à leurs titulaires ; Workie n&apos;en cite que le nom et de courts extraits, à titre d&apos;information, et n&apos;a aucun lien avec elles. Les photos de couverture sont des photos d&apos;illustration, dont les droits restent à leurs auteurs. Les visuels fournis par un annonceur restent sa propriété, sous licence non exclusive limitée à sa campagne.</p>
       </Section>
 
       <Section title="Responsabilité des contenus">
@@ -76,7 +76,7 @@ function MentionsDe() {
   return (
     <>
       <h1 style={styleTitre}>Impressum</h1>
-      <p style={styleDate}>Letzte Aktualisierung: 24. Dezember 2026</p>
+      <p style={styleDate}>Letzte Aktualisierung: 29. Dezember 2026</p>
       <VersionFaitFoi />
 
       <Section title="Betreiberin der Plattform">
@@ -93,8 +93,8 @@ function MentionsDe() {
       </Section>
 
       <Section title="Geistiges Eigentum">
-        <p>Sämtliche Inhalte auf Workie (Texte, Logos, Benutzeroberfläche, Quellcode) sind ausschliessliches Eigentum von Workie oder werden Workie unter Lizenz zur Verfügung gestellt. Jede Vervielfältigung, Verbreitung oder Nutzung ohne vorgängige schriftliche Genehmigung ist untersagt.</p>
-        <p>Namen, Marken, Bilder und Stellenangebote der aufgeführten Unternehmen gehören ihren Inhabern: Sie werden nur zu Informationszwecken genannt. Von einem Werbekunden gelieferte Bilder bleiben sein Eigentum, unter einer nicht ausschliesslichen, auf seine Kampagne beschränkten Lizenz.</p>
+        <p>Benutzeroberfläche, Quellcode, die Marke Workie und die von Workie verfassten Texte sind geschützt. Ihre Vervielfältigung ohne vorgängige schriftliche Genehmigung ist untersagt.</p>
+        <p>Namen, Marken und Stellenangebote der vorgestellten Unternehmen gehören ihren Inhabern; Workie nennt nur den Namen und kurze Auszüge zu Informationszwecken und steht in keiner Verbindung zu ihnen. Die Titelbilder sind Symbolbilder, deren Rechte bei ihren Urhebern bleiben. Von einem Werbekunden gelieferte Bilder bleiben sein Eigentum, unter einer nicht ausschliesslichen, auf seine Kampagne beschränkten Lizenz.</p>
       </Section>
 
       <Section title="Verantwortung für Inhalte">

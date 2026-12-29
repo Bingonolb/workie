@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // ── Column-security invariants (pure static assertions, no mocking needed) ──
 
-import { REVIEW_PUBLIC_COLS, COMPANY_PUBLIC_COLS } from "@/lib/actions/columns";
+import { REVIEW_PUBLIC_COLS, COMPANY_PUBLIC_COLS, COMPANY_CARD_COLS } from "@/lib/actions/columns";
 import type { createClient as ClientServeur } from "@/lib/supabase/server";
 type ClientSupabase = Awaited<ReturnType<typeof ClientServeur>>;
 import { RATING_CATEGORIES } from "@/lib/reviewCategories";
@@ -72,10 +72,18 @@ describe("COMPANY_PUBLIC_COLS", () => {
     expect(cols).not.toContain("subscription_cancel_at_period_end");
   });
 
+  it("n'envoie jamais score, note, nombre d'avis ni salaire au navigateur", () => {
+    for (const liste of [cols, COMPANY_CARD_COLS.split(",")]) {
+      for (const col of ["score", "profile_score", "avg_rating", "review_count", "avg_salary_chf"]) {
+        expect(liste).not.toContain(col);
+      }
+    }
+  });
+
   it("includes all fields required to render a company card and page", () => {
     const required = [
-      "id", "name", "sector", "city", "avg_rating", "review_count",
-      "cover_url", "logo_url", "is_verified", "is_subscribed", "score",
+      "id", "name", "sector", "city",
+      "cover_url", "logo_url", "is_verified", "is_subscribed",
       "website_url", "linkedin_url", "description",
     ];
     for (const col of required) {

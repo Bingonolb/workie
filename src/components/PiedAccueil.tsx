@@ -38,7 +38,6 @@ export async function PiedAccueil() {
       titre: t("pied.explorer"),
       liens: [
         { href: "/explore", label: t("pied.entreprises") },
-        { href: "/ranking", label: t("pied.classement") },
       ],
     },
     {

@@ -45,7 +45,7 @@ const { data: src } = await client.from("sources_offres").select("company_id");
 const avecSource = new Set((src ?? []).map(s => s.company_id));
 const liste = (data ?? []).filter(c => !avecSource.has(c.id));
 const resultat = [];
-const lire = async u => { try { const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130", "Accept-Language": "fr-CH,fr;q=0.9,de;q=0.8" }, signal: AbortSignal.timeout(15000) }); return r.ok ? { url: r.url, html: await r.text() } : null; } catch { return null; } };
+const lire = async u => { try { const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (compatible; WorkieSync/1.0; +https://www.workie.ch)", "Accept-Language": "fr-CH,fr;q=0.9,de;q=0.8" }, signal: AbortSignal.timeout(15000) }); return r.ok ? { url: r.url, html: await r.text() } : null; } catch { return null; } };
 await Promise.all(Array.from({ length: 10 }, async () => {
   while (liste.length) {
     const c = liste.shift();

@@ -48,7 +48,7 @@ const INTOUCHABLES = new Set([
 
 const NON_OFFICIELS = /(jobup|jobs\.ch|jobscout24|indeed|linkedin|glassdoor|monster|stepstone|xing|jobagent|jobcloud|ostjob|jobwinner)/i;
 
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
+const UA = "Mozilla/5.0 (compatible; WorkieSync/1.0; +https://www.workie.ch)";
 const DELAI_MS = 12000;
 const PARALLELE = 12;
 

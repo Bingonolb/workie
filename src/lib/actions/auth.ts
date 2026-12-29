@@ -10,6 +10,7 @@ import { COOKIE_LANGUE } from "@/i18n/config";
 import type { Traduire } from "@/i18n/traduire";
 import { AGE_MINIMUM } from "@/lib/ageMinimum";
 import { langueRequete } from "@/i18n/requete";
+import { captureServerError } from "@/lib/monitoring";
 
 /** La langue de la page qui a envoyé le formulaire, sinon celle gardée en cookie. */
 async function tAction(formData?: FormData): Promise<Traduire> {
@@ -290,6 +291,13 @@ export async function deleteAccount(): Promise<{ error?: string }> {
     .eq("user_id", user.id);
 
   // Personal data with no community value — hard delete
+  // Son passage sur le site : visites, clics, partages et publicités vues.
+  // Une erreur arrête tout : annoncer un effacement qui n'a pas eu lieu serait faux.
+  for (const table of ["company_views", "clics_site", "clics_offres", "company_shares", "ad_impressions", "ad_clicks"]) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: e } = await (admin.from(table as any) as any).delete().eq("user_id", user.id);
+    if (e) { captureServerError(e, { action: "deleteAccount", table }); return { error: t("auth.errSuppression") }; }
+  }
   await admin.from("review_votes").delete().eq("user_id", user.id);
   await admin.from("score_events").delete().eq("user_id", user.id);
   await admin.from("favorites").delete().eq("user_id", user.id);
