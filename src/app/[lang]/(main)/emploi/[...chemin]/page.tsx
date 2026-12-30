@@ -5,7 +5,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LigneSuggestion } from "@/components/company/LigneSuggestion";
 import { catalogueEmploi, pageEmploi, compteurOffres, lienOffres, CANTONS, nombre, variantesVille, type Page, type FicheEmploi } from "@/lib/pagesEmploi";
-import { motifSql, PAR_SLUG } from "@/lib/postes";
+import { motifSql, motRecherche, PAR_SLUG } from "@/lib/postes";
+import { ColonnesLiens } from "@/components/offres/ColonnesLiens";
+import { ChevronDown } from "lucide-react";
+import { RechercheEmploi } from "@/components/offres/RechercheEmploi";
 import { urlFiche } from "@/lib/urlFiche";
 import { urlOffre } from "@/lib/urlOffre";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -125,11 +128,21 @@ export async function generateMetadata({ params }: { params: Promise<{ chemin: s
   };
 }
 
-function Liste({ titre, fiches }: { titre?: string; fiches: FicheEmploi[] }) {
+/**
+ * Les employeurs de la page. Repliés dès que la liste est longue et que des
+ * offres sont déjà affichées : dépliée, elle faisait vingt écrans de téléphone.
+ */
+function Liste({ titre, fiches, replier }: { titre: string; fiches: FicheEmploi[]; replier: boolean }) {
   if (fiches.length === 0) return null;
+  if (replier && fiches.length > 6) return (
+    <details className="emploi-employeurs">
+      <summary><h2 style={{ fontSize: 15.5, fontWeight: 700 }}>{titre} <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>{fiches.length}</span></h2><ChevronDown size={18} aria-hidden="true" /></summary>
+      {fiches.map(f => <LigneSuggestion key={f.id} c={f} />)}
+    </details>
+  );
   return (
     <section style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, overflow: "hidden", marginBottom: 20 }}>
-      {titre && <h2 style={{ fontSize: 15, fontWeight: 700, padding: "18px 24px 14px" }}>{titre}</h2>}
+      <h2 style={{ fontSize: 15, fontWeight: 700, padding: "18px 24px 14px" }}>{titre}</h2>
       {fiches.map(f => <LigneSuggestion key={f.id} c={f} />)}
     </section>
   );
@@ -138,15 +151,9 @@ function Liste({ titre, fiches }: { titre?: string; fiches: FicheEmploi[] }) {
 function Liens({ titre, liens }: { titre: string; liens: { href: string; label: string; n: number }[] }) {
   if (liens.length === 0) return null;
   return (
-    <nav aria-label={titre} style={{ marginBottom: 24 }}>
-      <h2 style={{ fontSize: 13, fontWeight: 700, color: "var(--text-muted)", marginBottom: 10 }}>{titre}</h2>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {liens.map(l => (
-          <Link key={l.href} href={l.href} className="lien-emploi">
-            {l.label} {l.n > 0 && <span style={{ color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{l.n}</span>}
-          </Link>
-        ))}
-      </div>
+    <nav aria-label={titre} style={{ marginBottom: 36 }}>
+      <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>{titre}</h2>
+      <ColonnesLiens liens={liens} />
     </nav>
   );
 }
@@ -241,6 +248,14 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
   return (
     <div className="page-root">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/<\/script>/gi, "<\\/script>") }} />
+      <style>{`
+        .emploi-employeurs { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
+        .emploi-employeurs summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 0 24px; }
+        .emploi-employeurs summary::-webkit-details-marker { display: none; }
+        .emploi-employeurs summary svg { flex: none; color: var(--text-muted); transition: transform .2s; }
+        .emploi-employeurs[open] summary svg { transform: rotate(180deg); }
+        @media (max-width: 640px) { .emploi-employeurs summary { padding: 0 16px; } }
+      `}</style>
       <main className="page-main-md">
         <nav aria-label={t("emploi.ariane")} style={{ fontSize: 12.5, color: "var(--text-muted)", marginBottom: 14, display: "flex", gap: 6, flexWrap: "wrap" }}>
           <Link href={cheminLangue("/emploi", langue)} style={{ color: "inherit" }}>{t("emploi.emploi")}</Link>
@@ -248,7 +263,7 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
         </nav>
         <h1 style={{ fontSize: "clamp(22px, 3.2vw, 30px)", fontWeight: 800, letterSpacing: "-0.025em", lineHeight: 1.15, marginBottom: 10, textWrap: "balance" }}>{h1(p, t, langue, o)}</h1>
         <p style={{ fontSize: 15, color: "var(--text-muted)", lineHeight: 1.6, maxWidth: 640, marginBottom: 20 }}>{intro(p, t, langue, o, compteur.employeurs(p))}</p>
-        {o > 0 && <Link href={lienOffres(p)} rel="nofollow" className="btn btn-encre" style={{ marginBottom: 28 }}>{p.type === "poste" ? t("emploi.voirCesOffres") : t("emploi.voirOffres", { o })}</Link>}
+        <RechercheEmploi canton={p.type === "secteur" ? "" : p.canton ?? ""} q={p.type === "ville" ? p.ville : p.type === "poste" ? motRecherche(p.poste, langue === "de" ? "de" : "fr") : ""} />
 
         {recentes.length > 0 && (
           <section style={{ marginBottom: 28 }}>
@@ -265,18 +280,19 @@ export default async function PageEmploi({ params }: { params: Promise<{ chemin:
             </ul>
           </section>
         )}
+        {o > 0 && <Link href={lienOffres(p)} rel="nofollow" className="btn btn-encre" style={{ marginBottom: 32 }}>{p.type === "poste" ? t("emploi.voirCesOffres") : t("emploi.voirOffres", { o })}</Link>}
 
         {p.type === "poste" && <Liens titre={t("emploi.quiRecrute")} liens={p.recruteurs.map(x => ({ href: cheminLangue(urlFiche(x.fiche), langue), label: x.fiche.name, n: x.n }))} />}
 
         {liens.map(l => <Liens key={l.titre} {...l} />)}
 
         {p.type === "secteur"
-          ? <Liste fiches={loc(p.fiches)} />
+          ? <Liste titre={t("emploi.employeurs")} fiches={loc(p.fiches)} replier={recentes.length > 0} />
           : p.type === "metier" || p.type === "poste" ? null
-          : p.type === "ville" ? <Liste titre={t("emploi.basees", { dans: v.dans })} fiches={loc(p.locales)} />
+          : p.type === "ville" ? <Liste titre={t("emploi.basees", { dans: v.dans })} fiches={loc(p.locales)} replier={recentes.length > 0} />
           : <>
-              <Liste titre={t("emploi.basees", { dans: v.dans })} fiches={loc(p.locales)} />
-              <Liste titre={t("emploi.nationales")} fiches={loc(p.nationales)} />
+              <Liste titre={t("emploi.basees", { dans: v.dans })} fiches={loc(p.locales)} replier={recentes.length > 0} />
+              <Liste titre={t("emploi.nationales")} fiches={loc(p.nationales)} replier={recentes.length > 0} />
             </>}
       </main>
     </div>

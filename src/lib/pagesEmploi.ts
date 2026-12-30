@@ -4,7 +4,7 @@ import { lu } from "@/lib/lu";
 import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { offresSynchro } from "@/lib/ouverture";
 import { slugifier } from "@/lib/slugifier";
-import { PAR_SLUG, compterPostes, type GroupeOffres, type Poste } from "@/lib/postes";
+import { PAR_SLUG, compterPostes, motRecherche, type GroupeOffres, type Poste } from "@/lib/postes";
 
 /**
  * Pages d'atterrissage SEO : /emploi, /emploi/{secteur}, /emploi/{canton},
@@ -236,7 +236,7 @@ export function lienOffres(p: Page): string {
   if (p.type === "ville") q.set("q", p.ville);
   if (p.type === "metier") q.set("metier", p.metier);
   if (p.type === "poste" && p.poste.contrat) q.set("contrat", p.poste.contrat);
-  else if (p.type === "poste") q.set("q", p.poste.q ?? p.poste.fr.split(" / ")[0]);
+  else if (p.type === "poste") q.set("q", motRecherche(p.poste));
   if (p.type === "secteur" || p.type === "croise") q.set("sector", p.secteur);
   if (p.type !== "secteur" && p.canton) q.set("canton", p.canton);
   return `/explore?${q}`;

@@ -4,6 +4,7 @@ import { getSecteursEnLigne } from "@/lib/secteursEnLigne";
 import { offresSynchro } from "@/lib/ouverture";
 import { CONTRATS, METIERS } from "@/lib/offres";
 import { unstable_cache } from "next/cache";
+import { motifSql } from "@/lib/postes";
 import { analyser, motsDe, pertinence } from "@/lib/rechercheOffres";
 import { COLONNES_OFFRE, versOffreAffichee, marquerPilotes } from "@/lib/offresAffichage";
 import { localiserOffres } from "@/lib/traductionsEntreprises";
@@ -116,6 +117,10 @@ export async function GET(req: Request) {
     if (langues.length) q = q.in("langue", langues);
     if (metiers.length) q = q.in("metier" as "langue", metiers);
     if (recherche) {
+      if (recherche.metier) {
+        q = q.filter("titre_norm", "match", motifSql(recherche.metier.re));
+        if (recherche.metier.sauf) q = q.not("titre_norm", "match", motifSql(recherche.metier.sauf));
+      }
       for (const g of recherche.groupes) q = q.or(g.map(v => `titre_norm.ilike."*${v}*"`).join(","));
       for (const l of recherche.lieux) q = q.or(l.map(v => `location.ilike."*${v}*"`).join(","));
       if (recherche.taux) q = q.lte("taux_min", recherche.taux).gte("taux_max", recherche.taux);

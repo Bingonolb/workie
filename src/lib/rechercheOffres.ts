@@ -15,6 +15,8 @@
  * qui existe vraiment dans les titres (voir `corriger`).
  */
 
+import { POSTES, motRecherche, type Poste } from "@/lib/postes";
+
 /** Groupes de racines équivalentes. La première sert d'étiquette. */
 const GROUPES: string[][] = [
   ["vend", "verkauf", "verkaeuf", "sales", "vendit", "detailhandel", "retail", "conseiller de vente"],
@@ -125,7 +127,41 @@ export function corriger(mot: string, vocabulaire: Set<string>): string {
 /** Mots vides : ils ne disent rien du métier. */
 const VIDES = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "a", "au", "un", "une", "pour", "der", "die", "das", "und", "fur", "im", "in", "mit", "the", "of", "and", "for", "il", "lo", "per", "con", "h", "f", "m", "w", "d", "job", "jobs", "emploi", "stelle", "poste"]);
 
+/**
+ * Un métier qui s'écrit en plusieurs mots (« chef de projet », « Fachmann
+ * Gesundheit ») ne se cherche pas mot à mot : chaque mot, élargi à ses
+ * équivalents, donnait « cuisine » ET « projet », donc aucune offre. On le
+ * reconnaît avec les motifs des pages métier ; le reste de la saisie filtre
+ * comme d'habitude (« chef de projet lausanne »).
+ */
+const NOMS_METIERS = new Map(POSTES.filter(p => !p.contrat && p.re).flatMap(p =>
+  [motRecherche(p, "fr"), motRecherche(p, "de"), p.fr, p.de].map(n => [SANS_ACCENT(n).replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim(), p] as const)));
+
+function metierCompose(texte: string): { poste: Poste; mots: string; reste: string } | null {
+  // Le nom exact d'un métier proposé mène toujours à ses offres. Un mot seul
+  // du dictionnaire (« vendeur ») garde sa recherche large.
+  const exact = NOMS_METIERS.get(texte);
+  if (exact && (/[\s-]/.test(texte) || !GROUPES.some(g => g.some(r => r.trim().length >= 2 && texte.startsWith(r.trim()))))) return { poste: exact, mots: texte, reste: "" };
+  let trouve: { poste: Poste; mots: string; reste: string } | null = null;
+  for (const poste of POSTES) {
+    if (poste.contrat || !poste.re) continue;
+    const m = texte.match(new RegExp(poste.re));
+    if (!m || m.index === undefined) continue;
+    if (poste.sauf && new RegExp(poste.sauf).test(texte)) continue;
+    // Le motif s'arrête parfois au milieu d'un mot : on va jusqu'à sa fin.
+    const debut = texte.lastIndexOf(" ", m.index) + 1;
+    const finMot = texte.indexOf(" ", m.index + m[0].length);
+    const fin = finMot < 0 ? texte.length : finMot;
+    const mots = texte.slice(debut, fin).trim();
+    if (mots.split(" ").filter(x => x.length >= 2 && !VIDES.has(x)).length < 2) continue;
+    if (!trouve || mots.length > trouve.mots.length) trouve = { poste, mots, reste: `${texte.slice(0, debut)} ${texte.slice(fin)}` };
+  }
+  return trouve;
+}
+
 export type Recherche = {
+  /** Métier en plusieurs mots, reconnu tel quel : motifs appliqués à `titre_norm`. */
+  metier?: { re: string; sauf?: string };
   /** Groupes de variantes : une offre doit correspondre à chaque groupe (ET), à une variante au moins (OU). */
   groupes: string[][];
   /** Les mots tapés (corrigés, sans accents), pour classer : le mot exact passe avant ses équivalents. */
@@ -198,7 +234,10 @@ export function analyser(saisie: string, vocabulaire: Set<string> = new Set(), v
     partiel = true; compris.push("Temps partiel");
     texte = texte.replace(/temps partiel|teilzeit|part[- ]time|tempo parziale/g, " ");
   }
-  const mots = texte.replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter(m => m.length >= 2 && !VIDES.has(m)).slice(0, 6);
+  texte = texte.replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim();
+  const compose = metierCompose(texte);
+  if (compose) texte = compose.reste;
+  const mots = texte.split(/\s+/).filter(m => m.length >= 2 && !VIDES.has(m)).slice(0, 6);
   // Lieux : d'abord les noms de deux mots (« la chaux-de-fonds » s'écrit
   // avec tirets, mais « st. gallen » non), puis les mots seuls. Un mot qui
   // désigne aussi un métier reste un métier.
@@ -219,17 +258,17 @@ export function analyser(saisie: string, vocabulaire: Set<string> = new Set(), v
   }
   const groupes: string[][] = [];
   const motsCherches: string[] = [];
-  const equivalences: Recherche["equivalences"] = [];
+  const equivalences: Recherche["equivalences"] = compose ? [{ mot: compose.mots, traduit: true }] : [];
   for (const brut of mots) {
     const langue = LANGUES_MOTS.find(([re]) => re.test(brut));
     if (langue) { if (!langues.includes(langue[1])) { langues.push(langue[1]); compris.push(langue[2]); } continue; }
     const contrat = CONTRATS_MOTS.find(([re]) => re.test(brut));
     if (contrat) { if (!contrats.includes(contrat[1])) { contrats.push(contrat[1]); compris.push(contrat[1]); } continue; }
     const mot = corriger(brut, vocabulaire);
-    const groupe = GROUPES.find(g => g.some(r => {
-      const rr = r.trim();
-      return rr.length >= 2 && (mot.startsWith(rr) || (mot.length >= 4 && rr.startsWith(mot)));
-    }));
+    // D'abord une racine que le mot contient en entier (« chef »), ensuite
+    // seulement une expression qu'il commence (« chef de cuisine »).
+    const groupe = GROUPES.find(g => g.some(r => r.trim().length >= 2 && mot.startsWith(r.trim())))
+      ?? (mot.length >= 4 ? GROUPES.find(g => g.some(r => r.trim().startsWith(mot))) : undefined);
     // Métier reconnu : ses racines seules (la racine du mot tapé,
     // « developp », prendrait aussi « Development »). Sinon, la racine du mot.
     const variantes = new Set<string>(groupe ? groupe : [racine(mot)]);
@@ -238,7 +277,7 @@ export function analyser(saisie: string, vocabulaire: Set<string> = new Set(), v
     motsCherches.push(mot);
     if (groupe || mot !== brut) equivalences.push({ mot: brut, ...(mot !== brut ? { corrige: mot } : {}), traduit: !!groupe });
   }
-  return { groupes, mots: motsCherches, equivalences, lieux: lieux.map(l => l.map(v => v.replace(/[^a-z0-9 .-]/g, ""))), taux, partiel, langues, contrats, compris };
+  return { ...(compose ? { metier: { re: compose.poste.re, sauf: compose.poste.sauf } } : {}), groupes, mots: motsCherches, equivalences, lieux: lieux.map(l => l.map(v => v.replace(/[^a-z0-9 .-]/g, ""))), taux, partiel, langues, contrats, compris };
 }
 
 /**

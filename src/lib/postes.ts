@@ -163,3 +163,16 @@ export function postesDuTitre(titre: string): Poste[] {
   const t = titre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/’/g, "'");
   return POSTES.filter(p => new RegExp(p.re).test(t) && !(p.sauf && new RegExp(p.sauf).test(t)));
 }
+
+/**
+ * Ce qu'on tape pour chercher ce métier. « Chef / Cheffe de projet » donne
+ * « Chef de projet », jamais « Chef » seul, qui ramenait tous les chefs. En
+ * allemand, la forme courte (« Verkäufer ») retrouve aussi « Verkäuferin ».
+ */
+export function motRecherche(p: { fr: string; de: string; q?: string }, langue: "fr" | "de" = "fr"): string {
+  if (langue === "fr" && p.q) return p.q;
+  const nom = p[langue].split(",")[0].replace(/\s*\(.*\)/, "").trim();
+  const [gauche, droite] = nom.split(" / ");
+  if (!droite) return nom;
+  return langue === "de" ? droite : [gauche, ...droite.split(" ").slice(gauche.split(" ").length)].join(" ");
+}
